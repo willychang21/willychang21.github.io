@@ -92,6 +92,12 @@
 	margin-top: var(--space-2);
 }
 
+/* A key term in a decision row is set a step heavier: one or two a row, for the reader
+   who scans. */
+.points strong {
+	font-weight: 600;
+}
+
 /* The result leads with its figure: the page's one large number, at the size of a
    section title and no larger. */
 .resultFigure {
