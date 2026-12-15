@@ -1,0 +1,139 @@
+%-------------------------
+% Résumé, after Jake Gutierrez's template (MIT), itself based on sb2nov/resume.
+%-------------------------
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[letterpaper,top=0.42in,bottom=0.35in,left=0.27in,right=0.27in]{geometry}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome}
+\input{glyphtounicode}
+
+\definecolor{linkblue}{RGB}{31,94,184}
+\hypersetup{colorlinks=true, urlcolor=linkblue, linkcolor=linkblue, pdftitle={Willy Chang, Resume}, pdfauthor={Willy Chang}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-8pt}]
+
+\titlespacing*{\section}{0pt}{2.4ex plus 1ex minus .2ex}{2.3ex plus .2ex}
+\pdfgentounicode=1
+
+\newcommand{\resumeItem}[1]{\item\small{{#1 \vspace{-2pt}}}}
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-3pt}\item\renewcommand{\arraystretch}{1.1}
+    \begin{tabular*}{0.99\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{#3} & \textit{#4} \\
+    \end{tabular*}\vspace{-5.5pt}
+}
+\newcommand{\resumeSubheadingNote}[5]{
+  \vspace{-3pt}\item\renewcommand{\arraystretch}{1.1}
+    \begin{tabular*}{0.99\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{#3} & \textit{#4} \\
+      \multicolumn{2}{l}{\textit{#5}} \\
+    \end{tabular*}\vspace{-5.5pt}
+}
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.99\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-5pt}
+}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.065in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=0.15in]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\LARGE Willy Chang} \\ \vspace{1pt}
+    \small \faMapMarker\ Seattle, WA $|$ \faPhone\ 206-889-0757 $|$
+    \faEnvelope\ \href{mailto:willysde2025@gmail.com}{willysde2025@gmail.com} $|$
+    \faLinkedin\ \href{https://www.linkedin.com/in/willychang17/}{linkedin.com/in/willychang17} $|$
+    \faGithub\ \href{https://github.com/willychang21}{github.com/willychang21}
+\end{center}
+\vspace{-18.5pt}
+
+\section{Experience}
+  \resumeSubHeadingListStart
+    \resumeSubheading{TikTok}{Apr. 2025 -- Present}{Software Engineer}{Seattle, WA, USA}
+      \resumeItemListStart
+        \resumeItem{Wrote the feasibility study for an \textbf{LLM agent platform} for privacy requests and reviewed all 5 of its component designs, then designed and built its tool service (Go, MCP): \textbf{31 typed tools}, read-only agent access bound to one request to contain prompt injection, and \textbf{at-most-once} writes through an idempotency ledger; in staged production rollout since Dec 2026.}
+        \resumeItem{Designed and shipped the privacy takedown pipeline for all regions outside the US (Go, serverless, VLM): two-pass video analysis, code-owned decisions behind confidence gates, idempotent takedowns confirmed by read-back, and an appeal path across \textbf{10 services and 3 teams}; automation rose \textbf{25\%$\rightarrow$80\%} and median first reply fell from weeks to \textbf{under 30 min}.}
+        \resumeItem{Owned region-change automation across 4 phases (fail-closed eligibility checks with no model, single-use consent links, compare-and-swap status changes, migration monitoring), taking requests from fully manual to \textbf{82\%} handled automatically.}
+        \resumeItem{Moved model triage and translation to in-region endpoints for data residency and brought triage to US requests; built the backend of an \textbf{hourly} end-to-end release gate; added intake for \textbf{6} products and request types across \textbf{3} data-residency regions.}
+        \resumeItem{Mentored an intern for \textbf{12 weeks} to ship an AI quality-sampling engine (3 of 4 flagged tickets had a confirmed error); gave 3 tech talks, including the first session of the org's AI tech-sharing series.}
+      \resumeItemListEnd
+    \resumeSubheadingNote{Kocree}{May 2024 -- Aug. 2024}{Software Engineer Intern}{Champaign, IL, USA}{AI Startup founded by Professor \href{https://web.stanford.edu/~tsachy/}{Tsachy Weissman} (Stanford) and \href{https://ece.illinois.edu/about/directory/faculty/varshney}{Lav Varshney} (UIUC)}
+      \resumeItemListStart
+        \resumeItem{Developed \href{https://muosaic-demo.kocree.net/home}{Muosaic}, a music co-creation platform, using Svelte, Nest.js, PostgreSQL, and NooBaa for S3-compatible storage.}
+        \resumeItem{Integrated OAuth 2.0 sign-in via Stytch, replacing the app's custom authentication flow with a managed identity provider.}
+        \resumeItem{Redesigned the asset data model with \textbf{3} access-control layers (user-based permissions, task-based teams, and dynamic accessibility rules), enforcing per-user privacy across all user-generated content.}
+      \resumeItemListEnd
+    \resumeSubheading{University of Illinois Urbana-Champaign}{Mar. 2024 -- Dec. 2024}{Software Engineer, part-time}{Champaign, IL, USA}
+      \resumeItemListStart
+        \resumeItem{Built \href{https://here.illinois.edu/}{Here @ UIUC} under Professor \href{https://siebelschool.illinois.edu/about/people/faculty/alawini}{Abdussalam Alawini}, serving \textbf{5,000+} students across \textbf{90+} instructors.}
+        \resumeItem{Refactored the Express.js backend into a \textbf{3}-layer MVC architecture (routers, controllers, services), improving modularity and unit-test isolation.}
+      \resumeItemListEnd
+    \resumeSubheading{Showu Tech}{Jul. 2022 -- Aug. 2022}{Software Engineer}{Taipei, Taiwan}
+      \resumeItemListStart
+        \resumeItem{Built a React job-recruitment web app with responsive layouts for cross-device compatibility.}
+        \resumeItem{Added interactive map-based search by integrating Leaflet.js with the Openrouteservice routing API.}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+\section{Skills}
+ \begin{itemize}[leftmargin=0.065in, label={}]
+    \item{
+     \textbf{Programming Languages:} Golang, TypeScript, JavaScript, Python, Swift, C\# \\
+     \textbf{Frontend:} React, Remix, Modern.js, Svelte, Zustand, Tanstack Query, Tailwind, Jest \\
+     \textbf{Backend:} Kitex(RPC), Hertz(HTTP), NestJS, Express.js, MongoDB, PostgreSQL, Hive, Redis, Kafka, AWS \\
+     \textbf{AI/ML \& Systems:} LLM Agents, MCP, RAG, VLM, SGLang, KV Cache (Paged/RadixAttention), PyTorch \\
+     \textbf{DevOps:} Docker, Kubernetes, K3s, GitHub Actions, Linux
+    }
+ \end{itemize}
+ \vspace{-16pt}
+
+\section{Selected Projects}
+    \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\href{https://github.com/sgl-project/mini-sglang}{\textbf{mini-sglang: High-Performance LLM Inference Engine}} $|$ \emph{Python, PyTorch, CUDA, FastAPI, AsyncIO}}{}
+          \resumeItemListStart
+            \resumeItem{Architected a lightweight LLM inference engine from scratch, implementing auto-regressive decoding, static/dynamic KV cache, and continuous batching to maximize GPU compute utilization under concurrent load.}
+            \resumeItem{Implemented Paged KV Cache and RadixAttention-based prefix caching, eliminating redundant prompt prefill computations across shared system prompts and drastically reducing Time-To-First-Token (TTFT).}
+            \resumeItem{Built an asynchronous HTTP serving runtime with dynamic request scheduling and token streaming, benchmarking throughput against production engines and profiling memory-bound decode bottlenecks.}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+    \vspace{-12pt}
+
+\section{Education}
+  \resumeSubHeadingListStart
+    \vspace{2pt}
+    \resumeSubheading{University of Illinois Urbana-Champaign}{Champaign, IL, USA}{Master of Computer Science}{}
+    \resumeSubheading{Fu Jen Catholic University}{Taipei, Taiwan}{Bachelor of Science in Computer Science}{}
+  \resumeSubHeadingListEnd
+\end{document}
