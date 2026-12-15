@@ -73,7 +73,7 @@ test.describe('layout', () => {
 			await page.setViewportSize({ width, height });
 			await page.goto('/');
 			await page.evaluate(() => document.fonts.ready);
-			const lede = page.locator('#top').getByText(/^At TikTok, I designed and built the tool service of AOP/);
+			const lede = page.locator('#top').getByText(/^At TikTok, I led AOP, an LLM agent platform/);
 			const box = (await lede.boundingBox())!;
 			const line = await lede.evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
 			const needed = whole ? box.height : line * 3;

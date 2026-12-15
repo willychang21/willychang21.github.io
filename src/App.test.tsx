@@ -45,7 +45,7 @@ describe('App', () => {
 		]);
 		expect(rows).toEqual([
 			['Services', ['Go', 'Kitex (RPC)', 'MongoDB', 'Serverless']],
-			['Agents', ['MCP', 'Hybrid search']]
+			['Agents', ['Python', 'LangGraph', 'MCP', 'Hybrid search']]
 		]);
 	});
 

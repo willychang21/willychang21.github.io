@@ -1,8 +1,8 @@
 import type { Diagram, Project, RichText, SkillGroup, Station } from './types';
 
 /**
- * The lead story: AOP. Public copy only: what the platform does, which part is Willy's,
- * and why that part is built the way it is. No internal names, systems, volumes or
+ * The lead story: AOP, which Willy led and built end to end. Public copy only: what the
+ * platform does and why it is built that way. No internal names, systems, volumes or
  * operating metrics.
  *
  * One word per thing throughout: request, procedure, runtime, agent, tool service,
@@ -25,7 +25,7 @@ export const featured: {
 	before: string;
 	/** How a request moves, one step per component; `node` is that component in the diagram. */
 	flow: { node: string; text: RichText }[];
-	/** The decisions behind Willy's part, a row per topic. Each line says what was done and why. */
+	/** The decisions behind it, a row per part. Each line says what was done and why. */
 	ledger: { label: string; points: RichText[] }[];
 	diagram: Diagram;
 } = {
@@ -35,10 +35,10 @@ export const featured: {
 	period: '2026–now',
 	station: 'sjc',
 	summary:
-		'An LLM agent platform for TikTok’s privacy requests. I wrote its feasibility study, then designed and built its tool service.',
+		'An LLM agent platform for TikTok’s privacy requests. I led it from the feasibility study to production, and I designed and built it end to end.',
 	stack: [
 		{ label: 'Services', items: [{ name: 'Go' }, { name: 'Kitex', gloss: 'RPC' }, { name: 'MongoDB' }, { name: 'Serverless' }] },
-		{ label: 'Agents', items: [{ name: 'MCP' }, { name: 'Hybrid search' }] }
+		{ label: 'Agents', items: [{ name: 'Python' }, { name: 'LangGraph' }, { name: 'MCP' }, { name: 'Hybrid search' }] }
 	],
 	outcomeLabel: 'Status',
 	outcome: { figure: 'Live', text: 'since December 2026, in a staged rollout' },
@@ -46,7 +46,7 @@ export const featured: {
 	flow: [
 		{
 			node: 'runtime',
-			text: 'The runtime follows the procedure step by step. A new procedure ships as data, with no code change.'
+			text: 'The runtime follows the procedure step by step, so the agent cannot skip a check. A new procedure ships as data, with no code change.'
 		},
 		{
 			node: 'agent',
@@ -59,41 +59,40 @@ export const featured: {
 	],
 	ledger: [
 		{
-			label: 'Agent access',
+			label: 'Runtime',
+			points: [
+				'A **compiler** checks each procedure before it ships: every outcome needs a next step, and every path must end.',
+				'A request stays on the procedure version that it started with, even after a new version goes live.',
+				'If the user writes again before the first action, the runtime judges the request again. After an action, it only records new messages.'
+			]
+		},
+		{
+			label: 'Agent',
 			points: [
 				'The agent gets read-only tools through MCP. Every write goes through the runtime.',
 				'Each tool call is bound to the request of its run. A **prompt\u00a0injection** that names another request gets nothing.',
-				'The agent can open only the items that its own search returned in the same run.'
+				'The agent runs a ReAct loop. Code stops the loop at a budget of searches, calls and time.'
 			]
 		},
 		{
-			label: 'Reliability',
+			label: 'Tool service',
 			points: [
 				'A ledger keyed by request ID runs each action **at\u00a0most\u00a0once**, across retries and servers.',
-				'A write with an unclear result is marked unknown and never sent again blindly.',
-				'A takedown counts as done only after a read-back confirms it.'
+				'A write with an unclear result is marked unknown and never sent again blindly. A takedown counts as done only after a read-back confirms it.',
+				'Each tool’s schema comes from typed Go code, so the catalog cannot drift from the code.'
 			]
 		},
 		{
-			label: 'Contracts',
+			label: 'Release',
 			points: [
-				'Each tool’s schema comes from typed Go code, so the catalog cannot drift from the code.',
-				'Procedures are checked against a pinned version of the catalog, and **golden-file\u00a0tests** guard it.',
-				'The MCP server sends no output schema, so a test checks that each tool description names every output field.'
-			]
-		},
-		{
-			label: 'Delivery',
-			points: [
-				'I reviewed the five component designs of the platform and logged **36\u00a0issues**, each backed by code.',
+				'Each agent run records its model, prompt and procedure versions, so a run can be **replayed** to trace a fault.',
 				'One stored decision says which system owns each request, so the old automation and the agent never both act on it.',
 				'Production traffic started at 1% and moved to 5% after the first requests ran as expected.'
 			]
 		}
 	],
 	diagram: {
-		caption:
-			'Orange marks the part I built: the tool service and every call through it. A request the agent cannot answer goes to a person.',
+		caption: 'Orange is the automatic path. The agent reads through the tool service, and a request that it cannot answer goes to a person.',
 		nodes: [
 			{ id: 'request', label: 'Request', x: 1, y: 4, kind: 'actor', labelAt: 'above' },
 			{ id: 'runtime', label: 'Runtime', note: 'Runs the procedure', x: 4, y: 4, kind: 'service' },
@@ -103,9 +102,9 @@ export const featured: {
 			{ id: 'person', label: 'Person', note: 'Takes over', x: 11, y: 7, kind: 'external' }
 		],
 		edges: [
-			{ from: 'request', to: 'runtime' },
+			{ from: 'request', to: 'runtime', route: true },
 			{ from: 'runtime', to: 'agent' },
-			{ from: 'agent', to: 'tools', route: true },
+			{ from: 'agent', to: 'tools' },
 			{ from: 'runtime', to: 'tools', route: true },
 			{ from: 'tools', to: 'resolved', route: true },
 			{ from: 'runtime', to: 'person' }
@@ -122,7 +121,7 @@ export const projects: Project[] = [
 		period: '2025–now',
 		station: 'sjc',
 		summary:
-			'People ask TikTok to remove videos that show them without consent. I designed and shipped the pipeline for every region outside the US, and I own it.',
+			'People ask TikTok to remove videos that show them without consent. I led the pipeline for every region outside the US, and I designed and built it end to end.',
 		stack: ['Go', 'Serverless', 'Message queue', 'MongoDB', 'Vision-language model'],
 		notes: [
 			'A vision-language model reads each video in two passes, and the first stops the run for a public figure. Rules in code turn its scores into a decision. Low confidence sends the request to a person.',
@@ -160,7 +159,7 @@ export const projects: Project[] = [
 		period: '2025–2026',
 		station: 'sjc',
 		summary:
-			'Users ask TikTok to move their account to another region. As tech owner, I automated these requests in four phases, up to moves that run once the user agrees.',
+			'Users ask TikTok to move their account to another region. I led this automation and built it in four phases, up to moves that run once the user agrees.',
 		stack: ['Go', 'Serverless', 'MongoDB', 'React'],
 		notes: [
 			'Fixed checks decide who can move, with no model, because a move cannot be undone. A failed or missing check stops the move.',
@@ -171,12 +170,12 @@ export const projects: Project[] = [
 		],
 		links: [],
 		diagram: {
-			caption: 'Fixed checks come first, then a single-use link for the user to agree. Another team’s service moves the account, and a monitor watches the move.',
+			caption: 'Fixed checks come first, then a single-use link for the user to agree. A migration service moves the account, and a monitor watches the move.',
 			nodes: [
 				{ id: 'request', label: 'Request', x: 1, y: 4, kind: 'actor', labelAt: 'above' },
 				{ id: 'checks', label: 'Eligibility', note: 'No model', x: 4, y: 4, kind: 'service' },
 				{ id: 'consent', label: 'Consent link', note: 'Single use', x: 6.5, y: 2, kind: 'service', labelAt: 'above' },
-				{ id: 'move', label: 'Account move', short: 'Move', note: 'Another team', x: 8, y: 4, kind: 'external' },
+				{ id: 'move', label: 'Account move', short: 'Move', note: 'Migration service', x: 8, y: 4, kind: 'external' },
 				{ id: 'moved', label: 'Moved', note: 'Monitored', x: 11, y: 4, kind: 'store', labelAt: 'above' },
 				{ id: 'person', label: 'Person', note: 'After 24 hours', x: 11, y: 6, kind: 'external' }
 			],
