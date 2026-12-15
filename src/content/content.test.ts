@@ -62,7 +62,7 @@ describe('content', () => {
 		// per-type breakdowns or internal system names.
 		const tiktok = JSON.stringify({
 			featured,
-			projects: projects.filter((p) => p.station === 'sjc'),
+			projects: projects.filter((p) => p.context?.startsWith('TikTok')),
 			role: roles.find((r) => r.id === 'tiktok')
 		});
 		expect(tiktok).not.toMatch(/\d+\.\d+\s*%/);
@@ -157,7 +157,7 @@ describe('content', () => {
 	});
 
 	it('draws the route as one leg per move, in the order the stops were lived in', () => {
-		expect(legs.map((l) => l.station)).toEqual(['tpe', 'sea', 'cmi', 'sjc']);
+		expect(legs.map((l) => l.station)).toEqual(['tpe', 'sea', 'cmi', 'sjc', 'sea2']);
 		expect(routeMap.stations.map((s) => s.id)).toEqual(legs.map((l) => l.station));
 		routeMap.legs.forEach((leg, i) => {
 			expect(leg.from).toBe(legs[i]!.station);

@@ -72,7 +72,8 @@
 	fill: var(--signal);
 }
 
-/* "You are here": three slow rings on arrival, then still. */
+/* "You are here": three slow rings on arrival, then still. The component sets the delay
+   to the moment the last station lands. */
 .pulse {
 	fill: none;
 	stroke: var(--signal);
@@ -120,10 +121,10 @@
 }
 
 /* The stations. On phones and tablets they leave the map and form one strip under it
-   (two by two on the narrowest screens), so the introduction stays near the top. */
+   (three to a row on phones), so the introduction stays near the top. */
 .labels {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	/* The labels' padding hangs into the gutter, so their text aligns with the page. */
 	margin: var(--space-4) calc(var(--space-2) * -1) 0;
 	border-top: 1px solid var(--rule);
@@ -166,9 +167,11 @@
 	color: var(--signal-text);
 }
 
-@media (min-width: 26rem) {
+@media (min-width: 40rem) {
 	.labels {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
 	}
 }
 
@@ -349,15 +352,24 @@
 		line-height: 1.2;
 	}
 
+	/* Champaign sits near the plate's right edge, so its label hangs mostly to the left, and
+	   far enough right to clear San Jose's on smaller laptops. */
 	.label[data-station='cmi'] {
-		transform: translateX(-100%);
-		margin-left: -0.6cqi;
+		transform: translateX(-80%);
+		margin-left: 0;
 	}
 
-	/* Seattle sits right above San Jose, so its label rises above the station. */
-	.label[data-station='sea'] {
+	/* Seattle sits right above San Jose, so its labels rise above the station. The stay
+	   that is home now hangs from the station. The first stay moves right by its own
+	   width; its years are the wider pair, so the two labels never touch. */
+	.label[data-station='sea'],
+	.label[data-station='sea2'] {
 		transform: translateY(-100%);
 		margin-top: -1.1cqi;
+	}
+
+	.label[data-station='sea'] {
+		transform: translate(calc(100% + 0.6cqi), -100%);
 	}
 
 	.label[data-station='sjc'] {
@@ -394,8 +406,8 @@
 		grid-column: 4 / -1;
 	}
 
-	/* Four to a row, so the San Jose stop (a role and three projects) stays one row and the
-	   introduction below the plate stays on the first screen of a laptop. */
+	/* Four to a row, so the stop chosen at first (a role and two projects) stays one row and
+	   the introduction below the plate stays on the first screen of a laptop. */
 	.records {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}

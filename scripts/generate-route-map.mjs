@@ -50,12 +50,15 @@ for (let r = 0; r < rows; r++) {
 	mask.push(hex);
 }
 
-// Stations: city-centre coordinates and their airport codes.
+// Stations: city-centre coordinates and their airport codes, in the order they were lived
+// in. Seattle comes twice: the return in 2026 is a stop of its own, at the same place.
+const seattle = { code: 'SEA', city: 'Seattle', lon: -122.33, lat: 47.61 };
 const stations = [
 	{ id: 'tpe', code: 'TPE', city: 'Taipei', lon: 121.56, lat: 25.03 },
-	{ id: 'sea', code: 'SEA', city: 'Seattle', lon: -122.33, lat: 47.61 },
+	{ id: 'sea', ...seattle },
 	{ id: 'cmi', code: 'CMI', city: 'Champaign', lon: -88.24, lat: 40.11 },
-	{ id: 'sjc', code: 'SJC', city: 'San Jose', lon: -121.89, lat: 37.34 }
+	{ id: 'sjc', code: 'SJC', city: 'San Jose', lon: -121.89, lat: 37.34 },
+	{ id: 'sea2', ...seattle }
 ].map((s) => {
 	const [x, y] = projection([s.lon, s.lat]);
 	return { ...s, x: round(x), y: round(y) };

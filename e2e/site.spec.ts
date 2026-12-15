@@ -65,6 +65,36 @@ test.describe('layout', () => {
 		}
 	});
 
+	test('the station labels on the map stay clear of each other and of the route', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		for (const width of [1024, 1180, 1280, 1440, 1920]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto('/');
+			await page.evaluate(() => document.fonts.ready);
+			const labels = await page
+				.locator('[data-station]')
+				.evaluateAll((els) => els.map((e) => ({ id: (e as HTMLElement).dataset.station, box: e.getBoundingClientRect().toJSON() as Box })));
+			for (let i = 0; i < labels.length; i++)
+				for (let j = i + 1; j < labels.length; j++)
+					expect(intersects(labels[i]!.box, labels[j]!.box, 4), `${labels[i]!.id} × ${labels[j]!.id} at ${width}px`).toBe(false);
+			const covered = await page.evaluate((boxes) => {
+				const svg = document.querySelector<SVGSVGElement>('#top svg')!;
+				const ctm = svg.getScreenCTM()!;
+				const hits = new Set<string>();
+				for (const path of svg.querySelectorAll<SVGPathElement>('path[class*="route"]')) {
+					const length = path.getTotalLength();
+					for (let i = 0; i <= 200; i++) {
+						const at = path.getPointAtLength((length * i) / 200);
+						const p = new DOMPoint(at.x, at.y).matrixTransform(ctm);
+						for (const { id, box } of boxes) if (p.x > box.left && p.x < box.right && p.y > box.top && p.y < box.bottom) hits.add(id!);
+					}
+				}
+				return [...hits];
+			}, labels);
+			expect(covered, `labels over the route at ${width}px`).toEqual([]);
+		}
+	});
+
 	test('the introduction starts on the first screen with the plate on laptops', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		// A 13-inch laptop with the browser's own bars shows at least the first three lines,
@@ -157,8 +187,8 @@ test.describe('the route', () => {
 			await page.goto('/');
 			const stops = page.getByRole('tablist', { name: 'Stops on the route' });
 			// Now is chosen first, with the whole route travelled.
-			await expect(stops.getByRole('tab', { selected: true })).toHaveText(/SJC/);
-			await expect(page.getByRole('tabpanel', { name: /SJC/ }).getByRole('link', { name: /AOP/ })).toBeVisible();
+			await expect(stops.getByRole('tab', { selected: true })).toHaveText(/SEA.*now/);
+			await expect(page.getByRole('tabpanel', { name: /SEA.*now/ }).getByRole('link', { name: /AOP/ })).toBeVisible();
 			expect(await ahead(page)).toEqual({ legs: 0, stations: 0 });
 
 			await stops.getByRole('tab', { name: /CMI/ }).click();
@@ -167,10 +197,10 @@ test.describe('the route', () => {
 			await expect(panel.getByRole('link')).toHaveText([/Kocree/, /University of Illinois/, /Master of Computer Science/, /Here @ UIUC/, /Muosaic/, /Hybrid in-memory/]);
 			// Only one panel is on offer at a time, to people and to assistive technology.
 			await expect(page.locator('#top').getByRole('tabpanel')).toHaveCount(1);
-			expect(await ahead(page)).toEqual({ legs: 1, stations: 1 });
+			expect(await ahead(page)).toEqual({ legs: 2, stations: 2 });
 
 			await stops.getByRole('tab', { name: /TPE/ }).click();
-			expect(await ahead(page)).toEqual({ legs: 3, stations: 3 });
+			expect(await ahead(page)).toEqual({ legs: 4, stations: 4 });
 			// Choosing a stop is exploring, not navigating: the URL stays as it was.
 			await expect(page).toHaveURL(/\/$/);
 		});
@@ -179,12 +209,12 @@ test.describe('the route', () => {
 	test('the stations work from the keyboard and stop at the ends of the route', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/');
-		await page.getByRole('tab', { name: /SJC/ }).focus();
+		await page.getByRole('tab', { name: /SEA.*now/ }).focus();
 		await page.keyboard.press('ArrowRight');
-		await expect(page.getByRole('tab', { name: /SJC/ })).toBeFocused();
+		await expect(page.getByRole('tab', { name: /SEA.*now/ })).toBeFocused();
 		await page.keyboard.press('ArrowLeft');
-		await expect(page.getByRole('tab', { name: /CMI/ })).toBeFocused();
-		await expect(page.getByRole('tab', { name: /CMI/ })).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('tab', { name: /SJC/ })).toBeFocused();
+		await expect(page.getByRole('tab', { name: /SJC/ })).toHaveAttribute('aria-selected', 'true');
 		await page.keyboard.press('Home');
 		await expect(page.getByRole('tab', { name: /TPE/ })).toHaveAttribute('aria-selected', 'true');
 		await page.keyboard.press('ArrowLeft');
@@ -200,9 +230,9 @@ test.describe('the route', () => {
 			await page.goto('/');
 			const places = () => page.locator('[data-station]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
 			const before = await places();
-			for (const code of ['TPE', 'SEA', 'CMI', 'SJC']) {
-				await page.getByRole('tab', { name: new RegExp(code) }).click();
-				expect(await places(), `${code} at ${width}px`).toEqual(before);
+			for (const name of [/TPE/, /SEA.*2022/, /CMI/, /SJC/, /SEA.*now/]) {
+				await page.getByRole('tab', { name }).click();
+				expect(await places(), `${name} at ${width}px`).toEqual(before);
 			}
 		}
 	});
@@ -235,14 +265,14 @@ test.describe('the route', () => {
 		}
 	});
 
-	test('a link to a stop opens it on load; a bad one leaves San Jose chosen', async ({ page }) => {
+	test('a link to a stop opens it on load; a bad one leaves Seattle, now, chosen', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/#stop-tpe');
 		await expect(page.getByRole('tab', { name: /TPE/ })).toHaveAttribute('aria-selected', 'true');
 		await expect(page.getByRole('tabpanel', { name: /TPE/ })).toContainText('Fu Jen Catholic University');
 		await page.goto('about:blank');
 		await page.goto('/#stop-nowhere');
-		await expect(page.getByRole('tab', { name: /SJC/ })).toHaveAttribute('aria-selected', 'true');
+		await expect(page.getByRole('tab', { name: /SEA.*now/ })).toHaveAttribute('aria-selected', 'true');
 	});
 });
 

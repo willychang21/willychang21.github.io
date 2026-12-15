@@ -33,7 +33,7 @@ export const featured: {
 	title: 'AOP, the Agent Operation Platform',
 	context: 'TikTok, privacy operations',
 	period: '2026–now',
-	station: 'sjc',
+	station: 'sea2',
 	summary:
 		'An LLM agent platform for TikTok’s privacy requests. I led it from the feasibility study to production, and I designed and built it end to end.',
 	stack: [
@@ -119,7 +119,7 @@ export const projects: Project[] = [
 		outcome: { figure: '80%', text: 'of takedown requests automated, up from 25%' },
 		context: 'TikTok, privacy operations',
 		period: '2025–now',
-		station: 'sjc',
+		station: 'sea2',
 		summary:
 			'People ask TikTok to remove videos that show them without consent. I led the pipeline for every region outside the US, and I designed and built it end to end.',
 		stack: ['Go', 'Serverless', 'Message queue', 'MongoDB', 'Vision-language model'],
