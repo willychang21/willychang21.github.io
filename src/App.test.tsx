@@ -44,9 +44,8 @@ describe('App', () => {
 			[...row.querySelectorAll('li')].map((li) => li.textContent)
 		]);
 		expect(rows).toEqual([
-			['Services', ['Go', 'Kitex (RPC)', 'Hertz (HTTP)', 'MongoDB']],
-			['Interface', ['Modern.js (React)']],
-			['Agents', ['MCP', 'Hybrid search', 'VLM (vision model)']]
+			['Services', ['Go', 'Kitex (RPC)', 'MongoDB', 'Serverless']],
+			['Agents', ['MCP', 'Hybrid search']]
 		]);
 	});
 

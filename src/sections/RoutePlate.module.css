@@ -394,8 +394,10 @@
 		grid-column: 4 / -1;
 	}
 
+	/* Four to a row, so the San Jose stop (a role and three projects) stays one row and the
+	   introduction below the plate stays on the first screen of a laptop. */
 	.records {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 
 }
