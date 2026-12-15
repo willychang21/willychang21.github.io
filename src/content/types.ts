@@ -5,8 +5,11 @@
 export type RichText = string;
 
 export interface Station {
-	/** Matches a station id in route-map.generated.ts. */
-	id: 'tpe' | 'sea' | 'cmi' | 'sjc';
+	/**
+	 * Matches a station id in route-map.generated.ts. Each stay is its own stop, so a city
+	 * lived in twice has two ids: Seattle is `sea` for 2022–2023 and `sea2` from 2026.
+	 */
+	id: 'tpe' | 'sea' | 'cmi' | 'sjc' | 'sea2';
 	code: string;
 	city: string;
 }

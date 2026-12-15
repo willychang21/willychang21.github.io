@@ -5,7 +5,7 @@ export const profile = {
 	/** What Willy is. The page's h1 reads "<name>, <role> at <employer>". */
 	role: 'software engineer',
 	employer: 'TikTok',
-	base: 'San Jose, California',
+	base: 'Seattle, Washington',
 	email: 'willysde2025@gmail.com',
 	github: { handle: 'willychang21', url: 'https://github.com/willychang21' },
 	/** The résumé itself, in public/. `filename` is the name it is saved under. */
@@ -17,12 +17,13 @@ export const profile = {
 	lede: 'At TikTok, I led AOP, an LLM agent platform for privacy requests, and designed and built it end to end. I also led takedown automation, which raised the automated share of takedown requests from 25% to 80%. Before TikTok, I built full-stack products for music co-creation and classroom attendance.'
 } as const;
 
-/** The places on the route, in the order they were lived in. */
+/** The stops on the route, in the order they were lived in. The return to Seattle is a stop of its own. */
 export const stations: Record<Station['id'], Station> = {
 	tpe: { id: 'tpe', code: 'TPE', city: 'Taipei' },
 	sea: { id: 'sea', code: 'SEA', city: 'Seattle' },
 	cmi: { id: 'cmi', code: 'CMI', city: 'Champaign' },
-	sjc: { id: 'sjc', code: 'SJC', city: 'San Jose' }
+	sjc: { id: 'sjc', code: 'SJC', city: 'San Jose' },
+	sea2: { id: 'sea2', code: 'SEA', city: 'Seattle' }
 };
 
 /**
@@ -34,5 +35,6 @@ export const legs: { station: Station['id']; years: string; note?: string }[] = 
 	{ station: 'tpe', years: '2015–2022' },
 	{ station: 'sea', years: '2022–2023', note: 'First stop in the United States.' },
 	{ station: 'cmi', years: '2024' },
-	{ station: 'sjc', years: '2025–now' }
+	{ station: 'sjc', years: '2025–2026' },
+	{ station: 'sea2', years: '2026–now' }
 ];
