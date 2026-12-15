@@ -49,7 +49,7 @@ export function Featured() {
 				{/* The flagship reads as a short ledger: the result first, then how it works and why. */}
 				<dl className={styles.story}>
 					<div>
-						<dt>Result</dt>
+						<dt>{featured.outcomeLabel}</dt>
 						<dd>
 							<p className={styles.result}>
 								<strong className={styles.resultFigure}>{featured.outcome.figure}</strong> {featured.outcome.text}

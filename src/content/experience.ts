@@ -11,8 +11,8 @@ export const roles: Role[] = [
 		end: 'Present',
 		logo: '/logos/tiktok.png',
 		highlights: [
-			'Designed and built AOP (Agent Operation Platform) end to end: the runtime, the agents, the tool service and the evaluation.',
-			'Launched intake channels for regional privacy laws.'
+			'Led AOP, an LLM agent platform for privacy requests, and designed and built it end to end.',
+			'Led and built takedown and region-change automation, and brought model triage to US requests through in-region endpoints.'
 		]
 	},
 	{

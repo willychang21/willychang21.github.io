@@ -1,12 +1,12 @@
 import type { Diagram, Project, RichText, SkillGroup, Station } from './types';
 
 /**
- * The lead story: AOP. Public copy only: what the platform does and why it is built
- * that way. No internal names, systems, volumes or operating metrics; the one figure is
- * the owner's own, rounded.
+ * The lead story: AOP, which Willy led and built end to end. Public copy only: what the
+ * platform does and why it is built that way. No internal names, systems, volumes or
+ * operating metrics.
  *
  * One word per thing throughout: request, procedure, runtime, agent, tool service,
- * action, person, release. Each fact is stated once.
+ * action, person. Each fact is stated once.
  */
 export const featured: {
 	id: string;
@@ -17,34 +17,36 @@ export const featured: {
 	summary: string;
 	/** What it is built with, by layer: a legend, as on the map. Names few readers know carry a note. */
 	stack: SkillGroup[];
-	/** The result, led by its figure, as on the project rows. */
+	/** The heading over the outcome: "Result" for a measured figure, "Status" while it rolls out. */
+	outcomeLabel: 'Result' | 'Status';
+	/** The outcome, led by its figure or status word, as on the project rows. */
 	outcome: Required<Project['outcome']>;
-	/** How the work was done before AOP: one sentence beside the result. */
+	/** How the work was done before AOP: one sentence beside the outcome. */
 	before: string;
 	/** How a request moves, one step per component; `node` is that component in the diagram. */
 	flow: { node: string; text: RichText }[];
-	/** The decisions behind it, a row per topic. Each line says what was done and why. */
+	/** The decisions behind it, a row per part. Each line says what was done and why. */
 	ledger: { label: string; points: RichText[] }[];
 	diagram: Diagram;
 } = {
 	id: 'aop',
 	title: 'AOP, the Agent Operation Platform',
 	context: 'TikTok, privacy operations',
-	period: '2025–now',
+	period: '2026–now',
 	station: 'sjc',
 	summary:
-		'An LLM agent platform for TikTok’s privacy requests. I designed and built it end to end. Code controls the flow, and the agent answers one question at a time.',
+		'An LLM agent platform for TikTok’s privacy requests. I led it from the feasibility study to production, and I designed and built it end to end.',
 	stack: [
-		{ label: 'Services', items: [{ name: 'Go' }, { name: 'Kitex', gloss: 'RPC' }, { name: 'Hertz', gloss: 'HTTP' }, { name: 'MongoDB' }] },
-		{ label: 'Interface', items: [{ name: 'Modern.js', gloss: 'React' }] },
-		{ label: 'Agents', items: [{ name: 'MCP' }, { name: 'Hybrid search' }, { name: 'VLM', gloss: 'vision model' }] }
+		{ label: 'Services', items: [{ name: 'Go' }, { name: 'Kitex', gloss: 'RPC' }, { name: 'MongoDB' }, { name: 'Serverless' }] },
+		{ label: 'Agents', items: [{ name: 'Python' }, { name: 'LangGraph' }, { name: 'MCP' }, { name: 'Hybrid search' }] }
 	],
-	outcome: { figure: 'Over 90%', text: 'of privacy requests resolved automatically' },
-	before: 'Before AOP, people handled most of them by hand.',
+	outcomeLabel: 'Status',
+	outcome: { figure: 'Live', text: 'since December 2026, in a staged rollout' },
+	before: 'Before AOP, each type of request needed its own automation code. A request outside that code waited for a person.',
 	flow: [
 		{
 			node: 'runtime',
-			text: 'The runtime follows the procedure step by step. An agent that picks its own next step can skip a check. A new procedure ships as data, with no new code.'
+			text: 'The runtime follows the procedure step by step, so the agent cannot skip a check. A new procedure ships as data, with no code change.'
 		},
 		{
 			node: 'agent',
@@ -52,53 +54,51 @@ export const featured: {
 		},
 		{
 			node: 'tools',
-			text: 'The tool service does every action. The agent has read tools only. For a reply, it finds approved text with hybrid search, and the runtime sends it.'
+			text: 'The tool service does every action, such as a reply or a takedown. The agent can only read through it.'
 		}
 	],
 	ledger: [
 		{
-			label: 'Reliability',
+			label: 'Runtime',
 			points: [
-				'A compiler checks each procedure before it ships: every outcome needs a next step, and every path must end.',
-				'Each action happens at most once. If a crash interrupts one, AOP marks it unknown and a person checks it.',
-				'If a user sends a new message before the first action, AOP restarts on that message. After that, it finishes the run.',
-				'The old code could erase a person’s edit. I changed every write to check one field first, so a person’s change wins.'
+				'A **compiler** checks each procedure before it ships: every outcome needs a next step, and every path must end.',
+				'A request stays on the procedure version that it started with, even after a new version goes live.',
+				'If the user writes again before the first action, the runtime judges the request again. After an action, it only records new messages.'
 			]
 		},
 		{
 			label: 'Agent',
 			points: [
-				'Each agent call starts fresh and reads through read-only MCP tools. The platform sets the request ID, so the agent cannot reach another request.',
-				'Against prompt injection, tool results mark the text a user wrote, and the agent treats it as data. It can open only the past requests that its own search returned.',
-				'The agent runs a ReAct loop. Code stops the loop at a budget limit, or when it repeats itself or finds nothing new.'
+				'The agent gets read-only tools through MCP. Every write goes through the runtime.',
+				'Each tool call is bound to the request of its run. A **prompt\u00a0injection** that names another request gets nothing.',
+				'The agent runs a ReAct loop. Code stops the loop at a budget of searches, calls and time.'
 			]
 		},
 		{
-			label: 'Evaluation',
+			label: 'Tool service',
 			points: [
-				'AOP records each run with its exact model, prompt, tool and procedure versions. Before a release, it replays past requests through the new version on the production code path.',
-				'One missed hand-off to a person blocks a release, even when the automation rate goes up.',
-				'Separate experiments score search, planning and the full run, so a failure points to one part. AOP compares the LLM judge with labels from people before the judge scores anything.',
-				'Each known failure point has a test, some with real faults. An action without a test blocks the release.'
+				'A ledger keyed by request ID runs each action **at\u00a0most\u00a0once**, across retries and servers.',
+				'A write with an unclear result is marked unknown and never sent again blindly. A takedown counts as done only after a read-back confirms it.',
+				'Each tool’s schema comes from typed Go code, so the catalog cannot drift from the code.'
 			]
 		},
 		{
 			label: 'Release',
 			points: [
-				'Every action has a switch: off, shadow or on. A missing setting means off, and a request can still reach a person when all writes are off.',
-				'An action that cannot be undone first runs in shadow on live requests. It goes live after a counted run with no wrong action, checked against what the person did.',
-				'A separate agent reads each request that needed a person and proposes a fix to the procedure. People approve it.'
+				'Each agent run records its model, prompt and procedure versions, so a run can be **replayed** to trace a fault.',
+				'One stored decision says which system owns each request, so the old automation and the agent never both act on it.',
+				'Production traffic started at 1% and moved to 5% after the first requests ran as expected.'
 			]
 		}
 	],
 	diagram: {
-		caption: 'Orange is the automatic path. The agent reads through the tool service, and a request it cannot answer goes to a person.',
+		caption: 'Orange is the automatic path. The agent reads through the tool service, and a request that it cannot answer goes to a person.',
 		nodes: [
 			{ id: 'request', label: 'Request', x: 1, y: 4, kind: 'actor', labelAt: 'above' },
 			{ id: 'runtime', label: 'Runtime', note: 'Runs the procedure', x: 4, y: 4, kind: 'service' },
-			{ id: 'agent', label: 'Agent', note: 'One question per step', x: 6.5, y: 2, kind: 'service', labelAt: 'above' },
+			{ id: 'agent', label: 'Agent', note: 'Reads only', x: 6.5, y: 2, kind: 'service', labelAt: 'above' },
 			{ id: 'tools', label: 'Tool service', note: 'Every action, once', x: 9.5, y: 4, kind: 'service' },
-			{ id: 'resolved', label: 'Resolved', note: 'Over 90%', x: 11, y: 4, kind: 'store', labelAt: 'above' },
+			{ id: 'resolved', label: 'Resolved', note: 'Live', x: 11, y: 4, kind: 'store', labelAt: 'above' },
 			{ id: 'person', label: 'Person', note: 'Takes over', x: 11, y: 7, kind: 'external' }
 		],
 		edges: [
@@ -113,6 +113,81 @@ export const featured: {
 };
 
 export const projects: Project[] = [
+	{
+		id: 'takedown',
+		title: 'Privacy takedown automation',
+		outcome: { figure: '80%', text: 'of takedown requests automated, up from 25%' },
+		context: 'TikTok, privacy operations',
+		period: '2025–now',
+		station: 'sjc',
+		summary:
+			'People ask TikTok to remove videos that show them without consent. I led the pipeline for every region outside the US, and I designed and built it end to end.',
+		stack: ['Go', 'Serverless', 'Message queue', 'MongoDB', 'Vision-language model'],
+		notes: [
+			'A vision-language model reads each video in two passes, and the first stops the run for a public figure. Rules in code turn its scores into a decision. Low confidence sends the request to a person.',
+			'Each takedown carries a stable request ID, so a repeated event removes a video once. The reply goes out after a read-back confirms the removal. Each appeal becomes exactly one ticket.',
+			'Intake checks stop abusive requests before any model call.',
+			'The rollout moved from a shadow phase to a four-country pilot, then to every region outside the US, behind a kill switch.',
+			'The automated share rose from 25% in 2025 to **80%** in 2026. The median first reply fell from weeks to under 30 minutes.'
+		],
+		links: [],
+		diagram: {
+			caption:
+				'A request passes intake checks, then a vision model scores the video. Rules in code decide, a removal is read back, and unsure cases go to a person.',
+			nodes: [
+				{ id: 'request', label: 'Request', x: 1, y: 4, kind: 'actor', labelAt: 'above' },
+				{ id: 'intake', label: 'Intake checks', short: 'Intake', note: 'Stops abuse', x: 4, y: 4, kind: 'service' },
+				{ id: 'model', label: 'Vision model', note: 'Two passes', x: 6.5, y: 2, kind: 'external', labelAt: 'above' },
+				{ id: 'decision', label: 'Decision', note: 'Rules in code', x: 8, y: 4, kind: 'service' },
+				{ id: 'removed', label: 'Removed', note: 'Read back', x: 11, y: 4, kind: 'store', labelAt: 'above' },
+				{ id: 'person', label: 'Person', note: 'If unsure', x: 11, y: 6, kind: 'external' }
+			],
+			edges: [
+				{ from: 'request', to: 'intake', route: true },
+				{ from: 'intake', to: 'model', route: true },
+				{ from: 'model', to: 'decision', route: true },
+				{ from: 'decision', to: 'removed', route: true },
+				{ from: 'decision', to: 'person' }
+			]
+		}
+	},
+	{
+		id: 'region-change',
+		title: 'Account region change',
+		outcome: { figure: '82%', text: 'of region-change requests automated, up from none' },
+		context: 'TikTok, privacy operations',
+		period: '2025–2026',
+		station: 'sjc',
+		summary:
+			'Users ask TikTok to move their account to another region. I led this automation and built it in four phases, up to moves that run once the user agrees.',
+		stack: ['Go', 'Serverless', 'MongoDB', 'React'],
+		notes: [
+			'Fixed checks decide who can move, with no model, because a move cannot be undone. A failed or missing check stops the move.',
+			'The user agrees through a single-use link that expires in 7 days. Opening the link changes nothing, so a mail scanner cannot agree by accident.',
+			'Each status change is a compare-and-swap, so a specialist’s edit always wins over the automation.',
+			'A monitor follows each move. A move not done in 24 hours goes to a person.',
+			'Specialists handled every request by hand until mid-2025. By the second quarter of 2026, **82%** were handled automatically.'
+		],
+		links: [],
+		diagram: {
+			caption: 'Fixed checks come first, then a single-use link for the user to agree. A migration service moves the account, and a monitor watches the move.',
+			nodes: [
+				{ id: 'request', label: 'Request', x: 1, y: 4, kind: 'actor', labelAt: 'above' },
+				{ id: 'checks', label: 'Eligibility', note: 'No model', x: 4, y: 4, kind: 'service' },
+				{ id: 'consent', label: 'Consent link', note: 'Single use', x: 6.5, y: 2, kind: 'service', labelAt: 'above' },
+				{ id: 'move', label: 'Account move', short: 'Move', note: 'Migration service', x: 8, y: 4, kind: 'external' },
+				{ id: 'moved', label: 'Moved', note: 'Monitored', x: 11, y: 4, kind: 'store', labelAt: 'above' },
+				{ id: 'person', label: 'Person', note: 'After 24 hours', x: 11, y: 6, kind: 'external' }
+			],
+			edges: [
+				{ from: 'request', to: 'checks', route: true },
+				{ from: 'checks', to: 'consent', route: true },
+				{ from: 'consent', to: 'move', route: true },
+				{ from: 'move', to: 'moved', route: true },
+				{ from: 'move', to: 'person' }
+			]
+		}
+	},
 	{
 		id: 'here',
 		title: 'Here @ UIUC',

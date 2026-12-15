@@ -1,0 +1,5 @@
+# pdfLaTeX build output; the published PDF is public/resume.pdf.
+*.aux
+*.log
+*.out
+*.pdf

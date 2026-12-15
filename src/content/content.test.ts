@@ -19,6 +19,14 @@ const INTERNAL_TERMS = new Set([
 	'3eac3ec34fff422d1216956dbb6a72a4d97c11cfd4767dfbf8afc6bdb11be9d8',
 	'55a734d3b5a80a61ec98a389dfd874a3fecb0d8732859d9b581689e2a2ef2437',
 	'9170a8b2fb3234baa721bf8b3de5935d8d160f6f987215b83b07a49a403e5e74',
+	'caf9f315125529a23e1f2611575e2c2ea3c587db60d24b817b43de84145fb53f',
+	'de48d9cc374e29655b508431e0ec0832d33fc9995a1628e33d8a414449dfc573',
+	'e2e9ad67396de8e2a00b6c13d56c13c623da00fe1a4a5445fb5ce2a10541cb51',
+	'ae8359684edfa68a550cb0ab9ffee0aa27c2d6325191fc805f0a1b5bf40a7d51',
+	'b954b84bd9e37651cbcb50893467ee46aaeb5684b7e170a3d17df6279ece60f5',
+	'5279180ce38379b1eff20924ccb42e8174e5b0cdb326143f2a0da14815ec7ca8',
+	'1d2686e11d368815632c159f12513da373ff753449f9e91e88fe383b82f90ce6',
+	'a110f56e12352ace832b3ac524a48a17c66b75d154886af23cba57f0a61a8990',
 ]);
 
 async function internalTermsIn(text: string): Promise<string[]> {
@@ -46,13 +54,17 @@ describe('content', () => {
 
 	it('keeps the published figures', () => {
 		const text = JSON.stringify({ roles, projects, featured }).toLowerCase();
-		for (const figure of ['over 90%', '5,000+', '90+', 'up to 25%', '4 engineers']) expect(text).toContain(figure);
+		for (const figure of ['80%', '82%', '5,000+', '90+', 'up to 25%', '4 engineers']) expect(text).toContain(figure);
 	});
 
 	it('publishes no internal operating metrics from TikTok', async () => {
-		// Public copy carries only Willy's own rounded result: no precise rates, ticket
-		// volumes, per-type breakdowns or internal system names.
-		const tiktok = JSON.stringify({ featured, role: roles.find((r) => r.id === 'tiktok') });
+		// Public copy carries only rounded results: no precise rates, ticket volumes,
+		// per-type breakdowns or internal system names.
+		const tiktok = JSON.stringify({
+			featured,
+			projects: projects.filter((p) => p.station === 'sjc'),
+			role: roles.find((r) => r.id === 'tiktok')
+		});
 		expect(tiktok).not.toMatch(/\d+\.\d+\s*%/);
 		expect(await internalTermsIn(tiktok)).toEqual([]);
 		expect(tiktok).not.toMatch(/\b\d{1,3}(,\d{3})+\b/);

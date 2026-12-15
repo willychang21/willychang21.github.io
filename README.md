@@ -52,6 +52,13 @@ scripts/
   generate-route-map.mjs   rebuilds src/content/route-map.generated.ts from Natural Earth data
   render-og.mjs            renders public/og.png from a running preview
 public/         avatar, logos, project screenshots, social card, robots.txt, resume.pdf (the Contact section's download)
+resume/         resume.tex, the source of public/resume.pdf
+```
+
+The résumé is a one-page LaTeX file (after Jake Gutierrez's MIT template). CI does not build it. After you edit `resume/resume.tex`, rebuild the PDF with pdfLaTeX and the `fontawesome` package, check that it is still one page, and commit both files:
+
+```sh
+cd resume && pdflatex resume.tex && pdflatex resume.tex && cp resume.pdf ../public/resume.pdf
 ```
 
 Résumé copy supports `**bold**` and `[label](https://…)`; see `components/RichText.tsx`.

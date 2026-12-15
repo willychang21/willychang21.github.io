@@ -28,7 +28,7 @@ describe('ProjectIndex on narrow screens', () => {
 
 		await user.click(second!);
 		expect(second).toHaveAttribute('aria-expanded', 'true');
-		expect(screen.getByRole('region', { name: /Muosaic/ })).toBeVisible();
+		expect(screen.getByRole('region', { name: new RegExp(projects[1]!.title) })).toBeVisible();
 
 		await user.click(first!);
 		expect(first).toHaveAttribute('aria-expanded', 'true');

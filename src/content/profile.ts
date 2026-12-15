@@ -14,7 +14,7 @@ export const profile = {
 	/** The page's one figure of speech, set under the h1. The h1 itself says plainly who Willy is. */
 	statement: 'I build the systems that carry requests where they need to go.',
 	/** Starts with the work: the h1 above it has already said "software engineer at TikTok". */
-	lede: 'I designed and built AOP, an LLM agent platform in Go that resolves over 90% of TikTok’s privacy requests automatically. I work on agent design, evaluation, reliability and distributed systems. Before TikTok, I built full-stack products for music co-creation and classroom attendance.'
+	lede: 'At TikTok, I led AOP, an LLM agent platform for privacy requests, and designed and built it end to end. I also led takedown automation, which raised the automated share of takedown requests from 25% to 80%. Before TikTok, I built full-stack products for music co-creation and classroom attendance.'
 } as const;
 
 /** The places on the route, in the order they were lived in. */
