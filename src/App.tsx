@@ -6,6 +6,7 @@ import { Experience } from './sections/Experience';
 import { Opening } from './sections/Opening';
 import { Toolkit } from './sections/Toolkit';
 import { Work } from './sections/Work';
+import { Island } from './world/Island';
 
 /**
  * The page renders after the browser has looked for the URL's fragment, so a link to an
@@ -35,6 +36,7 @@ export function App() {
 				<a href="#main" className="skip-link">
 					Skip to content
 				</a>
+				<Island />
 				<SiteHeader />
 				<main id="main" tabIndex={-1}>
 					<Opening />

@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The island in a browser that can draw it. A test machine has no graphics card, so once the
+// first frame is up, drawing is switched off: the world keeps running, without the wait.
+
+async function open(page: Page) {
+	const problems: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+	page.on('pageerror', (e) => problems.push(e.message));
+	await page.addInitScript(() => {
+		const gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: unknown[]) => void>;
+		for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer', 'clear']) {
+			const draw = gl[name]!;
+			gl[name] = function (...args) {
+				if (document.querySelector('#island')?.getAttribute('data-phase') !== 'ready') draw.apply(this, args);
+			};
+		}
+	});
+	await page.goto('/');
+	return problems;
+}
+
+/** Starts it by hand where the browser reports slow graphics, and waits for the first frame. */
+async function start(page: Page) {
+	const island = page.locator('#island');
+	const enter = page.getByRole('button', { name: 'Walk around the island' });
+	if (await enter.isVisible()) await enter.click();
+	await expect(island).toHaveAttribute('data-phase', 'ready', { timeout: 90_000 });
+	return island;
+}
+
+const metres = (page: Page, stop: number) =>
+	page.locator('#island [aria-hidden] > button > i').nth(stop).evaluate((e) => parseInt(e.textContent!, 10));
+
+test('flying to a city shows what happened there, with links into the résumé', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const problems = await open(page);
+	const island = await start(page);
+	await island.getByRole('list', { name: 'Fly to a city' }).getByRole('button', { name: 'Taipei' }).click();
+	const card = island.getByRole('article', { name: 'Taipei' });
+	await expect(card).toBeVisible({ timeout: 40_000 });
+	await expect(island.getByRole('status')).toHaveText('Willy is in Taipei.');
+	await expect(card.getByRole('link')).toHaveText([/Bachelor of Science/, /Augmented-reality navigation/, /Realtime chat/]);
+
+	await card.getByRole('button', { name: 'Close' }).click();
+	await expect(card).toBeHidden();
+	await island.getByRole('list').getByRole('button', { name: 'Taipei' }).click();
+	await card.getByRole('link', { name: /Augmented-reality navigation/ }).click();
+	await expect(page).toHaveURL(/#project-ar-navigation$/);
+	await expect(page.locator('#project-ar-navigation')).toBeInViewport();
+	expect(problems).toEqual([]);
+});
+
+test('W runs without a click first, Pause holds the island still, and the résumé is one click away', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const problems = await open(page);
+	const island = await start(page);
+	const before = await metres(page, 0);
+	await page.keyboard.down('KeyW');
+	await expect.poll(() => metres(page, 0), { timeout: 20_000 }).toBeLessThan(before - 5);
+	await page.keyboard.up('KeyW');
+
+	await island.getByRole('button', { name: 'Pause' }).click();
+	const held = await metres(page, 0);
+	await page.waitForTimeout(500);
+	expect(await metres(page, 0)).toBe(held);
+
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+	await island.getByRole('link', { name: 'Skip to the résumé' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+	expect(problems).toEqual([]);
+});
+
+test('with reduced motion it waits to be asked, and a link to an entry never loads it', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	const requests: string[] = [];
+	page.on('request', (r) => requests.push(r.url()));
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: 'Walk around the island' })).toBeVisible();
+	await page.goto('about:blank');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.goto('/#role-kocree', { waitUntil: 'networkidle' });
+	await expect(page.locator('#role-kocree')).toBeInViewport();
+	expect(requests.filter((url) => /world-|willy-/.test(url))).toEqual([]);
+});

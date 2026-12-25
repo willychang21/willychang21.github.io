@@ -1,6 +1,7 @@
 // Global styles, in cascade order. Fonts are self-hosted and subset by unicode-range.
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource/marcellus/latin.css';
 import '@radix-ui/colors/olive.css';
 import '@radix-ui/colors/olive-dark.css';
 import '@radix-ui/colors/orange.css';
