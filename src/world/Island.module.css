@@ -87,7 +87,7 @@
 	pointer-events: none;
 }
 
-.island > :is(.corner, .menu, .party, .banner, .records, .message, .enter, .keys, .stick, .jump) {
+.island > :is(.corner, .menu, .party, .banner, .records, .message, .enter, .keys, .stick, .jump, .skills, .caption) {
 	z-index: 1;
 }
 
@@ -173,13 +173,32 @@
 }
 
 .map {
+	position: relative;
 	display: block;
+	pointer-events: auto;
 	width: 10.5rem;
 	height: 10.5rem;
 	border: 3px solid rgb(255 255 255 / 0.88);
 	border-radius: 50%;
 	outline: 1px solid rgb(40 56 82 / 0.55);
 	box-shadow: 0 0 0 5px rgb(40 56 82 / 0.22);
+}
+
+.map canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+}
+
+.map:hover {
+	border-color: var(--gold);
+}
+
+.map kbd {
+	position: absolute;
+	right: 0.6rem;
+	bottom: 0.4rem;
 }
 
 .quest {
@@ -216,6 +235,16 @@
 .objective b {
 	margin-left: 0.35rem;
 	color: #fff;
+	font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* How many critters the skills have sent off */
+.tally {
+	margin-top: 0.5rem;
+}
+
+.tally b {
+	color: var(--gold);
 	font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -614,6 +643,170 @@
 	touch-action: manipulation;
 }
 
+/* The skills, beside the jump button. Each darkens when used and fills again as it recharges. */
+.skills {
+	position: absolute;
+	right: calc(var(--edge) + 7rem);
+	bottom: 2.25rem;
+	display: flex;
+	align-items: end;
+	gap: 0.9rem;
+}
+
+.skills li {
+	position: relative;
+}
+
+.skills button {
+	--wait: 0;
+
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 4rem;
+	height: 4rem;
+	border: 2px solid rgb(255 255 255 / 0.8);
+	border-radius: 50%;
+	background:
+		conic-gradient(rgb(18 24 38 / 0.78) calc(var(--wait) * 1turn), transparent 0),
+		var(--tone);
+	font-size: 2.25rem;
+	touch-action: manipulation;
+}
+
+.skills li:nth-child(1) {
+	--tone: linear-gradient(#36b9c9, #1c6f8f);
+}
+
+.skills li:nth-child(2) {
+	--tone: linear-gradient(#5b8df0, #2f4fae);
+}
+
+.skills li:nth-child(3) {
+	--tone: linear-gradient(#8b7bea, #4b3f9e);
+}
+
+.skills li:nth-child(4) {
+	--tone: linear-gradient(#f2b43f, #b8641d);
+}
+
+.skills li:nth-child(4) button {
+	width: 5rem;
+	height: 5rem;
+	font-size: 2.75rem;
+}
+
+.skills button:hover {
+	border-color: var(--gold);
+}
+
+.skills button:active {
+	scale: 0.94;
+}
+
+.skills i {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font: 700 1.25rem/1 'Alegreya Sans', sans-serif;
+	font-variant-numeric: lining-nums tabular-nums;
+}
+
+.skills button:has(i:not(:empty)) svg {
+	opacity: 0.25;
+}
+
+.skills kbd {
+	position: absolute;
+	bottom: -0.8rem;
+}
+
+.tip {
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 0.75rem);
+	width: 17rem;
+	padding: 0.7rem 1rem 0.8rem;
+	border-radius: 0.6rem;
+	background: rgb(36 44 62 / 0.94);
+	font-size: 1rem;
+	text-shadow: none;
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		opacity var(--duration-fast),
+		visibility var(--duration-fast);
+}
+
+.tip b {
+	color: var(--gold);
+	font-size: 1.1875rem;
+}
+
+.tip p + p {
+	margin-top: 0.3rem;
+	color: #cfd6e2;
+}
+
+.skills button:is(:hover, :focus-visible) + .tip {
+	visibility: visible;
+	opacity: 1;
+}
+
+/* The name of the skill just used, and the tools behind it */
+.caption {
+	position: absolute;
+	left: 50%;
+	bottom: 9rem;
+	translate: -50% 0;
+	max-width: calc(100% - 2 * var(--edge));
+	padding: 0.4rem 1.25rem;
+	border-radius: 1.5rem;
+	background: linear-gradient(90deg, transparent, rgb(36 44 62 / 0.85) 15% 85%, transparent);
+	text-align: center;
+	pointer-events: none;
+	animation: said 4.5s ease both;
+}
+
+.caption b {
+	margin-right: 0.35rem;
+	color: var(--gold);
+	font-size: 1.25rem;
+}
+
+@keyframes said {
+	from {
+		opacity: 0;
+		transform: translateY(0.5rem);
+	}
+	8%,
+	80% {
+		opacity: 1;
+		transform: none;
+	}
+	to {
+		visibility: hidden;
+		opacity: 0;
+	}
+}
+
+/* Covers the jump from one place to another */
+.warp {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	background: radial-gradient(#fffdf4, #dff4fa);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 300ms ease;
+}
+
+.warp[data-on] {
+	opacity: 1;
+}
+
 .jump:hover {
 	background: rgb(62 71 92 / 0.75);
 }
@@ -628,14 +821,25 @@
 	bottom: -0.8rem;
 }
 
+/* No room for the key list beside the skills */
+@media (max-width: 1180px) {
+	.keys {
+		display: none;
+	}
+}
+
 @media (pointer: coarse) {
 	.keys,
-	.island :is(.party, .jump) kbd {
+	.island :is(.party, .jump, .skills, .map) kbd {
 		display: none;
 	}
 
 	.stick {
 		display: grid;
+	}
+
+	.tip {
+		display: none;
 	}
 
 	.jump {
@@ -723,6 +927,51 @@
 		display: none;
 	}
 
+	.jump {
+		right: var(--edge);
+		width: 4.75rem;
+		height: 4.75rem;
+		font-size: 2.5rem;
+	}
+
+	/* Two by two, between the thumb stick and the jump button */
+	.skills {
+		right: calc(var(--edge) + 5.4rem);
+		bottom: 1.25rem;
+		display: grid;
+		grid-template-columns: auto auto;
+		gap: 0.5rem;
+	}
+
+	.skills li button,
+	.skills li:nth-child(4) button {
+		width: 3.25rem;
+		height: 3.25rem;
+		font-size: 1.75rem;
+	}
+
+	.map kbd {
+		display: none;
+	}
+
+	/* Under his name, clear of the records */
+	.caption {
+		left: 0;
+		top: 6.5rem;
+		bottom: auto;
+		translate: none;
+		width: 60%;
+		padding-left: var(--edge);
+		background: linear-gradient(90deg, rgb(36 44 62 / 0.85) 70%, transparent);
+		border-radius: 0;
+		font-size: 1rem;
+		text-align: left;
+	}
+
+	.caption b {
+		display: block;
+	}
+
 	.banner {
 		top: 58%;
 	}
@@ -742,7 +991,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.records {
-		animation: none;
+	.records,
+	.caption {
+		animation-name: none;
 	}
 }

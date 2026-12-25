@@ -1,8 +1,9 @@
 import * as T from 'three';
 import { rnd } from './terrain.js';
 
-// Everything that was built by someone: houses, the four landmarks, fences, lamps, waypoints
-export function builders(K, at) {
+// Houses, two of the landmarks, the barn and the observatory, fences, lamps and waypoints. Each one
+// also puts what is solid about it into `solids`.
+export function builders(K, at, solids) {
 	const V = (x, y, z) => new T.Vector3(x, y, z);
 	const BX = (w, h, d) => {
 		const g = new T.BoxGeometry(w, h, d),
@@ -206,6 +207,10 @@ export function builders(K, at) {
 			);
 		}
 		K.base.identity();
+		solids.box(x, z, ry, w + 0.4, d + 2.2, y - 4, y + (shop ? 4.2 : 3.6), 0, 0.9);
+		solids.box(x, z, ry, w + 0.4, d + 0.4, y - 4, y + H);
+		solids.box(x, z, ry, w + 1.5, d + 1.7, y + H - 1, y + H + h * 0.55);
+		solids.box(x, z, ry, w + 1.5, d * 0.5, y + H, y + H + h + 1.1);
 	};
 	const lamp = (x, z) => {
 		O(x, at(x, z), z);
@@ -228,6 +233,8 @@ export function builders(K, at) {
 		lantern(0.5, 2.55, 0, '#ffd890', 1);
 		K.add(new T.ConeGeometry(0.3, 0.2, 8), '#4d4a52', { p: [0.5, 2.88, 0] });
 		K.base.identity();
+		solids.round(x, z, 0.26, at(x, z) - 1, at(x, z) + 3.2, true);
+		solids.round(x + 0.5, z, 0.25, at(x, z) + 2.2, at(x, z) + 3.1, true);
 	};
 	const fence = (pts) =>
 		pts.forEach(([x, z], i) => {
@@ -245,6 +252,7 @@ export function builders(K, at) {
 					L = Math.hypot(dx, dz),
 					q = Math.atan2(-dz, dx),
 					t = Math.atan2(y2 - y, L);
+				solids.box(x + dx / 2, z + dz / 2, q, L, 0.2, Math.min(y, y2) - 1, Math.max(y, y2) + 1.05, 0, 0, true);
 				[0.42, 0.76].forEach((h, k) =>
 					K.add(BX(Math.hypot(L, y2 - y) + 0.16, 0.11, 0.06), k ? '#b08059' : '#a27550', {
 						p: [x + dx / 2, (y + y2) / 2 + h, z + dz / 2],
@@ -368,9 +376,13 @@ export function builders(K, at) {
 			.add(CY(0.07, 0.24, 6, 8), '#f4fff9', { p: [0, y + 16.4, 0] })
 			.add(SP(0.34, 12, 10), gd, { p: [0, y + 13.6, 0], k: 1 });
 		K.base.identity();
+		const g = at(x, z);
+		// half width, from, to: base, waist, the eight tiers, and the crown
+		[[10.1, -3, 5.1], [6.6, 5, 16.6], [5.6, 16, 44.6], [3.6, 44, 52.6], [1.3, 52, 58], [0.6, 57, 60]].forEach(([w, a, b]) => solids.box(x, z, 0, w * 2, w * 2, g + a, g + b));
 	};
 	const needle = (x, z) => {
 		O(x, at(x, z) - 0.3, z);
+		K.base.scale(new T.Vector3(0.82, 0.82, 0.82));
 		const c = '#f7f1e4',
 			sh = '#d9d3c6';
 		K.add(CY(7.4, 7.8, 0.8, 40), '#b9afa1', { p: [0, 0.2, 0], m: 5 })
@@ -447,6 +459,8 @@ export function builders(K, at) {
 			.add(CY(0.12, 0.6, 9, 10), c, { p: [0, 54.4, 0] })
 			.add(SP(0.24, 10, 8), '#ff9a6a', { p: [0, 59, 0], m: 6 });
 		K.base.identity();
+		const g = at(x, z);
+		[[7.9, -3, 4], [5.7, 3, 14.6], [3, 14, 34], [5.6, 33, 39], [10.6, 38, 45.6], [5, 45, 49], [1.4, 48, 59.2]].forEach(([r, a, b]) => solids.round(x, z, r * 0.82, g + a * 0.82, g + b * 0.82));
 	};
 	const barn = (x, z) => {
 		O(x, at(x, z) - 0.3, z);
@@ -538,6 +552,13 @@ export function builders(K, at) {
 			K.add(CY(0.85, 0.85, 1.5, 20), '#e6bd62', { p: [a, 0.95, b], r: [1.5708, 0, rnd(i) * 0.5], m: 2 });
 		}
 		K.base.identity();
+		const g = at(x, z);
+		solids.round(x, z, 7.9, g - 3, g + 9);
+		solids.round(x, z, 6, g + 8, g + 18);
+		solids.box(x, z, 0, 4, 1, g - 1, g + 5, 0, 7);
+		solids.round(x + 11.6, z - 1, 2.5, g - 3, g + 16.6);
+		solids.round(x + 13.4, z - 6.2, 2.5, g - 3, g + 13);
+		solids.box(x, z, 0, 5.8, 5.4, g - 2, g + 1.6, -12.4, 4.7);
 	};
 	const dome = (x, z) => {
 		O(x, at(x, z) - 0.3, z);
@@ -597,6 +618,12 @@ export function builders(K, at) {
 				.add(new T.TorusGeometry(0.82, 0.12, 8, 18, Math.PI), c, { p: [9.4 + i * 2.35, 3.95, 3.56] })
 				.add(CY(0.16, 0.2, 3.2, 10), '#fffaf0', { p: [8.25 + i * 2.35, 2.5, 3.7] });
 		K.base.identity();
+		const g = at(x, z);
+		solids.round(x, z, 10.8, g - 3, g + 0.6);
+		solids.round(x, z, 8.8, g - 3, g + 7.8);
+		solids.round(x, z, 7.1, g + 7, g + 15.4);
+		solids.box(x, z, 0.45, 2.4, 6, g + 9, g + 15.6, 0, 5.4);
+		solids.box(x, z, 0, 14.2, 8.6, g - 3, g + 7.2, 14, 0);
 	};
 	// a stone marker with a letter floating over it
 	const marker = (x, z) => {
@@ -613,6 +640,7 @@ export function builders(K, at) {
 				k: 1
 			});
 		K.base.identity();
+		solids.round(x, z, 1.15, at(x, z) - 1, at(x, z) + 3.7);
 	};
 	const sign = (x, z, ry) => {
 		O(x, at(x, z), z, ry);
@@ -641,6 +669,7 @@ export function builders(K, at) {
 			)
 		);
 		K.base.identity();
+		solids.round(x, z, 0.7, at(x, z) - 1, at(x, z) + 2.8, true);
 	};
-	return { house, lamp, fence, taipei, needle, barn, dome, marker, sign, lantern, BX, CY, SP, TUBE, EX, V };
+	return { house, lamp, fence, taipei, needle, barn, dome, marker, sign, lantern, BX, CY, SP, LA, TUBE, EX, O, V, win };
 }

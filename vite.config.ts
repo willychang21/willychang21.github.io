@@ -43,7 +43,7 @@ export default defineConfig({
 	},
 	test: {
 		// Browser checks in e2e/ run under Playwright, not Vitest.
-		include: ['src/**/*.test.{ts,tsx}'],
+		include: ['src/**/*.test.{js,ts,tsx}'],
 		environment: 'jsdom',
 		setupFiles: ['./src/test/setup.ts'],
 		css: { modules: { classNameStrategy: 'non-scoped' } },

@@ -1,0 +1,244 @@
+/* The big map fills the screen: the sea has the colour of the chart's own deep water, so it has no edge. */
+.map {
+	--cream: #ece5d8;
+	--slate: #3b4255;
+	--gold: #ffcc4d;
+
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	background: #68b0c4;
+	color: #fff;
+	font: 500 1.125rem/1.25 'Alegreya Sans', var(--font-display);
+	font-variant-numeric: lining-nums;
+}
+
+.map[open] {
+	animation: unfold 260ms var(--ease-out);
+}
+
+@keyframes unfold {
+	from {
+		opacity: 0;
+		transform: scale(1.04);
+	}
+}
+
+.map :focus-visible {
+	outline: 3px solid var(--gold);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px var(--slate);
+}
+
+.sea {
+	width: 100%;
+	height: 100%;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	cursor: grab;
+}
+
+.sea:active {
+	cursor: grabbing;
+}
+
+/* 640 metres a side, large enough that the four cities fill the screen */
+.land {
+	position: relative;
+	width: max(108vw, 194vh);
+	aspect-ratio: 1;
+	user-select: none;
+}
+
+.land canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.land li {
+	position: absolute;
+}
+
+.land li button {
+	position: absolute;
+	translate: -50% -50%;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+}
+
+.pin {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 1.15rem;
+	height: 1.15rem;
+	font-size: 1.5rem;
+}
+
+.pin::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	rotate: 45deg;
+	border: 2px solid #fff;
+	border-radius: 3px;
+	background: linear-gradient(135deg, #58d3dc, #2a86b4);
+	box-shadow: 0 1px 5px rgb(20 40 60 / 0.6);
+	transition: scale var(--duration-fast);
+}
+
+.city .pin {
+	width: 2.15rem;
+	height: 2.15rem;
+}
+
+.pin svg {
+	position: relative;
+}
+
+.land button:hover .pin::before {
+	scale: 1.12;
+}
+
+.land [aria-pressed='true'] .pin::before {
+	background: linear-gradient(135deg, #ffdc7a, #e09a2d);
+	box-shadow: 0 0 0 5px rgb(255 220 122 / 0.45);
+}
+
+.label {
+	position: absolute;
+	left: calc(50% + 1.15rem);
+	padding: 0.1rem 0.45rem;
+	border-radius: 0.75rem;
+	background: rgb(34 40 54 / 0.72);
+	font-size: 0.9375rem;
+	white-space: nowrap;
+}
+
+.city .label {
+	left: calc(50% + 1.8rem);
+	font-size: 1.125rem;
+	font-weight: 700;
+}
+
+[data-side='left'] .label {
+	left: auto;
+	right: calc(50% + 1.15rem);
+}
+
+[data-side='top'] .label {
+	left: 50%;
+	bottom: calc(50% + 1.8rem);
+	translate: -50% 0;
+}
+
+[data-side='bottom'] .label {
+	left: 50%;
+	top: calc(50% + 1.1rem);
+	translate: -50% 0;
+}
+
+.here {
+	position: absolute;
+	translate: -50% -50%;
+	pointer-events: none;
+	filter: drop-shadow(0 2px 4px rgb(20 40 60 / 0.6));
+}
+
+.close {
+	position: absolute;
+	right: 1.25rem;
+	top: 1.25rem;
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	border-radius: 50%;
+	background: var(--cream);
+	color: var(--slate);
+	box-shadow: 0 2px 8px rgb(20 32 52 / 0.35);
+}
+
+/* Above where the skills are, so that the pointer is not left resting on one after teleporting */
+.panel {
+	position: absolute;
+	right: 1.25rem;
+	bottom: 8.5rem;
+	width: min(20rem, calc(100% - 2.5rem));
+	padding: 1.1rem 1.25rem;
+	border-radius: 0.75rem;
+	background: rgb(34 40 54 / 0.92);
+}
+
+.title {
+	margin-bottom: 0.15rem;
+	color: var(--gold);
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.go {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	width: 100%;
+	min-height: 2.75rem;
+	margin-top: 1rem;
+	border-radius: 2rem;
+	background: var(--cream);
+	color: var(--slate);
+	font-size: 1.125rem;
+	font-weight: 700;
+}
+
+.go:hover {
+	box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
+}
+
+.go span {
+	position: absolute;
+	left: 0.3rem;
+	display: grid;
+	place-items: center;
+	width: 2.125rem;
+	height: 2.125rem;
+	border-radius: 50%;
+	background: #313747;
+}
+
+.go i {
+	width: 0.95rem;
+	height: 0.95rem;
+	border: 3px solid var(--gold);
+	border-radius: 50%;
+}
+
+/* On a phone, a city and the places around it at once */
+@media (max-width: 767px) {
+	.land {
+		width: max(108vw, 135vh);
+	}
+}
+
+@media (pointer: coarse) {
+	.panel {
+		bottom: 1.25rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.map[open] {
+		animation: none;
+	}
+}

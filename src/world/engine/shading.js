@@ -9,6 +9,11 @@ float sunFar(vec3 w, vec3 n){ vec3 q = (mF * vec4(w + n*.22, 1.)).xyz*.5 + .5; v
 float sunHero(vec3 w, vec3 n){ vec3 q = (mH * vec4(w + n*.012, 1.)).xyz*.5 + .5; if (any(lessThan(q, vec3(0.))) || any(greaterThan(q, vec3(1.)))) return 1.; vec2 e = vec2(uTexel.y); return (tap(sH, q, .002) + tap(sH, q + vec3(e.x, 0., 0.), .002) + tap(sH, q - vec3(e.x, 0., 0.), .002) + tap(sH, q + vec3(0., e.y, 0.), .002) + tap(sH, q - vec3(0., e.y, 0.), .002)) / 5.; }
 vec3 light(vec3 c, vec3 N, float sun){ vec3 sky = mix(vec3(.64,.61,.56), vec3(.62,.74,.95), N.y*.5 + .5); return c * (sky*.76 + vec3(1.12,.97,.74) * .64 * smoothstep(-.04, .62, dot(N, uSun)) * sun); }
 vec3 air(vec3 c, vec3 w){ vec3 v = w - uEye; float d = length(v); vec3 u = v / d; float s = pow(max(dot(u, uSun), 0.), 4.); vec3 f = mix(vec3(.60,.80,.95), vec3(1.,.93,.80), s*.7); float lo = exp(-max(w.y, 0.)*.012); return mix(c, f, (1. - exp(-pow(d*.00225*(.55 + .45*lo), 1.45)))*.94); }
+// Whether to leave this pixel out: things in uThin (x, z, radius, how faded) stand between the camera and Willy.
+uniform vec4 uThin[3];
+bool veiled(vec3 w){ float f = 0.; for (int i = 0; i < 3; i++) f = max(f, uThin[i].w * step(length(w.xz - uThin[i].xy), uThin[i].z)); return h2(fragXY()) < f; }
+// The same for a small creature right in front of the camera.
+bool tooNear(vec3 w){ return h2(fragXY()) > smoothstep(1.1, 2.4, length(w - uEye)); }
 float heroSun(vec3 w, vec3 n){ return sunFar(w, n) * mix(1., sunHero(w, n), .9); }`;
 export const FRAGCOORD = 'vec2 fragXY(){ return gl_FragCoord.xy; }\n';
 export const VERTCOORD = 'vec2 fragXY(){ return vec2(1.); }\n';

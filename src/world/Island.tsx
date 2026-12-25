@@ -3,19 +3,23 @@ import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
 import { cities } from './cities';
-import { Kind, Landmark, Wings } from './Glyph';
+import { Kind, Landmark, Skill, Wings } from './Glyph';
 import type { World, WorldState } from './engine/world.js';
 import styles from './Island.module.css';
 import { Joystick } from './Joystick';
 import { loadWorld } from './load';
+import { MapView } from './MapView';
+import { powers } from './skills';
 import { detectSupport } from './support';
 
+/** Seconds each skill takes to recharge, as in engine/powers.js, which is only downloaded with the island. */
+const COOLDOWN = [8, 5, 10, 15];
 type Key = keyof WorldState['k'];
 const KEYS: Record<string, Key> = {
 	KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd', ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
 };
 const LABEL =
-	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, a round barn and an observatory stand in the distance. Arrow keys run, Space jumps, and Space again opens a paper glider.';
+	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Space jumps, Space again opens a paper glider, and E, R, F and Q use his skills.';
 
 /**
  * The first screen: an island with a landmark for each city Willy has lived in. He tours it
@@ -36,10 +40,17 @@ function Stage({ asks }: { asks: boolean }) {
 	const [target, setTarget] = useState(-1);
 	const [flying, setFlying] = useState(false);
 	const [played, setPlayed] = useState(false);
+	const [map, setMap] = useState<World | null>(null);
+	/** Between two places: the screen is covered while Willy moves. */
+	const [warping, setWarping] = useState(false);
+	/** The skill used last, and a count that makes its caption new each time. */
+	const [used, setUsed] = useState<{ skill: number; times: number } | null>(null);
+	const [tally, setTally] = useState(0);
 
 	const section = useRef<HTMLElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
-	const map = useRef<HTMLCanvasElement>(null);
+	const minimap = useRef<HTMLCanvasElement>(null);
+	const slots = useRef<HTMLUListElement>(null);
 	const labels = useRef<HTMLDivElement>(null);
 	const distance = useRef<HTMLElement>(null);
 	const world = useRef<World | null>(null);
@@ -75,7 +86,7 @@ function Stage({ asks }: { asks: boolean }) {
 			host.append(canvas);
 			canvas.addEventListener('webglcontextlost', () => fail('The graphics context was lost.'), { signal });
 			try {
-				const made = await loadWorld({ canvas, map: map.current, still, lite: matchMedia('(pointer: coarse)').matches, signal });
+				const made = await loadWorld({ canvas, map: minimap.current, still, lite: matchMedia('(pointer: coarse)').matches, signal });
 				if (signal.aborted) return made.end();
 				world.current = made;
 			} catch (error) {
@@ -95,6 +106,14 @@ function Stage({ asks }: { asks: boolean }) {
 				shown = true;
 				const at = w.standing(held.current);
 				if (at !== held.current) setOpen((held.current = at));
+				setTally(w.S.tally);
+				// The dark part of each skill's button shrinks as it recharges.
+				w.S.ready.forEach((secs, i) => {
+					const slot = slots.current?.children[i]?.firstElementChild as HTMLElement | undefined;
+					if (!slot) return;
+					slot.style.setProperty('--wait', String(secs / COOLDOWN[i]!));
+					slot.querySelector('i')!.textContent = secs > 0 ? secs.toFixed(1) : '';
+				});
 				const { goal } = w.S;
 				setTarget(goal ?? at);
 				setFlying(goal !== null);
@@ -160,6 +179,41 @@ function Stage({ asks }: { asks: boolean }) {
 		w.go(stop);
 	};
 
+	const cast = (skill: number) => {
+		if (!world.current) return;
+		const { goal, see, auto } = world.current.S;
+		const w = take()!;
+		if (w.cast(skill)) setUsed((last) => ({ skill, times: (last?.times ?? 0) + 1 }));
+		// Agents and the shield work on the way to a city too, and a card stays open.
+		else Object.assign(w.S, { goal, see, auto });
+		if (skill < 3) Object.assign(w.S, { goal, see });
+	};
+	const showMap = () => {
+		if (!world.current) return;
+		world.current.S.k = {};
+		running.current = false;
+		setMap(world.current);
+	};
+	const hideMap = () => {
+		running.current = !paused;
+		setMap(null);
+	};
+	const teleport = (place: number) => {
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		setMap(null);
+		setOpen(-1);
+		setWarping(!still);
+		setTimeout(
+			() => {
+				const w = take();
+				held.current = -1;
+				w?.teleport(place);
+				setTimeout(() => setWarping(false), 350);
+			},
+			still ? 0 : 320
+		);
+	};
+
 	const toggle = () => {
 		running.current = paused;
 		setPaused(!paused);
@@ -169,7 +223,9 @@ function Stage({ asks }: { asks: boolean }) {
 	// page as usual until the island has focus.
 	const act = (code: string) => {
 		if (code === 'KeyP') toggle();
+		else if (code === 'KeyM') showMap();
 		else if (/^Digit[1-4]$/.test(code)) fly(Number(code.at(-1)) - 1);
+		else if (/^Key[ERFQ]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
 		else if (KEYS[code]) press(KEYS[code], true);
 	};
 	const keys = useRef({ act, press });
@@ -260,13 +316,21 @@ function Stage({ asks }: { asks: boolean }) {
 			</div>
 
 			<div className={styles.corner}>
-				<canvas ref={map} width={320} height={320} className={styles.map} role="img" aria-label="Map of the island around Willy" hidden={!ready} />
+				<button type="button" className={styles.map} aria-label="Open the map" title="Map (M)" onClick={showMap} hidden={!ready}>
+					<canvas ref={minimap} width={320} height={320} aria-hidden="true" />
+					<kbd aria-hidden="true">M</kbd>
+				</button>
 				<div className={styles.quest}>
 					<p className={styles.name}>{profile.name}</p>
 					<p>Software engineer at {profile.employer}</p>
 					{ready && flying && cities[target] && (
 						<p className={styles.objective}>
 							Fly to {cities[target].name} <b ref={distance} />
+						</p>
+					)}
+					{tally > 0 && (
+						<p className={styles.tally}>
+							Critters popped <b>{tally}</b>
 						</p>
 					)}
 				</div>
@@ -395,6 +459,9 @@ function Stage({ asks }: { asks: boolean }) {
 							<span>
 								<kbd>1</kbd>–<kbd>4</kbd> Fly to a city
 							</span>
+							<span>
+								<kbd>M</kbd> Map
+							</span>
 						</p>
 					)}
 					<Joystick
@@ -403,6 +470,29 @@ function Stage({ asks }: { asks: boolean }) {
 							if (world.current) world.current.S.k = { l: Math.max(0, -x), r: Math.max(0, x), u: Math.max(0, -y), d: Math.max(0, y) };
 						}}
 					/>
+					{used && (
+						<p key={used.times} className={styles.caption} role="status">
+							<b>{powers[used.skill]!.name}</b> {powers[used.skill]!.stack.join(', ')}
+						</p>
+					)}
+					<ul ref={slots} className={styles.skills} aria-label="Skills">
+						{powers.map(({ key, name, does, group, stack }, i) => (
+							<li key={key}>
+								<button type="button" onClick={() => cast(i)} aria-label={`${name}: ${group}`}>
+									<Skill skill={i} />
+									<i aria-hidden="true" />
+									<kbd aria-hidden="true">{key}</kbd>
+								</button>
+								<div className={styles.tip} aria-hidden="true">
+									<b>{name}</b>
+									<p>{does}</p>
+									<p>
+										{group}: {stack.join(', ')}
+									</p>
+								</div>
+							</li>
+						))}
+					</ul>
 					<button type="button" className={styles.jump} onClick={jump}>
 						<Wings />
 						<span className="sr-only">Jump, and again to glide</span>
@@ -410,6 +500,8 @@ function Stage({ asks }: { asks: boolean }) {
 					</button>
 				</>
 			)}
+			{map && <MapView world={map} onTeleport={teleport} onClose={hideMap} />}
+			<div className={styles.warp} data-on={warping || undefined} aria-hidden="true" />
 		</section>
 	);
 }

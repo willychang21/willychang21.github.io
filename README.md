@@ -55,6 +55,7 @@ scripts/
   generate-route-map.mjs   rebuilds src/content/route-map.generated.ts from Natural Earth data
   render-og.mjs            renders public/og.png from a running preview
   render-posters.mjs       renders the pictures shown while the island loads, from a running preview
+  render-signs.mjs         renders the island's signs and emblems into one picture
   build-willy.py           builds the character from the two CC0 files credited below
 public/         avatar, logos, project screenshots, social card, robots.txt, resume.pdf (the Contact section's download)
 resume/         resume.tex, the source of public/resume.pdf
@@ -75,10 +76,15 @@ Each project can be linked to directly: `/#project-<id>` (for example `/#project
 `src/world/Island.tsx` is the first screen. Willy tours the four cities by himself until a visitor presses a key or a button. At each city a card lists the roles, degrees and projects recorded there, from the same content as the map (`src/content/route.ts`), and links to their entries below. Nothing is said only on the island.
 
 - **The display.** It reads like an open-world game: a round map with the current quest under it, the four cities where a party would stand (keys 1 to 4), waypoints over the landmarks, and a round jump button (Space, twice to glide). WASD moves, P pauses. Touch screens get a thumb stick. Every icon is drawn in `Glyph.tsx`.
+- **The map** (M, or a click on the round one) shows the whole island and teleports to any of `PLACES` in `engine/terrain.js`.
+- **The skills** (E, R, F, Q) each stand for a group of the résumé's skills. `skills.ts` ties them to `src/content/skills.ts`; `engine/powers.js` draws them.
+- **The critters** are one kind for each city: bubble tea, a rain cloud, corn and a chip beetle (`engine/critters.js`).
+- **Nothing passes through anything.** Every building, tree and rock registers its outline in `engine/solids.js` as it is placed, and `engine/motion.js` moves Willy around them. `motion.test.js` builds the real island and flies and runs him all over it. The camera stops at walls; trunks and posts in its way turn see-through.
+- **Signs and emblems** are one picture, `assets/signs.webp`, made by `scripts/render-signs.mjs`. Company and school names and emblems belong to their owners and only mark the places.
 - **When it loads.** The engine and the character (about 0.7 MB compressed) are fetched only when the island is on screen, so a link straight to an entry never pays for them. A picture of the same view stands in until it is ready.
 - **When it waits.** With reduced motion, data saving or no graphics card, the picture stays and a button starts the island. Without WebGL 2 the island is left out and the page starts at the résumé.
 - **Slow machines.** The engine thins the grass first, then lowers the resolution, never below one pixel per CSS pixel. Phones start with thinner grass and smaller shadows.
-- **A new city** needs a landmark in `engine/buildings.js` and a place in `STOPS` (`engine/terrain.js`), in the order of the route; a test checks that the two agree.
+- **A new city** needs a landmark in `engine/landmarks.js`, its spot in `engine/town.js` and a place in `STOPS` (`engine/terrain.js`), in the order of the route; a test checks that the two agree.
 - **Three.js is pinned.** The engine depends on how this release handles depth textures and shader output. Compare the picture before you upgrade it.
 
 The land, buildings, plants, clouds and textures are made in code. Two things are not, and both are CC0 (public domain): Willy's body is a recoloured [VRoid Studio sample model](https://opengameart.org/content/vroid-studio-cc0-models) by the VRoid Project, and his walk, run, idle and wave clips come from the `adventurer` character in the npm package `@netforge/asset-library-files`.

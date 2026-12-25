@@ -51,6 +51,31 @@ test('flying to a city shows what happened there, with links into the résumé',
 	expect(problems).toEqual([]);
 });
 
+test('the map opens, holds the island still, and teleports; the skills recharge after use', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const problems = await open(page);
+	const island = await start(page);
+	await page.keyboard.press('KeyM');
+	const map = page.getByRole('dialog', { name: 'Map of the island' });
+	await expect(map).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(map).toBeHidden();
+
+	const far = await metres(page, 3);
+	await island.getByRole('button', { name: 'Open the map' }).click();
+	await map.getByRole('button', { name: 'NVIDIA' }).click();
+	await map.getByRole('button', { name: 'Teleport' }).click();
+	await expect(map).toBeHidden();
+	await expect.poll(() => metres(page, 3), { timeout: 20_000 }).toBeLessThan(60);
+	expect(far).toBeGreaterThan(200);
+
+	await page.keyboard.press('KeyF');
+	await expect(island.getByText('Container shield', { exact: true }).and(page.locator('[role=status] b'))).toBeVisible();
+	const shield = island.getByRole('button', { name: 'Container shield: DevOps' });
+	await expect(shield.locator('i')).toHaveText(/^\d+\.\d$/);
+	expect(problems).toEqual([]);
+});
+
 test('W runs without a click first, Pause holds the island still, and the résumé is one click away', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const problems = await open(page);

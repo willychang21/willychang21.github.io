@@ -351,6 +351,13 @@ export function makeHero(bytes, atlas, SM) {
 			leftFoot: S(0.45, 0, 0),
 			rightFoot: S(0.5, 0, 0)
 		},
+		// one hand out, a sweep of the arm, both arms up
+		casts = [
+			null,
+			{ rightUpperArm: S(0, 1.35, 0.12), rightLowerArm: S(0, 0.12, 0), leftUpperArm: S(0, -0.35, -0.95), leftLowerArm: S(0, -0.7, 0), chest: S(0.05, 0.28, 0) },
+			{ rightUpperArm: S(0, 1.5, -0.3), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.5, -0.75), leftLowerArm: S(0, -0.5, 0), chest: S(0.16, 0.5, 0), spine: S(0.1, 0.1, 0) },
+			{ rightUpperArm: S(0, 0.25, -1.15), rightLowerArm: S(0, 0.1, -0.2), leftUpperArm: S(0, -0.25, 1.15), leftLowerArm: S(0, -0.1, 0.2), chest: S(-0.16, 0, 0), head: S(-0.2, 0, 0) }
+		],
 		fist = /(Index|Middle|Ring|Little)(Proximal|Intermediate|Distal)/;
 	let blink = 0;
 	const hw = V(0, 0, 0);
@@ -389,10 +396,15 @@ export function makeHero(bytes, atlas, SM) {
 					Q.slerp(Q2, air);
 				}
 			}
+			const act = o.cast > 0.01 && casts[o.gesture]?.[n];
+			if (act) {
+				E.set(...act);
+				Q.slerp(Q2.setFromEuler(E), o.cast);
+			}
 			const m = n.match(fist);
 			if (m) {
 				const s = n[0] === 'l' ? 1 : -1;
-				E.set(0, 0, -s * (0.25 + 0.75 * fly) * (m[2] === 'Proximal' ? 0.7 : 0.8));
+				E.set(0, 0, -s * (0.25 + 0.75 * fly) * (1 - 0.8 * (o.cast || 0)) * (m[2] === 'Proximal' ? 0.7 : 0.8));
 				Q.setFromEuler(E);
 			}
 			if (n === 'head' || n === 'neck') {

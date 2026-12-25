@@ -15,6 +15,11 @@ export interface WorldState {
 	/** Where the camera is: angle around Willy, and height above him. */
 	cy: number;
 	cp: number;
+	/** Seconds until each skill can be used again. */
+	ready: number[];
+	/** How many critters the skills have sent off. */
+	tally: number;
+	yaw: number;
 	/** Willy's position on the island, in metres. */
 	p: { x: number; y: number; z: number };
 }
@@ -25,6 +30,12 @@ export interface World {
 	/** Draws a frame, and moves the city labels (one child of `labels` per stop) over their landmarks. */
 	draw(dt: number, labels?: HTMLElement | null): void;
 	jump(): void;
+	/** Puts Willy down at a place, by its index in PLACES. */
+	teleport(place: number): void;
+	/** Uses a skill, by its index in COOLDOWN. False while it recharges. */
+	cast(skill: number): boolean;
+	/** The whole island from above, north up. */
+	chart: HTMLCanvasElement;
 	/** Sends Willy to a stop, by its index in STOPS. */
 	go(stop: number): void;
 	standing(held: number): number;
@@ -41,5 +52,6 @@ export function makeWorld(options: {
 	lite?: boolean;
 	model: ArrayBuffer;
 	skin: HTMLImageElement;
+	signs: HTMLImageElement;
 	signal?: AbortSignal;
 }): Promise<World>;

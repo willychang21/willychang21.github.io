@@ -1,4 +1,5 @@
 import modelUrl from './assets/willy.bin?url';
+import signsUrl from './assets/signs.webp';
 import skinUrl from './assets/willy-skin.webp';
 import type { World } from './engine/world.js';
 
@@ -9,9 +10,9 @@ async function fetchModel(signal: AbortSignal): Promise<ArrayBuffer> {
 	return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-async function fetchSkin(): Promise<HTMLImageElement> {
+async function fetchImage(url: string): Promise<HTMLImageElement> {
 	const image = new Image();
-	image.src = skinUrl;
+	image.src = url;
 	await image.decode();
 	return image;
 }
@@ -24,7 +25,7 @@ export async function loadWorld(options: {
 	lite: boolean;
 	signal: AbortSignal;
 }): Promise<World> {
-	const [{ makeWorld }, model, skin] = await Promise.all([import('./engine/world.js'), fetchModel(options.signal), fetchSkin()]);
+	const [{ makeWorld }, model, skin, signs] = await Promise.all([import('./engine/world.js'), fetchModel(options.signal), fetchImage(skinUrl), fetchImage(signsUrl)]);
 	options.signal.throwIfAborted();
-	return makeWorld({ ...options, model, skin });
+	return makeWorld({ ...options, model, skin, signs });
 }

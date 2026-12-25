@@ -6,10 +6,10 @@ const landmarks: Record<string, ReactNode> = {
 	TPE: <path d="M11.4 1.5h1.2v3h1.6l.6 2.6h-5.6l.6-2.6h1.6ZM8.6 8h6.8l-.8 3h-5.2ZM8.2 11.9h7.6l-.9 3H9.1ZM7.8 15.8h8.4L18 22H6Z" />,
 	// The Space Needle
 	SEA: <path d="M11.5 1.5h1v4c3.2.3 5.8 1.3 7.5 2.7-1.5 1.1-3.6 1.8-6 2.1.2 4.5 1.1 8.3 3 11.7h-2.7L12 16.5 9.7 22H7c1.9-3.4 2.8-7.2 3-11.7-2.4-.3-4.5-1-6-2.1 1.7-1.4 4.3-2.4 7.5-2.7Z" />,
-	// The round barn
-	CMI: <path d="M12 2.5 14 5v1.6c3.7.9 6.3 3.2 7 6.4H3c.7-3.2 3.3-5.5 7-6.4V5ZM4.5 14.5h15V22H15v-5H9v5H4.5Z" />,
-	// The observatory
-	SJC: <path d="M13.3 4.1 17.9 1.5l1.5 2.6-3 1.8c2.3 1.5 3.8 4 4.1 7.1h-17c.4-4.7 4-8.3 8.5-8.3.5 0 .9 0 1.3.1ZM5 14.5h14V22H5Z" />
+	// The University of Illinois’ block I
+	CMI: <path d="M5 2.5h14v6h-3.5v7H19v6H5v-6h3.5v-7H5Z" />,
+	// TikTok: a note, for its music
+	SJC: <path d="M11.5 2h4c.3 2.6 1.9 4.3 4.5 4.6v3.9c-1.7 0-3.2-.5-4.5-1.4v6.6a6.3 6.3 0 1 1-7.2-6.2v4a2.4 2.4 0 1 0 3.2 2.2Z" />
 };
 
 export function Landmark({ code }: { code: string }) {
@@ -31,6 +31,22 @@ export function Kind({ kind }: { kind: keyof typeof kinds }) {
 	return (
 		<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
 			{kinds[kind]}
+		</svg>
+	);
+}
+
+/** The four skills: agents, a stream of packets, a shield, and a ship going up. */
+const skills = [
+	<path d="M24 6v5M13 13h22a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4ZM17.5 21v5M30.5 21v5M5 21v6M43 21v6M18 34v5M30 34v5" />,
+	<path d="M6 14h10M22 14h20M6 24h22M34 24h8M6 34h6M18 34h16M37 9l5 5-5 5M37 29l5 5-5 5" />,
+	<path d="M24 5 40 12v12c0 9-6.5 15.5-16 19C14.5 39.5 8 33 8 24V12ZM24 15l8 4.5v9L24 33l-8-4.5v-9ZM16 19.5l8 4.5 8-4.5M24 24v9" />,
+	<path d="M24 4c6.5 5 9 11.5 9 18.5V31H15v-8.5C15 15.5 17.5 9 24 4ZM15 23l-7 7v8l7-5M33 23l7 7v8l-7-5M20 37v6M24 36v9M28 37v6M24 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+];
+
+export function Skill({ skill }: { skill: number }) {
+	return (
+		<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+			{skills[skill]}
 		</svg>
 	);
 }

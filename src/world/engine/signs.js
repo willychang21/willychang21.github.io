@@ -1,0 +1,25 @@
+// Where each sign is on signs.webp (x, y, width, height) and how scripts/render-signs.mjs paints it.
+export const SIZE = [2048, 1280];
+const shop = (x, s, back, ink) => [x, 704, 128, 512, { lines: [...s], size: 98, back, ink, edge: ink }];
+export const SIGNS = {
+	fju: [0, 0, 512, 512, { back: '#ffffff', round: 256, logo: 'fju', inset: 78 }],
+	tiktok: [512, 0, 512, 512, { logo: 'tiktok' }],
+	zhong: [1024, 0, 256, 256, { lines: ['中'], size: 232, font: 'Serif', ink: '#d01c1c' }],
+	mei: [1280, 0, 256, 256, { lines: ['美'], size: 232, font: 'Serif', ink: '#d01c1c' }],
+	tang: [1536, 0, 256, 256, { lines: ['堂'], size: 232, font: 'Serif', ink: '#d01c1c' }],
+	clock: [1792, 0, 256, 256, { back: '#fffaf0', round: 128, clock: true }],
+	tiktokName: [1024, 256, 640, 224, { lines: ['TikTok'], size: 196, ink: '#ffffff' }],
+	nvidia: [0, 512, 640, 176, { lines: ['NVIDIA'], size: 156, ink: '#76b900' }],
+	starbucks: [640, 512, 1024, 160, { lines: ['STARBUCKS COFFEE'], size: 98, back: '#5a3a26', ink: '#ffffff' }],
+	foellinger: [1664, 512, 384, 64, { lines: ['FOELLINGER AUDITORIUM'], size: 32, font: 'Serif', ink: '#6a5f50' }],
+	fujen: [1664, 288, 384, 128, { lines: ['輔仁大學'], size: 88, font: 'Serif', ink: '#ffffff' }],
+	alma: [1664, 592, 384, 64, { lines: ['ALMA MATER'], size: 48, font: 'Serif', ink: '#f1e3c0' }],
+	shop0: shop(0, '珍珠奶茶', '#f7e3c4', '#8a3d1c'),
+	shop1: shop(128, '牛肉麵', '#c62f26', '#fff3c9'),
+	shop2: shop(256, '小籠包', '#ffd13f', '#b3231d'),
+	shop3: shop(384, '滷肉飯', '#1f6f5c', '#fff6df'),
+	shop4: shop(512, '臺北書店', '#25508f', '#ffffff'),
+	shop5: shop(640, '鹽酥雞', '#ef7a2a', '#ffffff'),
+	market: [768, 704, 1024, 384, { lines: ['PUBLIC MARKET', 'CENTER'], size: 142, ink: '#ff3b2e' }],
+	fish: [768, 1104, 1024, 112, { lines: ['FARMERS  MARKET'], size: 96, ink: '#ff3b2e' }]
+};
