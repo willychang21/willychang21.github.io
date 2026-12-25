@@ -1021,8 +1021,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	const step = (dt) => {
 		S.t += dt;
 		const k = S.k;
-		let ix = (k.r ? 1 : 0) - (k.l ? 1 : 0),
-			iz = (k.u ? 1 : 0) - (k.d ? 1 : 0),
+		let ix = (k.r || 0) - (k.l || 0),
+			iz = (k.u || 0) - (k.d || 0),
 			want = null,
 			sp = 0;
 		if (S.auto && S.goal == null) {
@@ -1051,7 +1051,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			if (d < 3) {
 				S.see = S.goal;
 				S.goal = null;
-				S.wait = 6.5;
+				S.wait = 11;
 				sp = 0;
 				want = null;
 			}
@@ -1060,7 +1060,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		} else if (ix || iz) {
 			S.see = null;
 			want = S.cy + Math.atan2(-ix, -iz);
-			sp = S.air ? 14 : 6.4;
+			sp = S.air ? 14 : 6.4 * Math.min(1, Math.hypot(ix, iz));
 			if (iz >= 0) S.cy -= ix * dt * 0.75;
 		}
 		if (S.see != null) {
@@ -1352,9 +1352,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 				const on = tmp.z < 1 && Math.abs(tmp.x) < 0.96,
 					d = Math.hypot(s.x - S.p.x, s.z - S.p.z),
 					x = (tmp.x / 2 + 0.5) * w,
-					// never on top of the name and the city buttons in the corner
-					y = Math.max(w < 768 ? 200 : x < 440 ? 228 : h * 0.16, (0.5 - tmp.y / 2) * h);
-				e.style.visibility = on && d > 45 && !(S.card && w < 768) ? 'visible' : 'hidden';
+					// never on top of the map and name, the menu, or the city slots down the right
+					y = Math.max(w < 768 ? 210 : x < 340 ? 380 : x > w - 340 ? 170 : h * 0.16, (0.5 - tmp.y / 2) * h);
+				e.style.visibility = on && x < w - (w < 768 ? 150 : 240) && d > 45 && !(S.card && w < 768) ? 'visible' : 'hidden';
 				e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
 				const q = e.querySelector('i');
 				if (q) q.textContent = Math.round(d) + ' m';

@@ -3,8 +3,10 @@ import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
 import { cities } from './cities';
+import { Kind, Landmark, Wings } from './Glyph';
 import type { World, WorldState } from './engine/world.js';
 import styles from './Island.module.css';
+import { Joystick } from './Joystick';
 import { loadWorld } from './load';
 import { detectSupport } from './support';
 
@@ -30,12 +32,16 @@ function Stage({ asks }: { asks: boolean }) {
 	const [phase, setPhase] = useState<'poster' | 'loading' | 'ready' | 'failed'>('poster');
 	const [paused, setPaused] = useState(false);
 	const [open, setOpen] = useState(-1);
+	/** Where Willy is, or is heading: the lit slot. And whether he is still on the way there. */
+	const [target, setTarget] = useState(-1);
+	const [flying, setFlying] = useState(false);
 	const [played, setPlayed] = useState(false);
 
 	const section = useRef<HTMLElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	const map = useRef<HTMLCanvasElement>(null);
 	const labels = useRef<HTMLDivElement>(null);
+	const distance = useRef<HTMLElement>(null);
 	const world = useRef<World | null>(null);
 	const drag = useRef<[number, number] | null>(null);
 	const running = useRef(true);
@@ -89,6 +95,12 @@ function Stage({ asks }: { asks: boolean }) {
 				shown = true;
 				const at = w.standing(held.current);
 				if (at !== held.current) setOpen((held.current = at));
+				const { goal } = w.S;
+				setTarget(goal ?? at);
+				setFlying(goal !== null);
+				// The engine has just written the distance on the waypoint; the quest line repeats it.
+				if (goal !== null && distance.current)
+					distance.current.textContent = labels.current?.children[goal]?.querySelector('i')?.textContent ?? '';
 			};
 			frame = requestAnimationFrame(loop);
 		};
@@ -148,20 +160,30 @@ function Stage({ asks }: { asks: boolean }) {
 		w.go(stop);
 	};
 
-	// W, A, S and D work without clicking on the island first. Arrows and Space scroll the
+	const toggle = () => {
+		running.current = paused;
+		setPaused(!paused);
+	};
+
+	// W, A, S, D, P and the numbers work without clicking on the island first. Arrows and Space scroll the
 	// page as usual until the island has focus.
-	const keys = useRef(press);
+	const act = (code: string) => {
+		if (code === 'KeyP') toggle();
+		else if (/^Digit[1-4]$/.test(code)) fly(Number(code.at(-1)) - 1);
+		else if (KEYS[code]) press(KEYS[code], true);
+	};
+	const keys = useRef({ act, press });
 	useEffect(() => {
-		keys.current = press;
+		keys.current = { act, press };
 	});
 	useEffect(() => {
-		const free = (e: globalThis.KeyboardEvent) => e.target === document.body && !e.ctrlKey && !e.metaKey && !e.altKey && e.code.startsWith('Key');
+		const free = (e: globalThis.KeyboardEvent) => e.target === document.body && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Key|Digit)/.test(e.code);
 		const inView = () => (section.current?.getBoundingClientRect().bottom ?? 0) > innerHeight / 2;
 		const down = (e: globalThis.KeyboardEvent) => {
-			if (KEYS[e.code] && free(e) && inView()) keys.current(KEYS[e.code]!, true);
+			if (free(e) && !(e.repeat && !KEYS[e.code]) && inView()) keys.current.act(e.code);
 		};
 		const up = (e: globalThis.KeyboardEvent) => {
-			if (KEYS[e.code]) keys.current(KEYS[e.code]!, false);
+			if (KEYS[e.code]) keys.current.press(KEYS[e.code]!, false);
 		};
 		// A key let go in another window never reports it.
 		const release = () => {
@@ -185,7 +207,7 @@ function Stage({ asks }: { asks: boolean }) {
 		} else if (e.code === 'Space') {
 			e.preventDefault();
 			if (!e.repeat) jump();
-		}
+		} else if (!e.repeat) act(e.code);
 	};
 	const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
 		const w = world.current;
@@ -206,20 +228,6 @@ function Stage({ asks }: { asks: boolean }) {
 		drag.current = null;
 	};
 
-	/** A button that acts for as long as it is held, by pointer or by keyboard. */
-	const hold = (key: Key) => ({
-		type: 'button' as const,
-		className: styles.round,
-		onPointerDown: () => press(key, true),
-		onPointerUp: () => press(key, false),
-		onPointerLeave: () => press(key, false),
-		onPointerCancel: () => press(key, false),
-		onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(),
-		onKeyDown: (e: KeyboardEvent) => (e.code === 'Enter' || e.code === 'Space') && press(key, true),
-		onKeyUp: () => press(key, false),
-		onBlur: () => press(key, false)
-	});
-
 	const ready = phase === 'ready';
 	const city = cities[open];
 	return (
@@ -238,131 +246,170 @@ function Stage({ asks }: { asks: boolean }) {
 				onPointerCancel={onPointerEnd}
 			/>
 
-			{/* Signs over the landmarks, placed by the engine. The buttons under the name do the
-			    same and never move, so these are for the pointer only. */}
-			<div ref={labels} className={styles.labels} aria-hidden="true" hidden={!ready}>
+			{/* Waypoints over the landmarks, placed by the engine. The slots do the same and never
+			    move, so these are for the pointer only. */}
+			<div ref={labels} className={styles.waypoints} aria-hidden="true" hidden={!ready}>
 				{cities.map(({ code }, i) => (
 					<button key={code} type="button" tabIndex={-1} onClick={() => fly(i)}>
-						{code}
+						<span className={styles.diamond}>
+							<Landmark code={code} />
+						</span>
 						<i />
 					</button>
 				))}
 			</div>
 
-			<div className={styles.top}>
-				<div className={styles.name}>
-					<p className={styles.title}>{profile.name}</p>
-					<p className={styles.role}>
-						Software engineer at {profile.employer}
-					</p>
-					{ready && (
-						<ul className={styles.cities} aria-label="Fly to a city">
-							{cities.map(({ code, name }, i) => (
-								<li key={code}>
-									<button type="button" onClick={() => fly(i)}>
-										{name}
-									</button>
-								</li>
-							))}
-						</ul>
+			<div className={styles.corner}>
+				<canvas ref={map} width={320} height={320} className={styles.map} role="img" aria-label="Map of the island around Willy" hidden={!ready} />
+				<div className={styles.quest}>
+					<p className={styles.name}>{profile.name}</p>
+					<p>Software engineer at {profile.employer}</p>
+					{ready && flying && cities[target] && (
+						<p className={styles.objective}>
+							Fly to {cities[target].name} <b ref={distance} />
+						</p>
 					)}
 				</div>
-				<a href="#top" className={styles.skip}>
-					Skip to the résumé <span aria-hidden="true">↓</span>
+			</div>
+
+			<div className={styles.menu}>
+				{ready && (
+					<button type="button" className={styles.icon} onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (P)' : 'Pause (P)'}>
+						<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+							{paused ? <path d="M7 4.5v15L19.5 12Z" /> : <path d="M6.5 5h3.5v14H6.5ZM14 5h3.5v14H14Z" />}
+						</svg>
+					</button>
+				)}
+				<a href="#top" className={styles.pill} aria-label="Skip to the résumé">
+					<span className={styles.disc} aria-hidden="true">
+						<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+							<path d="M8 3v9.5M3.8 8.5 8 12.7l4.2-4.2" />
+						</svg>
+					</span>
+					<span>
+						<span className={styles.long}>Skip to the </span>résumé
+					</span>
 				</a>
 			</div>
+
+			{ready && (
+				<ul className={styles.party} aria-label="Fly to a city">
+					{cities.map(({ code, name }, i) => (
+						<li key={code}>
+							<button type="button" onClick={() => fly(i)} aria-current={i === target ? 'location' : undefined}>
+								<span>{name}</span>
+								<span className={styles.face}>
+									<Landmark code={code} />
+								</span>
+								<kbd aria-hidden="true">{i + 1}</kbd>
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
 
 			<p className="sr-only" role="status">
 				{city ? `Willy is in ${city.name}.` : ''}
 			</p>
 			{city && (
-				<article className={styles.card} aria-labelledby="island-city">
-					<div className={styles.cardTop}>
-						<div>
-							<p id="island-city" className={styles.cardTitle}>
-								{city.name}
-							</p>
-							<p className={styles.years}>{city.years}</p>
-						</div>
-						<button
-							type="button"
-							className={styles.close}
-							aria-label="Close"
-							onClick={() => {
-								setOpen(-1);
-								if (world.current) world.current.S.wait = Math.min(world.current.S.wait, 1);
-							}}
-						>
-							<svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-								<path d="m3 3 10 10M13 3 3 13" />
-							</svg>
-						</button>
+				<>
+					<div key={city.code} className={styles.banner} aria-hidden="true">
+						<p>{city.name}</p>
+						<p>{city.years}</p>
 					</div>
-					<ul className={styles.records}>
-						{city.records.map((record) => (
-							<li key={record.href}>
-								<a href={record.href}>
-									<span className={styles.recordTitle}>{record.title}</span>
-									<span>
-										{record.figure && <b>{record.figure} </b>}
-										{record.detail}
-									</span>
-								</a>
-							</li>
-						))}
-					</ul>
-					{city.note && <p className={styles.note}>{city.note}</p>}
-				</article>
+					<article
+						className={styles.records}
+						aria-labelledby="island-city"
+						// The tour waits while someone is reading.
+						onPointerEnter={() => world.current && (world.current.S.wait = Infinity)}
+						onPointerLeave={() => world.current && (world.current.S.wait = 2)}
+					>
+						<div className={styles.recordsTop}>
+							<p id="island-city">{city.name}</p>
+							<p>{city.years}</p>
+							<button
+								type="button"
+								aria-label="Close"
+								onClick={() => {
+									setOpen(-1);
+									if (world.current) world.current.S.wait = 1;
+								}}
+							>
+								<svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+									<path d="m3 3 10 10M13 3 3 13" />
+								</svg>
+							</button>
+						</div>
+						<ul>
+							{city.records.map((record) => (
+								<li key={record.href}>
+									<a href={record.href}>
+										<Kind kind={record.kind} />
+										<span>
+											<span className={styles.recordTitle}>{record.title}</span>
+											{record.figure && <b>{record.figure} </b>}
+											{record.detail}
+										</span>
+									</a>
+								</li>
+							))}
+						</ul>
+						{city.note && <p className={styles.note}>{city.note}</p>}
+					</article>
+				</>
 			)}
 
-			{phase === 'loading' && <p className={styles.message}>Building the island…</p>}
+			{phase === 'loading' && (
+				<div className={styles.message} role="status">
+					<span className={styles.loading} aria-hidden="true">
+						{cities.map(({ code }) => (
+							<Landmark key={code} code={code} />
+						))}
+					</span>
+					Building the island…
+				</div>
+			)}
 			{phase === 'failed' && <p className={styles.message}>The island can’t run in this browser. The résumé is below.</p>}
 			{phase === 'poster' && asks && !wanted && (
-				<button type="button" className={styles.enter} onClick={() => setWanted(true)}>
+				<button type="button" className={`${styles.pill} ${styles.enter}`} onClick={() => setWanted(true)}>
+					<span className={styles.disc} aria-hidden="true">
+						<i />
+					</span>
 					Walk around the island
 				</button>
 			)}
 
-			<div className={styles.bottom} hidden={!ready}>
-				<canvas ref={map} width={320} height={320} className={styles.map} role="img" aria-label="Map of the island around Willy" />
-				{!played && (
-					<p className={styles.hint}>
-						<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>&ensp;to run. Drag to look around.
-					</p>
-				)}
-				<div className={styles.controls}>
-					<button
-						type="button"
-						className={styles.pause}
-						onClick={() => {
-							running.current = paused;
-							setPaused(!paused);
+			{ready && (
+				<>
+					{!played && (
+						<p className={styles.keys}>
+							<span>
+								<kbd>W</kbd>
+								<kbd>A</kbd>
+								<kbd>S</kbd>
+								<kbd>D</kbd> Move
+							</span>
+							<span>
+								<kbd>Drag</kbd> Look
+							</span>
+							<span>
+								<kbd>1</kbd>–<kbd>4</kbd> Fly to a city
+							</span>
+						</p>
+					)}
+					<Joystick
+						onPush={(x, y) => {
+							if (x || y) take();
+							if (world.current) world.current.S.k = { l: Math.max(0, -x), r: Math.max(0, x), u: Math.max(0, -y), d: Math.max(0, y) };
 						}}
-					>
-						{paused ? 'Play' : 'Pause'}
-					</button>
-					<button {...hold('l')} aria-label="Turn left">
-						<Arrow turn={-90} />
-					</button>
-					<button {...hold('u')} aria-label="Run forward">
-						<Arrow turn={0} />
-					</button>
-					<button {...hold('r')} aria-label="Turn right">
-						<Arrow turn={90} />
-					</button>
+					/>
 					<button type="button" className={styles.jump} onClick={jump}>
-						Jump
+						<Wings />
+						<span className="sr-only">Jump, and again to glide</span>
+						<kbd aria-hidden="true">Space</kbd>
 					</button>
-				</div>
-			</div>
+				</>
+			)}
 		</section>
-	);
-}
-
-function Arrow({ turn }: { turn: number }) {
-	return (
-		<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true" style={{ rotate: `${turn}deg` }}>
-			<path d="M8 3.2 13.4 12H2.6Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-		</svg>
 	);
 }

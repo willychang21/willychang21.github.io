@@ -60,6 +60,11 @@ test('W runs without a click first, Pause holds the island still, and the résum
 	await expect.poll(() => metres(page, 0), { timeout: 20_000 }).toBeLessThan(before - 5);
 	await page.keyboard.up('KeyW');
 
+	// The numbers fly to a city, and the quest line follows the flight.
+	await page.keyboard.press('Digit2');
+	await expect(island.getByText(/^Fly to Seattle \d+ m$/)).toBeVisible();
+	await expect(island.getByRole('button', { name: 'Seattle' })).toHaveAttribute('aria-current', 'location');
+
 	await island.getByRole('button', { name: 'Pause' }).click();
 	const held = await metres(page, 0);
 	await page.waitForTimeout(500);
@@ -69,6 +74,21 @@ test('W runs without a click first, Pause holds the island still, and the résum
 	await island.getByRole('link', { name: 'Skip to the résumé' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 	expect(problems).toEqual([]);
+});
+
+test('a push on the thumb stick makes Willy walk', async ({ browser }) => {
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+	const page = await context.newPage();
+	await open(page);
+	const island = await start(page);
+	const stick = (await island.locator('[class*="stick"]').boundingBox())!;
+	const before = await metres(page, 0);
+	await page.mouse.move(stick.x + stick.width / 2, stick.y + stick.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(stick.x + stick.width / 2, stick.y);
+	await expect.poll(() => metres(page, 0), { timeout: 20_000 }).toBeLessThan(before - 5);
+	await page.mouse.up();
+	await context.close();
 });
 
 test('with reduced motion it waits to be asked, and a link to an entry never loads it', async ({ page }) => {

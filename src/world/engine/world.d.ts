@@ -1,7 +1,7 @@
 // The part of the engine that the page uses. The engine itself is plain JavaScript.
 export interface WorldState {
-	/** Keys held down: left, right, up (run), down. */
-	k: Partial<Record<'l' | 'r' | 'u' | 'd', 0 | 1>>;
+	/** Where Willy is pushed: left, right, up (ahead) and down, each from 0 to 1. */
+	k: Partial<Record<'l' | 'r' | 'u' | 'd', number>>;
 	/** The tour: Willy flies from city to city until a visitor takes over. */
 	auto: boolean;
 	/** Seconds until the tour moves on. */

@@ -74,6 +74,7 @@ Each project can be linked to directly: `/#project-<id>` (for example `/#project
 
 `src/world/Island.tsx` is the first screen. Willy tours the four cities by himself until a visitor presses a key or a button. At each city a card lists the roles, degrees and projects recorded there, from the same content as the map (`src/content/route.ts`), and links to their entries below. Nothing is said only on the island.
 
+- **The display.** It reads like an open-world game: a round map with the current quest under it, the four cities where a party would stand (keys 1 to 4), waypoints over the landmarks, and a round jump button (Space, twice to glide). WASD moves, P pauses. Touch screens get a thumb stick. Every icon is drawn in `Glyph.tsx`.
 - **When it loads.** The engine and the character (about 0.7 MB compressed) are fetched only when the island is on screen, so a link straight to an entry never pays for them. A picture of the same view stands in until it is ready.
 - **When it waits.** With reduced motion, data saving or no graphics card, the picture stays and a button starts the island. Without WebGL 2 the island is left out and the page starts at the résumé.
 - **Slow machines.** The engine thins the grass first, then lowers the resolution, never below one pixel per CSS pixel. Phones start with thinner grass and smaller shadows.
