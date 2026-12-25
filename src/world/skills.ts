@@ -4,7 +4,7 @@ import { skills } from '../content/skills';
 export const powers = [
 	{ key: 'E', name: 'Agent swarm', does: 'Three agents go after nearby critters.', from: ['AI'] },
 	{ key: 'R', name: 'Data stream', does: 'Sends packets rushing ahead.', from: ['Backend'] },
-	{ key: 'F', name: 'Container shield', does: 'Wraps Willy in a shield for 7 seconds.', from: ['DevOps'] },
+	{ key: 'T', name: 'Container shield', does: 'Wraps Willy in a shield for 7 seconds.', from: ['DevOps'] },
 	{ key: 'Q', name: 'Ship it', does: 'Everything lands at once.', from: ['Languages', 'Frontend'] }
 ].map(({ from, ...power }) => {
 	const groups = from.map((label) => skills.find((group) => group.label === label)!);

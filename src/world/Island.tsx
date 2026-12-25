@@ -1,16 +1,26 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
 import { cities } from './cities';
 import { Kind, Landmark, Skill, Wings } from './Glyph';
+import { PLACES } from './engine/terrain.js';
 import type { World, WorldState } from './engine/world.js';
+import { guide, spotOf, spots, type Spot } from './game';
+import { Icon, type IconName } from './Icons';
 import styles from './Island.module.css';
 import { Joystick } from './Joystick';
 import { loadWorld } from './load';
 import { MapView } from './MapView';
+import { Character, type Tab } from './screens/Character';
+import { Feats } from './screens/Feats';
+import { Menu, type Screen } from './screens/Menu';
+import { Quests } from './screens/Quests';
+import { SpotPanel } from './screens/SpotPanel';
+import { Talk } from './screens/Talk';
 import { powers } from './skills';
 import { detectSupport } from './support';
+import { useProgress } from './useProgress';
 
 /** Seconds each skill takes to recharge, as in engine/powers.js, which is only downloaded with the island. */
 const COOLDOWN = [8, 5, 10, 15];
@@ -19,7 +29,18 @@ const KEYS: Record<string, Key> = {
 	KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd', ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
 };
 const LABEL =
-	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Space jumps, Space again opens a paper glider, and E, R, F and Q use his skills.';
+	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Space jumps, Space again opens a paper glider, E, R, T and Q use his skills, F talks to what is close, M opens the map and Escape the menu.';
+/** How close Willy has to be, in metres, to open a star or talk, and to have reached a place. */
+const REACH = 4.5,
+	ARRIVED = 26;
+/** The screens with an icon of their own at the top right. */
+const ROW: [Screen, IconName, string, string][] = [
+	['character', 'character', 'Character', 'C'],
+	['quests', 'quests', 'Quests', 'J'],
+	['talents', 'talents', 'Talents', 'K'],
+	['feats', 'feats', 'Achievements', 'L'],
+	['talk', 'chat', 'Contact', 'O']
+];
 
 /**
  * The first screen: an island with a landmark for each city Willy has lived in. He tours it
@@ -40,7 +61,14 @@ function Stage({ asks }: { asks: boolean }) {
 	const [target, setTarget] = useState(-1);
 	const [flying, setFlying] = useState(false);
 	const [played, setPlayed] = useState(false);
-	const [map, setMap] = useState<World | null>(null);
+	/** The screen over the island, which stands still meanwhile, and a project opened on top of it. */
+	const [screen, setScreen] = useState<Screen | null>(null);
+	const [spot, setSpot] = useState<Spot | null>(null);
+	const [tab, setTab] = useState<Tab>('attributes');
+	const [engine, setEngine] = useState<World | null>(null);
+	/** What Willy could open here: a project's id, the guide, or nothing. */
+	const [near, setNear] = useState<string | null>(null);
+	const [progress, add] = useProgress();
 	/** Between two places: the screen is covered while Willy moves. */
 	const [warping, setWarping] = useState(false);
 	/** The skill used last, and a count that makes its caption new each time. */
@@ -58,6 +86,10 @@ function Stage({ asks }: { asks: boolean }) {
 	const running = useRef(true);
 	/** The stop whose card was shown last, so that a card closed by hand stays closed. */
 	const held = useRef(-1);
+	const seen = useRef(add);
+	useEffect(() => {
+		seen.current = add;
+	});
 
 	// Load when the island is first on screen: a link straight to a project never pays for it.
 	useEffect(() => {
@@ -89,6 +121,7 @@ function Stage({ asks }: { asks: boolean }) {
 				const made = await loadWorld({ canvas, map: minimap.current, still, lite: matchMedia('(pointer: coarse)').matches, signal });
 				if (signal.aborted) return made.end();
 				world.current = made;
+				setEngine(made);
 			} catch (error) {
 				return fail(error);
 			}
@@ -99,7 +132,10 @@ function Stage({ asks }: { asks: boolean }) {
 				const dt = Math.min(0.05, (now - last) / 1000);
 				last = now;
 				const w = world.current;
-				if (!w || !visible || (shown && !running.current)) return;
+				if (!w || !visible) return;
+				// The character screen is drawn while the island stands still.
+				if (shown && w.S.show) return w.draw(dt);
+				if (shown && !running.current) return;
 				w.step(dt);
 				w.draw(dt, labels.current);
 				if (!shown) setPhase('ready');
@@ -107,6 +143,12 @@ function Stage({ asks }: { asks: boolean }) {
 				const at = w.standing(held.current);
 				if (at !== held.current) setOpen((held.current = at));
 				setTally(w.S.tally);
+				const { p } = w.S;
+				const close = w.S.air ? undefined : w.spots.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < REACH);
+				setNear(close ? (close.id ?? 'guide') : null);
+				PLACES.forEach(({ name, at, to }) => {
+					if (Math.hypot(at[0] - p.x, at[1] - p.z) < ARRIVED || Math.hypot(to[0] - p.x, to[1] - p.z) < ARRIVED / 2) seen.current('seen', name);
+				});
 				// The dark part of each skill's button shrinks as it recharges.
 				w.S.ready.forEach((secs, i) => {
 					const slot = slots.current?.children[i]?.firstElementChild as HTMLElement | undefined;
@@ -139,6 +181,7 @@ function Stage({ asks }: { asks: boolean }) {
 			cancelAnimationFrame(frame);
 			world.current?.end();
 			world.current = null;
+			setEngine(null);
 			canvas.remove();
 		}
 		return end;
@@ -147,6 +190,13 @@ function Stage({ asks }: { asks: boolean }) {
 	useEffect(() => {
 		if (world.current) world.current.S.card = open >= 0;
 	}, [open]);
+
+	useEffect(() => {
+		if (world.current) world.current.S.found = progress.found;
+	}, [phase, progress.found]);
+	useEffect(() => {
+		if (world.current) world.current.S.show = spot ? null : screen === 'character' ? (tab === 'talents' ? 'stars' : 'hero') : null;
+	}, [phase, screen, tab, spot]);
 
 	/** The visitor takes over: the tour ends, and a paused island moves again. */
 	const take = () => {
@@ -188,19 +238,34 @@ function Stage({ asks }: { asks: boolean }) {
 		else Object.assign(w.S, { goal, see, auto });
 		if (skill < 3) Object.assign(w.S, { goal, see });
 	};
-	const showMap = () => {
+	const show = (next: Screen) => {
+		if (!world.current) return;
+		Object.assign(world.current.S, { k: {}, turn: 0 });
+		running.current = false;
+		setTab(next === 'talents' ? 'talents' : 'attributes');
+		setScreen(next === 'talents' ? 'character' : next);
+	};
+	const hide = () => {
+		running.current = !paused;
+		setScreen(null);
+		setSpot(null);
+	};
+	const visit = (to: Spot) => {
 		if (!world.current) return;
 		world.current.S.k = {};
 		running.current = false;
-		setMap(world.current);
+		add('found', to.id);
+		setSpot(to);
 	};
-	const hideMap = () => {
-		running.current = !paused;
-		setMap(null);
+	/** Opens what Willy stands beside. */
+	const meet = () => {
+		if (near === 'guide') show('talk');
+		else if (near) visit(spotOf(near));
 	};
 	const teleport = (place: number) => {
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		setMap(null);
+		setScreen(null);
+		setSpot(null);
 		setOpen(-1);
 		setWarping(!still);
 		setTimeout(
@@ -223,9 +288,12 @@ function Stage({ asks }: { asks: boolean }) {
 	// page as usual until the island has focus.
 	const act = (code: string) => {
 		if (code === 'KeyP') toggle();
-		else if (code === 'KeyM') showMap();
+		else if (code === 'KeyM') show('map');
+		else if (code === 'Escape') show('menu');
+		else if (code === 'KeyF') meet();
 		else if (/^Digit[1-4]$/.test(code)) fly(Number(code.at(-1)) - 1);
-		else if (/^Key[ERFQ]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
+		else if (/^Key[ERTQ]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
+		else if (ROW.some(([, , , key]) => code === `Key${key}`)) show(ROW.find(([, , , key]) => code === `Key${key}`)![0]);
 		else if (KEYS[code]) press(KEYS[code], true);
 	};
 	const keys = useRef({ act, press });
@@ -233,10 +301,15 @@ function Stage({ asks }: { asks: boolean }) {
 		keys.current = { act, press };
 	});
 	useEffect(() => {
-		const free = (e: globalThis.KeyboardEvent) => e.target === document.body && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Key|Digit)/.test(e.code);
+		/** Nothing has the focus, or a control that was clicked last. The stage and the screens handle their own keys. */
+		const idle = (on: Element) => on === document.body || (section.current?.contains(on) && !stage.current?.contains(on) && !on.closest('dialog'));
+		const free = (e: globalThis.KeyboardEvent) => idle(e.target as Element) && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Key|Digit|Escape)/.test(e.code);
 		const inView = () => (section.current?.getBoundingClientRect().bottom ?? 0) > innerHeight / 2;
 		const down = (e: globalThis.KeyboardEvent) => {
-			if (free(e) && !(e.repeat && !KEYS[e.code]) && inView()) keys.current.act(e.code);
+			if (!free(e) || (e.repeat && !KEYS[e.code]) || !inView()) return;
+			// Escape would close the menu it has just opened.
+			if (e.code === 'Escape') e.preventDefault();
+			keys.current.act(e.code);
 		};
 		const up = (e: globalThis.KeyboardEvent) => {
 			if (KEYS[e.code]) keys.current.press(KEYS[e.code]!, false);
@@ -263,7 +336,10 @@ function Stage({ asks }: { asks: boolean }) {
 		} else if (e.code === 'Space') {
 			e.preventDefault();
 			if (!e.repeat) jump();
-		} else if (!e.repeat) act(e.code);
+		} else if (!e.repeat) {
+			if (e.code === 'Escape') e.preventDefault();
+			act(e.code);
+		}
 	};
 	const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
 		const w = world.current;
@@ -285,9 +361,14 @@ function Stage({ asks }: { asks: boolean }) {
 	};
 
 	const ready = phase === 'ready';
+	const busy = screen !== null || spot !== null;
+	const explored = (code?: string) => {
+		const all = PLACES.filter((place) => !code || place.city === code);
+		return all.filter((place) => progress.seen.includes(place.name)).length / all.length;
+	};
 	const city = cities[open];
 	return (
-		<section ref={section} id="island" className={styles.island} aria-label="Willy’s island" data-phase={phase} data-print="hide">
+		<section ref={section} id="island" className={styles.island} aria-label="Willy’s island" data-phase={phase} data-busy={busy || undefined} data-print="hide">
 			<picture>
 				<source media="(max-aspect-ratio: 1/1)" srcSet={posterTall} />
 				<img src={posterWide} alt="" className={styles.poster} fetchPriority="high" />
@@ -316,18 +397,29 @@ function Stage({ asks }: { asks: boolean }) {
 			</div>
 
 			<div className={styles.corner}>
-				<button type="button" className={styles.map} aria-label="Open the map" title="Map (M)" onClick={showMap} hidden={!ready}>
+				<button type="button" className={styles.bit} aria-label="Open the menu" title="Menu (Esc)" onClick={() => show('menu')} hidden={!ready}>
+					<Icon name="bit" />
+				</button>
+				<button type="button" className={styles.map} aria-label="Open the map" title="Map (M)" onClick={() => show('map')} hidden={!ready}>
 					<canvas ref={minimap} width={320} height={320} aria-hidden="true" />
-					<kbd aria-hidden="true">M</kbd>
+					<b aria-hidden="true">N</b>
 				</button>
 				<div className={styles.quest}>
 					<p className={styles.name}>{profile.name}</p>
 					<p>Software engineer at {profile.employer}</p>
-					{ready && flying && cities[target] && (
-						<p className={styles.objective}>
-							Fly to {cities[target].name} <b ref={distance} />
-						</p>
-					)}
+					{ready &&
+						(flying && cities[target] ? (
+							<p className={styles.objective}>
+								Fly to {cities[target].name} <b ref={distance} />
+							</p>
+						) : (
+							<p className={styles.objective}>
+								Follow the gold stars{' '}
+								<b>
+									{progress.found.length}/{spots.length}
+								</b>
+							</p>
+						))}
 					{tally > 0 && (
 						<p className={styles.tally}>
 							Critters popped <b>{tally}</b>
@@ -338,11 +430,16 @@ function Stage({ asks }: { asks: boolean }) {
 
 			<div className={styles.menu}>
 				{ready && (
-					<button type="button" className={styles.icon} onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (P)' : 'Pause (P)'}>
-						<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
-							{paused ? <path d="M7 4.5v15L19.5 12Z" /> : <path d="M6.5 5h3.5v14H6.5ZM14 5h3.5v14H14Z" />}
-						</svg>
-					</button>
+					<>
+						{ROW.map(([name, icon, label, key]) => (
+							<button key={name} type="button" className={`${styles.icon} ${styles.more}`} onClick={() => show(name)} aria-label={label} title={`${label} (${key})`}>
+								<Icon name={icon} />
+							</button>
+						))}
+						<button type="button" className={styles.icon} onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (P)' : 'Pause (P)'}>
+							<Icon name={paused ? 'play' : 'pause'} />
+						</button>
+					</>
 				)}
 				<a href="#top" className={styles.pill} aria-label="Skip to the résumé">
 					<span className={styles.disc} aria-hidden="true">
@@ -361,7 +458,10 @@ function Stage({ asks }: { asks: boolean }) {
 					{cities.map(({ code, name }, i) => (
 						<li key={code}>
 							<button type="button" onClick={() => fly(i)} aria-current={i === target ? 'location' : undefined}>
-								<span>{name}</span>
+								<span className={styles.who}>
+									{name}
+									<span style={{ '--full': explored(code) } as CSSProperties} aria-hidden="true" />
+								</span>
 								<span className={styles.face}>
 									<Landmark code={code} />
 								</span>
@@ -464,6 +564,19 @@ function Stage({ asks }: { asks: boolean }) {
 							</span>
 						</p>
 					)}
+					{near && !busy && (
+						<button type="button" className={styles.prompt} data-card={open >= 0 || undefined} onClick={meet}>
+							<kbd aria-hidden="true">F</kbd>
+							<Icon name={near === 'guide' ? 'chat' : 'star'} />
+							{near === 'guide' ? `Talk to ${guide.name}` : spotOf(near).title}
+						</button>
+					)}
+					{played && (
+						<p className={styles.level} style={{ '--full': explored() } as CSSProperties} aria-hidden="true">
+							<b>Explored</b>
+							<span>{Math.round(explored() * 100)}%</span>
+						</p>
+					)}
 					<Joystick
 						onPush={(x, y) => {
 							if (x || y) take();
@@ -500,7 +613,25 @@ function Stage({ asks }: { asks: boolean }) {
 					</button>
 				</>
 			)}
-			{map && <MapView world={map} onTeleport={teleport} onClose={hideMap} />}
+			{screen === 'menu' && <Menu seen={progress.seen.length} found={progress.found.length} onOpen={show} onClose={hide} />}
+			{screen === 'character' && (
+				<Character tab={tab} onTab={setTab} onTurn={(by) => world.current && (world.current.S.turn = (world.current.S.turn ?? 0) + by)} onSpot={visit} onClose={hide} />
+			)}
+			{screen === 'quests' && (
+				<Quests
+					onFly={(stop) => {
+						hide();
+						fly(stop);
+					}}
+					onSpot={visit}
+					onClose={hide}
+				/>
+			)}
+			{screen === 'feats' && <Feats seen={progress.seen.length} found={progress.found.length} tally={tally} onClose={hide} />}
+			{screen === 'talk' && <Talk onClose={hide} />}
+			{screen === 'map' && engine && <MapView world={engine} progress={progress} onTeleport={teleport} onSpot={visit} onClose={hide} />}
+			{/* Closing a project goes back to the screen it was opened from. */}
+			{spot && <SpotPanel spot={spot} onClose={() => (screen ? setSpot(null) : hide())} />}
 			<div className={styles.warp} data-on={warping || undefined} aria-hidden="true" />
 		</section>
 	);

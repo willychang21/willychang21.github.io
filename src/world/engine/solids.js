@@ -55,7 +55,7 @@ export class Solids {
 				nz = -(q[0] - p[0]) / L;
 			return [nx, nz, nx * p[0] + nz * p[1]];
 		});
-		return this.put({ x: mx, z: mz, R: Math.max(...P.map((p) => Math.hypot(p[0] - mx, p[1] - mz))), E, lo, hi, soft });
+		return this.put({ x: mx, z: mz, R: Math.max(...P.map((p) => Math.hypot(p[0] - mx, p[1] - mz))), P, E, lo, hi, soft });
 	}
 	near(x, z) {
 		return this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? [];

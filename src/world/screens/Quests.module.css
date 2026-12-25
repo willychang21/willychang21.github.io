@@ -1,0 +1,294 @@
+/* An open book: ribbons on the left edge, the list on one page, the quest on the other. */
+.book {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(17rem, 0.75fr) 1.25fr;
+	width: min(70rem, calc(100% - 2 * var(--edge) - 8.5rem));
+	max-height: 40rem;
+	margin: 1.5rem auto;
+	translate: 3.5rem 0;
+	border: 0.65rem solid #4a3a3d;
+	border-radius: 0.8rem;
+	background:
+		linear-gradient(90deg, transparent calc(37.5% - 2.5rem), rgb(90 70 40 / 0.28) 37.5%, transparent calc(37.5% + 2.5rem)),
+		#efe7d6;
+	color: #46403a;
+	box-shadow:
+		0 0 0 2px #b99b63,
+		0 18px 50px rgb(8 12 26 / 0.55);
+}
+
+.marks {
+	position: absolute;
+	right: calc(100% + 0.65rem);
+	top: 1.5rem;
+	display: grid;
+	gap: 0.6rem;
+}
+
+.marks button {
+	width: 8rem;
+	min-height: 3.1rem;
+	padding: 0.4rem 0.6rem 0.4rem 1.6rem;
+	background: #6d5a57;
+	color: #efe7d6;
+	font-weight: 700;
+	text-align: left;
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0.9rem 50%);
+}
+
+.marks [aria-pressed='true'] {
+	background: #c0563f;
+	color: #fff;
+}
+
+.list {
+	min-height: 0;
+	overflow-y: auto;
+	padding: 1.4rem 1.6rem 1.4rem 1.2rem;
+}
+
+.list li + li {
+	margin-top: 0.5rem;
+}
+
+.list button {
+	display: flex;
+	align-items: center;
+	gap: 0.8rem;
+	width: 100%;
+	min-height: 4.25rem;
+	padding: 0.5rem 0.8rem;
+	border: 1px solid #cdbf9f;
+	background: rgb(255 252 242 / 0.6);
+	font-size: 1rem;
+	text-align: left;
+}
+
+.list button > span:nth-child(2) {
+	flex: 1;
+}
+
+.list b {
+	display: block;
+	font-size: 1.1875rem;
+	line-height: 1.15;
+}
+
+.list button:hover {
+	border-color: #a8824a;
+}
+
+.list [aria-current] {
+	border-color: #a8824a;
+	background: #fffaf0;
+	box-shadow: inset 0 0 0 2px #e2c88f;
+}
+
+.list em {
+	padding: 0.15rem 0.6rem;
+	border-radius: 1rem;
+	background: #c0563f;
+	color: #fff;
+	font-style: normal;
+	font-weight: 700;
+}
+
+.list svg[role] {
+	flex: none;
+	color: #7c8b3e;
+}
+
+.badge {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 50%;
+	background: #4a5268;
+	color: #f3dfae;
+	font-size: 1.5rem;
+}
+
+.page {
+	min-height: 0;
+	overflow-y: auto;
+	padding: 1.4rem 1.8rem 0 2.6rem;
+	animation: turn 260ms ease both;
+}
+
+@keyframes turn {
+	from {
+		opacity: 0;
+		transform: translateX(0.8rem);
+	}
+}
+
+.page h3 {
+	color: #3b3631;
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.when {
+	margin-top: 0.25rem;
+	padding-bottom: 0.8rem;
+	border-bottom: 2px solid #d3bc8e;
+	color: #6b5d4b;
+}
+
+.done {
+	display: grid;
+	gap: 0.7rem;
+	margin-top: 1rem;
+	line-height: 1.35;
+}
+
+.done li {
+	display: flex;
+	gap: 0.7rem;
+}
+
+.done li > svg {
+	flex: none;
+	color: #7c8b3e;
+}
+
+.done a {
+	color: inherit;
+}
+
+.page h4 {
+	margin: 1.25rem 0 0.6rem;
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+.loot {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.loot button {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+	width: 100%;
+	padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+	border: 1px solid #cdbf9f;
+	border-radius: 0.4rem;
+	background: #fffaf0;
+	font-size: 1rem;
+	line-height: 1.2;
+	text-align: left;
+}
+
+.loot button:hover {
+	border-color: #a8824a;
+	box-shadow: 0 0 0 2px #e2c88f;
+}
+
+/* Rewards sit on gold, as five-star items do */
+.loot button > b {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 4.75rem;
+	min-height: 3.25rem;
+	border-radius: 0.3rem;
+	background: linear-gradient(150deg, #8a5a33, #d99b4a);
+	color: #fff;
+	font-size: 1.25rem;
+	text-align: center;
+}
+
+.loot button > b svg {
+	font-size: 1.8rem;
+}
+
+.loot strong {
+	display: block;
+	font-size: 1.125rem;
+}
+
+.go {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin-top: 1rem;
+	padding: 0.8rem 0 1.1rem;
+	background: linear-gradient(transparent, #efe7d6 0.9rem);
+}
+
+@media (max-width: 60rem) {
+	.book {
+		display: block;
+		width: calc(100% - 1.5rem);
+		max-height: none;
+		margin: 3.9rem auto 0.75rem;
+		translate: none;
+		overflow: visible;
+		background: #efe7d6;
+		border-width: 0.4rem;
+	}
+
+	.marks {
+		inset: auto auto calc(100% + 0.4rem) 0.5rem;
+		display: flex;
+		gap: 0.4rem;
+	}
+
+	.marks button {
+		width: auto;
+		min-height: 2.75rem;
+		padding: 0.4rem 1rem;
+		border-radius: 0.5rem 0.5rem 0 0;
+		clip-path: none;
+	}
+
+	.list {
+		display: flex;
+		gap: 0.5rem;
+		height: 5.75rem;
+		overflow: auto hidden;
+		padding: 0.6rem;
+	}
+
+	.list li {
+		flex: none;
+		width: 13.5rem;
+		margin: 0 !important;
+	}
+
+	.list button {
+		height: 100%;
+		font-size: 0.9375rem;
+		line-height: 1.15;
+	}
+
+	.badge {
+		display: none;
+	}
+
+	.page {
+		height: calc(100% - 5.75rem);
+		padding: 0.6rem 1rem 0;
+		border-top: 1px solid #cdbf9f;
+	}
+
+	.page h3 {
+		font-size: 1.625rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.page {
+		animation: none;
+	}
+}

@@ -16,7 +16,7 @@ export const inView = (x, z, r) =>
 	});
 const byStop = (x, z, a, b) => STOPS.some((s) => Math.hypot(x - s.x, z - s.z) < a || Math.hypot(x - s.x - s.ox, z - s.z - s.oz) < b);
 
-export function plant(at, solids) {
+export function plant(at, solids, roads) {
 	const slope = steepness(at),
 		trees = [],
 		bushes = [],
@@ -25,7 +25,7 @@ export function plant(at, solids) {
 		const x = (rnd(i) - 0.5) * 590,
 			z = CZ + (rnd(i + 5000) - 0.5) * 590,
 			h = at(x, z);
-		if (h < 2.6 || slope(x, z) > 0.5 || Math.hypot(x, z) < 24 || built(x, z, 3.4) || inView(x, z, 7) || (Math.abs(x - pathX(z)) < 6 && z < 5 && z > -95) || byStop(x, z, 27, 15)) continue;
+		if (h < 2.6 || slope(x, z) > 0.5 || Math.hypot(x, z) < 24 || built(x, z, 3.4) || inView(x, z, 7) || roads.near(x, z) < 4 || (Math.abs(x - pathX(z)) < 6 && z < 5 && z > -95) || byStop(x, z, 27, 15)) continue;
 		if (noise(x * 0.03 + 70, z * 0.03) < 0.5 && rnd(i + 900) > 0.14) continue;
 		if (Math.abs(x - 6) < 20 && z > -70 && z < 0) continue;
 		if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6)) continue;
@@ -76,7 +76,7 @@ export function plant(at, solids) {
 			z = near ? -rnd(i + 12) * 90 + 12 : CZ + (rnd(i + 12) - 0.5) * 560,
 			h = at(x, z),
 			s = 0.55 + rnd(i) * 0.4;
-		if (h < 2.6 || slope(x, z) > 0.6 || Math.hypot(x, z) < 9 || Math.abs(x - pathX(z)) < 4 || built(x, z, 0.6) || inView(x, z, 5) || byStop(x, z, 19, 9)) continue;
+		if (h < 2.6 || slope(x, z) > 0.6 || Math.hypot(x, z) < 9 || Math.abs(x - pathX(z)) < 4 || built(x, z, 0.6) || inView(x, z, 5) || roads.near(x, z) < 3.2 || byStop(x, z, 19, 9)) continue;
 		bushes.push({ x, z, h, s, i });
 		solids.round(x, z, 1.25 * s, h - 1, h + 1.35 * s, true);
 	}
@@ -93,7 +93,7 @@ export function plant(at, solids) {
 		const x = (rnd(i + 21) - 0.5) * 600,
 			z = CZ + (rnd(i + 22) - 0.5) * 600,
 			h = at(x, z);
-		if (h < -1.5 || built(x, z, 2) || inView(x, z, 4) || byStop(x, z, 22, 9) || (Math.abs(x - pathX(z)) < 5 && z > -96 && z < 6)) continue;
+		if (h < -1.5 || built(x, z, 2) || inView(x, z, 4) || roads.near(x, z) < 5 || byStop(x, z, 22, 9) || (Math.abs(x - pathX(z)) < 5 && z > -96 && z < 6)) continue;
 		// none halfway up a cliff
 		if (slope(x, z) > 1.5) continue;
 		const big = slope(x, z) > 0.75,

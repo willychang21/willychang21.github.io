@@ -20,6 +20,13 @@ export interface WorldState {
 	/** How many critters the skills have sent off. */
 	tally: number;
 	yaw: number;
+	air: number;
+	/** Ids of the projects whose star has been opened: those turn from gold to blue. */
+	found: string[];
+	/** The character screen in place of the island: Willy under the night sky, or the sky alone. */
+	show?: 'hero' | 'stars' | null;
+	/** How far Willy is turned there, in radians. */
+	turn?: number;
 	/** Willy's position on the island, in metres. */
 	p: { x: number; y: number; z: number };
 }
@@ -34,6 +41,8 @@ export interface World {
 	teleport(place: number): void;
 	/** Uses a skill, by its index in COOLDOWN. False while it recharges. */
 	cast(skill: number): boolean;
+	/** What a visitor can walk up to: the guide first (no id), then a star for each project. */
+	spots: { id: string | null; x: number; y: number; z: number }[];
 	/** The whole island from above, north up. */
 	chart: HTMLCanvasElement;
 	/** Sends Willy to a stop, by its index in STOPS. */

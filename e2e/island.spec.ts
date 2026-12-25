@@ -69,10 +69,71 @@ test('the map opens, holds the island still, and teleports; the skills recharge 
 	await expect.poll(() => metres(page, 3), { timeout: 20_000 }).toBeLessThan(60);
 	expect(far).toBeGreaterThan(200);
 
-	await page.keyboard.press('KeyF');
+	await page.keyboard.press('KeyT');
 	await expect(island.getByText('Container shield', { exact: true }).and(page.locator('[role=status] b'))).toBeVisible();
 	const shield = island.getByRole('button', { name: 'Container shield: DevOps' });
 	await expect(shield.locator('i')).toHaveText(/^\d+\.\d$/);
+	expect(problems).toEqual([]);
+});
+
+test('the menu leads to the résumé as a game: quests, talents, achievements and a guide to talk to', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const problems = await open(page);
+	const island = await start(page);
+	const dialog = (name: string | RegExp) => page.getByRole('dialog', { name });
+
+	await page.keyboard.press('Escape');
+	await dialog('Menu').getByRole('button', { name: /^Quests/ }).click();
+	const quests = dialog('Quests');
+	await expect(quests.getByRole('button', { name: /Privacy takedown automation/ })).toContainText('80%');
+	await quests.getByRole('button', { name: /^Kocree/ }).click();
+	await expect(quests.getByRole('heading', { name: 'Kocree' })).toBeVisible();
+
+	// A project opened from a quest goes back to the quest, and counts as found.
+	await quests.getByRole('button', { name: /Muosaic/ }).click();
+	await page.keyboard.press('Escape');
+	await expect(quests).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(quests).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(dialog('Menu').getByRole('button', { name: /^Map/ })).toContainText('1 of 8 projects');
+	await page.keyboard.press('Escape');
+
+	await island.getByRole('button', { name: 'Talents' }).click();
+	const talents = dialog(/Talents$/);
+	await talents.getByRole('button', { name: 'Backend' }).click();
+	await talents.getByRole('button', { name: 'MongoDB', exact: true }).click();
+	await expect(talents.getByRole('button', { name: /Privacy takedown/ })).toBeVisible();
+	await talents.getByRole('button', { name: 'Attributes' }).click();
+	await expect(dialog(/Attributes$/).getByText('Takedowns automated')).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	await island.getByRole('button', { name: 'Contact' }).click();
+	const talk = dialog('Talk to Bit');
+	await expect(talk.getByRole('link', { name: /write to Willy/ })).toHaveAttribute('href', /^mailto:/);
+	await talk.getByRole('button', { name: 'Goodbye.' }).click();
+	await expect(talk).toBeHidden();
+
+	await island.getByRole('button', { name: 'Achievements' }).click();
+	await dialog('Achievements').getByRole('link', { name: /80%/ }).click();
+	await expect(page.locator('#project-takedown')).toBeInViewport();
+	expect(problems).toEqual([]);
+});
+
+test('beside a star, F opens the project that is told there', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const problems = await open(page);
+	const island = await start(page);
+	await island.getByRole('button', { name: 'Open the map' }).click();
+	const map = page.getByRole('dialog', { name: 'Map of the island' });
+	await map.getByRole('button', { name: 'TikTok' }).click();
+	await map.getByRole('button', { name: 'Teleport' }).click();
+	await expect(island.getByRole('button', { name: 'Account region change' })).toBeVisible({ timeout: 20_000 });
+	await page.keyboard.press('KeyF');
+	const project = page.getByRole('dialog', { name: 'Account region change' });
+	await expect(project).toContainText('82%');
+	await project.getByRole('link', { name: 'See how it works' }).click();
+	await expect(page.locator('#project-region-change')).toBeInViewport();
 	expect(problems).toEqual([]);
 });
 

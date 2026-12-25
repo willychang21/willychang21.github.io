@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeMotion, TALL, WIDE } from './motion.js';
 import { Kit } from './kit.js';
 import { plant } from './nature.js';
+import { makeRoads } from './roads.js';
 import { Solids } from './solids.js';
 import { PLACES, STOPS, makeLand } from './terrain.js';
 import { buildTown } from './town.js';
@@ -9,7 +10,7 @@ import { buildTown } from './town.js';
 // The island as the page builds it, without the drawing.
 const { at } = await makeLand();
 const solids = new Solids();
-plant(at, solids);
+plant(at, solids, makeRoads(at));
 await buildTown({ K: new Kit(), boards: new Kit(), at, solids });
 
 /** Runs Willy for some seconds at 30 frames a second, checking at every frame that he is in nothing. */

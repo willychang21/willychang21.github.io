@@ -87,8 +87,18 @@
 	pointer-events: none;
 }
 
-.island > :is(.corner, .menu, .party, .banner, .records, .message, .enter, .keys, .stick, .jump, .skills, .caption) {
+.island > :is(.corner, .menu, .party, .banner, .records, .message, .enter, .keys, .stick, .jump, .skills, .caption, .prompt, .level) {
 	z-index: 1;
+}
+
+/* A screen is open: the controls make way for it. */
+.island[data-busy] > :is(.corner, .menu, .party, .banner, .records, .keys, .stick, .jump, .skills, .caption, .level) {
+	visibility: hidden;
+}
+
+.island[data-busy] > .waypoints,
+.island[data-busy]::after {
+	display: none;
 }
 
 /* Key caps, only where there is a keyboard to press them on. */
@@ -172,9 +182,32 @@
 	pointer-events: none;
 }
 
+/* The menu, at the map's upper left */
+.bit {
+	position: absolute;
+	left: -0.35rem;
+	top: -0.35rem;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 3.25rem;
+	height: 3.25rem;
+	font-size: 2.6rem;
+	pointer-events: auto;
+}
+
+.bit svg {
+	filter: drop-shadow(0 0 1px rgb(20 32 52)) drop-shadow(0 1px 3px rgb(20 32 52 / 0.8));
+}
+
+.bit:hover {
+	color: var(--gold);
+}
+
 .map {
 	position: relative;
 	display: block;
+	margin-left: 2.25rem;
 	pointer-events: auto;
 	width: 10.5rem;
 	height: 10.5rem;
@@ -195,10 +228,12 @@
 	border-color: var(--gold);
 }
 
-.map kbd {
+.map > b {
 	position: absolute;
-	right: 0.6rem;
-	bottom: 0.4rem;
+	left: 50%;
+	top: -0.8rem;
+	translate: -50%;
+	font-size: 1.125rem;
 }
 
 .quest {
@@ -266,6 +301,10 @@
 	border-radius: 50%;
 }
 
+.icon {
+	font-size: 1.9rem;
+}
+
 .icon svg {
 	filter: drop-shadow(0 1px 3px rgb(20 32 52 / 0.8));
 }
@@ -320,7 +359,7 @@
 	position: absolute;
 	right: var(--edge);
 	top: 50%;
-	translate: 0 -55%;
+	translate: 0 -68%;
 	display: grid;
 	gap: 0.5rem;
 }
@@ -355,6 +394,81 @@
 
 .party [aria-current] {
 	translate: -0.6rem 0;
+}
+
+.who {
+	display: grid;
+	justify-items: end;
+	gap: 0.3rem;
+}
+
+/* How much of the city has been explored */
+.who > span,
+.level::after {
+	width: 5.5rem;
+	height: 0.3rem;
+	border-radius: 1rem;
+	background:
+		linear-gradient(#b5e35c, #8fcb3a) 0 / calc(var(--full) * 100%) no-repeat,
+		rgb(24 34 48 / 0.6);
+}
+
+.level {
+	position: absolute;
+	left: 50%;
+	bottom: 1.25rem;
+	translate: -50%;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0.3rem;
+	width: 17rem;
+	font-size: 1rem;
+	font-weight: 700;
+	pointer-events: none;
+}
+
+.level::after {
+	content: '';
+	grid-column: 1 / -1;
+	width: auto;
+	height: 0.5rem;
+	box-shadow: 0 0 0 1px rgb(20 32 52 / 0.5);
+}
+
+/* What can be opened here, beside Willy */
+.prompt {
+	position: absolute;
+	left: calc(50% + 4.5rem);
+	top: 56%;
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-height: 2.75rem;
+	padding: 0.3rem 1.3rem 0.3rem 0.5rem;
+	border: 1px solid transparent;
+	border-radius: 1.5rem;
+	background: rgb(36 44 62 / 0.88);
+	font-weight: 700;
+	text-align: left;
+	text-shadow: none;
+	animation: slide 200ms ease both;
+}
+
+/* On his other side while a city's card is open */
+.prompt[data-card] {
+	left: auto;
+	right: calc(50% + 7rem);
+}
+
+.prompt svg {
+	flex: none;
+	color: var(--gold);
+	font-size: 1.4rem;
+}
+
+.prompt:hover {
+	border-color: var(--cream);
+	background: rgb(72 82 106 / 0.95);
 }
 
 .face {
@@ -643,18 +757,40 @@
 	touch-action: manipulation;
 }
 
-/* The skills, beside the jump button. Each darkens when used and fills again as it recharges. */
+/* The skills, on an arc round the jump button. Each darkens when used and fills again as it recharges. */
 .skills {
+	--r: 6.3rem;
+	--size: 3.6rem;
+
 	position: absolute;
-	right: calc(var(--edge) + 7rem);
-	bottom: 2.25rem;
-	display: flex;
-	align-items: end;
-	gap: 0.9rem;
+	right: calc(var(--edge) + 3.25rem);
+	bottom: 5rem;
+	width: 0;
+	height: 0;
 }
 
 .skills li {
-	position: relative;
+	position: absolute;
+	left: calc(-1 * cos(var(--a)) * var(--r) - var(--size) / 2);
+	top: calc(-1 * sin(var(--a)) * var(--r) - var(--size) / 2);
+}
+
+.skills li:nth-child(1) {
+	--a: -12deg;
+}
+
+.skills li:nth-child(2) {
+	--a: 23deg;
+}
+
+.skills li:nth-child(3) {
+	--a: 58deg;
+}
+
+.skills li:nth-child(4) {
+	--a: 95deg;
+	--size: 4.25rem;
+	--tone: radial-gradient(circle at 50% 35%, #f7c65a, #b8641d);
 }
 
 .skills button {
@@ -663,37 +799,15 @@
 	position: relative;
 	display: grid;
 	place-items: center;
-	width: 4rem;
-	height: 4rem;
-	border: 2px solid rgb(255 255 255 / 0.8);
+	width: var(--size);
+	height: var(--size);
+	border: 2px solid rgb(255 255 255 / 0.7);
 	border-radius: 50%;
 	background:
-		conic-gradient(rgb(18 24 38 / 0.78) calc(var(--wait) * 1turn), transparent 0),
-		var(--tone);
-	font-size: 2.25rem;
+		conic-gradient(rgb(14 20 34 / 0.75) calc(var(--wait) * 1turn), transparent 0),
+		var(--tone, var(--glass));
+	font-size: calc(var(--size) * 0.56);
 	touch-action: manipulation;
-}
-
-.skills li:nth-child(1) {
-	--tone: linear-gradient(#36b9c9, #1c6f8f);
-}
-
-.skills li:nth-child(2) {
-	--tone: linear-gradient(#5b8df0, #2f4fae);
-}
-
-.skills li:nth-child(3) {
-	--tone: linear-gradient(#8b7bea, #4b3f9e);
-}
-
-.skills li:nth-child(4) {
-	--tone: linear-gradient(#f2b43f, #b8641d);
-}
-
-.skills li:nth-child(4) button {
-	width: 5rem;
-	height: 5rem;
-	font-size: 2.75rem;
 }
 
 .skills button:hover {
@@ -719,7 +833,7 @@
 
 .skills kbd {
 	position: absolute;
-	bottom: -0.8rem;
+	bottom: -0.6rem;
 }
 
 .tip {
@@ -830,7 +944,7 @@
 
 @media (pointer: coarse) {
 	.keys,
-	.island :is(.party, .jump, .skills, .map) kbd {
+	.island :is(.party, .jump, .skills, .prompt) kbd {
 		display: none;
 	}
 
@@ -855,7 +969,19 @@
 		gap: 0.6rem;
 	}
 
+	.bit {
+		left: 0.6rem;
+		top: 4.9rem;
+	}
+
+	.map > b,
+	.more,
+	.level {
+		display: none;
+	}
+
 	.map {
+		margin: 0;
 		width: 4.5rem;
 		height: 4.5rem;
 		border-width: 2px;
@@ -934,30 +1060,37 @@
 		font-size: 2.5rem;
 	}
 
-	/* Two by two, between the thumb stick and the jump button */
 	.skills {
-		right: calc(var(--edge) + 5.4rem);
-		bottom: 1.25rem;
-		display: grid;
-		grid-template-columns: auto auto;
-		gap: 0.5rem;
+		--r: 5.2rem;
+		--size: 3rem;
+
+		right: calc(var(--edge) + 2.375rem);
+		bottom: 4.125rem;
 	}
 
-	.skills li button,
-	.skills li:nth-child(4) button {
-		width: 3.25rem;
-		height: 3.25rem;
-		font-size: 1.75rem;
+	.skills li:nth-child(4) {
+		--size: 3.5rem;
 	}
 
-	.map kbd {
-		display: none;
+	.prompt {
+		left: auto;
+		right: var(--edge);
+		top: auto;
+		bottom: 13.5rem;
+		max-width: calc(100% - 2 * var(--edge));
+		line-height: 1.1;
+	}
+
+	.prompt[data-card] {
+		right: var(--edge);
+		bottom: auto;
+		top: 20.75rem;
 	}
 
 	/* Under his name, clear of the records */
 	.caption {
 		left: 0;
-		top: 6.5rem;
+		top: 9rem;
 		bottom: auto;
 		translate: none;
 		width: 60%;
@@ -978,10 +1111,10 @@
 
 	/* A sheet above the controls. The camera lifts Willy clear of it. */
 	.records {
-		inset: auto var(--edge) 9.75rem;
+		inset: auto var(--edge) 11.75rem;
 		translate: none;
 		width: auto;
-		max-height: min(17rem, calc(100% - 20rem));
+		max-height: min(16rem, calc(100% - 22rem));
 	}
 
 	.records ul {

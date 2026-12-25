@@ -28,6 +28,19 @@ export const PLACES = [
 	{ city: 'SJC', name: 'Apple Park', at: [-118, -270], to: [-129, -245], up: 15 },
 	{ city: 'SJC', name: 'Lick Observatory', at: [-104, -226], to: [-114, -209] }
 ];
+/** Where each project is told, by its id in src/content/work.ts, and the place (index in PLACES) it is at. */
+export const SPOTS = [
+	{ id: 'aop', place: 1 },
+	{ id: 'takedown', place: 5 },
+	{ id: 'region-change', place: 3 },
+	{ id: 'here', place: 2 },
+	{ id: 'muosaic', place: 8 },
+	{ id: 'orchestrator', place: 7 },
+	{ id: 'ar-navigation', place: 0 },
+	{ id: 'messenger', place: 4 }
+];
+/** Where the guide floats, by the start of the path. */
+export const GUIDE = [2.3, -5.4];
 /** The houses: x, z, which way they face, and their looks. `tw` is a Taiwanese shophouse. */
 export const HOMES = [
 	[-24, -29, 0.85, { tw: 1, f: 3, wall: '#e9dcc4', sign: 0 }],

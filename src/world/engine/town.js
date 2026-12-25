@@ -2,7 +2,7 @@
 import { builders } from './buildings.js';
 import { landmarks } from './landmarks.js';
 import { pathX } from './nature.js';
-import { HOMES, STOPS } from './terrain.js';
+import { GUIDE, HOMES, STOPS } from './terrain.js';
 
 /** Builds the four cities into K, their signs into `boards`, and what is solid about them into `solids`. */
 export async function buildTown({ K, boards, at, solids, pause = async () => {} }) {
@@ -57,5 +57,6 @@ export async function buildTown({ K, boards, at, solids, pause = async () => {} 
 	B.fence(run((z) => [pathX(z) + 3.4, z], -17, -36, 2.3));
 	B.fence(run((z) => [pathX(z) - 3.4, z], -8, -24, 2.3));
 	B.fence(run((x) => [x, -184.5 - (x % 3) * 0.1], 168, 194, 2.4));
+	solids.round(GUIDE[0], GUIDE[1], 0.5, at(...GUIDE) - 1, at(...GUIDE) + 2);
 	return B;
 }

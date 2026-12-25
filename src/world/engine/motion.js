@@ -38,6 +38,8 @@ export function makeMotion({ at, solids, still = false }) {
 		dash: 0,
 		cast: 0,
 		lift: 0,
+		// ids of the projects whose star has been opened
+		found: [],
 		// 1 after teleporting, while he takes in the view
 		gaze: 0,
 		// how much of its distance the camera keeps, when a wall is behind it

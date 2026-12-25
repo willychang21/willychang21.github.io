@@ -4,11 +4,14 @@ import { makeHero } from './hero.js';
 import { Kit, hex } from './kit.js';
 import { paintCloud, paintGround, paintLeaves, paintRock } from './paint.js';
 import { COMMON, FRAGCOORD, SURF, VERTCOORD } from './shading.js';
+import { SEA, drawChart } from './chart.js';
 import { makeCritters } from './critters.js';
 import { makeMotion } from './motion.js';
-import { built, inView, pathX, plant, steepness } from './nature.js';
+import { built, inView, pathX, plant } from './nature.js';
 import { makePowers } from './powers.js';
+import { makeRoads } from './roads.js';
 import { Solids } from './solids.js';
+import { makeSpots } from './spots.js';
 import { buildTown } from './town.js';
 import { CN, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, makeLand, mix, noise, rnd, sm } from './terrain.js';
 
@@ -70,7 +73,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		cc = (2 * HALF) / (CN - 1),
 		{ H, at } = await makeLand(breathe),
 		solids = new Solids(),
-		slope = steepness(at);
+		roads = makeRoads(at);
 	const G1 = hex('#83b750'),
 		G2 = hex('#5a9a4d'),
 		G3 = hex('#b4c763'),
@@ -79,7 +82,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		SA = hex('#efdcae'),
 		PA = hex('#dcc394');
 	await breathe();
-	const { trees, palms, bushes, boulders } = plant(at, solids);
+	const { trees, palms, bushes, boulders } = plant(at, solids, roads);
 	await breathe();
 	const C = new Uint8Array(CN * CN * 4);
 	for (let j = 0; j < CN; j++) {
@@ -110,6 +113,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 				m *= 1 - p;
 			};
 			if (z < 2 && z > -96) lay(sm(2.2, 1.2, Math.abs(x - pathX(z)) + wob) * sm(-1, -6, z));
+			lay(sm(1.9, 1.1, roads.near(x, z) + wob * 0.7));
 			STOPS.forEach((q) => lay(sm(16.5, 14, Math.hypot(x - q.x, z - q.z) + wob * 1.5)));
 			PLOTS.forEach((q) => lay(sm(q[2] + 1, q[2] - 1.5, Math.hypot(x - q[0], z - q[1]) + wob * 1.5)));
 			HOMES.forEach((q) => {
@@ -874,7 +878,20 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		look = V(0, 0, 0),
 		tmp = V(0, 0, 0);
 	const critters = makeCritters({ SM, SURF, at, solids, scene: sc, still }),
-		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters });
+		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters }),
+		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
+	// the night sky behind the character screen
+	const sky = mesh(
+		fsG,
+		SM(
+			'out vec2 q; void main(){ q = position.xy; gl_Position = vec4(position.xy, .9999, 1.); }',
+			`uniform vec2 wide; in vec2 q; float star(vec2 p, float s, float k){ p *= s; vec2 i = floor(p), f = fract(p) - .5; float r = h2(i); vec2 o = vec2(h2(i + 7.), h2(i + 13.))*.7 - .35; float d = length(f - o); return step(k, r) * smoothstep(.09*r, 0., d) * (.55 + .45*sin(uT*(1. + r*2.) + r*40.)); }
+			void main(){ vec2 p = q * wide; float d = length(q * vec2(.8, 1.) - vec2(0., -.15)); vec3 c = mix(vec3(.05,.20,.50), vec3(.015,.035,.12), smoothstep(.05, 1.25, d)); float n = vn(p*1.6 + uT*.02)*.6 + vn(p*3.7 - uT*.03)*.4; c += vec3(.03,.13,.30) * smoothstep(.3, 1., n) * smoothstep(1.3, .1, d); c += vec3(.10,.36,.62) * .36 * exp(-pow((q.y + .62)*5., 2.)) * smoothstep(1.1, .1, abs(q.x)); float s = star(p, 9., .62) + star(p + 3.1, 17., .72)*.8 + star(p + 8.3, 31., .8)*.6; c += vec3(.75,.88,1.) * s; O = vec4(c, 1.); }`,
+			{ depthTest: false, depthWrite: false, u: { wide: { value: new T.Vector2(1, 1) } } }
+		),
+		-20
+	);
+	sky.visible = false;
 	const step = (dt) => {
 		move.step(dt);
 		critters.step(dt, S);
@@ -983,35 +1000,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	const size = V(0, 0, 0),
 		px = (m, r) => m.uniforms.px.value.set(1 / r.width, 1 / r.height);
 	await breathe();
-	{
-		chart = document.createElement('canvas');
-		chart.width = chart.height = CN;
-		const g = chart.getContext('2d'),
-			im = g.createImageData(CN, CN);
-		for (let j = 0; j < CN; j++)
-			for (let i = 0; i < CN; i++) {
-				const k = (j * CN + i) * 4,
-					x = -HALF + i * cc,
-					z = CZ - HALF + j * cc,
-					h = at(x, z),
-					l = 1 + (at(x - 2, z - 2) - h) * -0.09,
-					q = h < 0 ? (h > -1.6 ? [150, 212, 205] : [104, 176, 196]) : slope(x, z) > 0.8 ? [150, 138, 122] : [C[k], C[k + 1], C[k + 2]];
-				for (let e = 0; e < 3; e++) im.data[k + e] = q[e] * Math.max(0.7, Math.min(1.2, l));
-				im.data[k + 3] = 255;
-			}
-		g.putImageData(im, 0, 0);
-		g.fillStyle = '#c9573f';
-		HOMES.forEach((h) => g.fillRect((h[0] + HALF) / cc - 4, (h[1] - CZ + HALF) / cc - 4, 8, 8));
-		g.fillStyle = '#f7f1e2';
-		g.strokeStyle = '#7d6a52';
-		g.lineWidth = 1.5;
-		PLACES.forEach(({ at: [x, z] }) => {
-			g.beginPath();
-			g.arc((x + HALF) / cc, (z - CZ + HALF) / cc, 6, 0, 7);
-			g.fill();
-			g.stroke();
-		});
-	}
+	chart = await drawChart({ at, solids, trees, roads, size: lite ? 1100 : 1600, pause: breathe });
 	const map = () => {
 		const s = mapCv.width,
 			k = s / 190,
@@ -1021,7 +1010,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		ctx.beginPath();
 		ctx.arc(s / 2, s / 2, s / 2, 0, 7);
 		ctx.clip();
-		ctx.fillStyle = '#68b0c4';
+		ctx.fillStyle = SEA;
 		ctx.fillRect(0, 0, s, s);
 		ctx.drawImage(chart, X(-HALF), Y(CZ - HALF), 2 * HALF * k, 2 * HALF * k);
 		STOPS.forEach((q, i) => {
@@ -1069,64 +1058,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		ctx.stroke();
 		ctx.restore();
 	};
-	const draw = (dt, marks) => {
-		const w = cv.clientWidth,
-			h = cv.clientHeight;
-		if (!w || !h) return;
-		const r = Math.max(1, Math.min(cap, devicePixelRatio || 1, Math.sqrt(5.2e6 / (w * h))));
-		if (size.x !== w || size.y !== h || size.z !== r) {
-			size.set(w, h, r);
-			gl.setPixelRatio(r);
-			gl.setSize(w, h, false);
-			sizeRT(cv.width, cv.height);
-			cam.aspect = w / h;
-			cam.fov = w < h ? 58 : 46;
-			cam.updateProjectionMatrix();
-		}
-		// on a slow machine the grass thins out first; the picture never drops below one pixel per pixel
-		if (drawn > 60) {
-			if (dt > 0.026) slow++;
-			else slow = Math.max(0, slow - 1);
-			if (slow > 50) {
-				slow = 0;
-				ok++;
-				if (ok === 1) wide.geometry.instanceCount = Math.min(wide.geometry.instanceCount, 38000);
-				else if (ok === 2) cap = Math.min(cap, 1.5);
-				else if (ok === 3) near.geometry.instanceCount = Math.min(near.geometry.instanceCount, 26000);
-				else if (ok === 4) cap = Math.min(cap, 1.2);
-				else if (ok === 5) {
-					cap = Math.min(cap, 1);
-					wide.geometry.instanceCount = Math.min(wide.geometry.instanceCount, 24000);
-					near.geometry.instanceCount = Math.min(near.geometry.instanceCount, 16000);
-				}
-			}
-		}
-		U.uT.value = still ? 2 : S.t;
-		pose();
-		view(dt);
-		who.value.copy(S.p);
-		critters.draw(S.t);
-		powers.draw(cv.height * cam.projectionMatrix.elements[5] * 0.5);
-		const fx = -Math.sin(S.cy),
-			fz = -Math.cos(S.cy);
-		f1.value.set(cam.position.x + fx * 17, cam.position.z + fz * 17);
-		f2.value.set(cam.position.x + fx * 72, cam.position.z + fz * 72);
-		f3.value.set(cam.position.x + fx * 26, cam.position.z + fz * 26);
-		clouds.forEach((m) => {
-			const a = m.userData.a + (still ? 0 : S.t * 0.0006);
-			m.position.set(eye.x + Math.sin(a) * 1500, m.userData.y + eye.y * 0.7, eye.z - Math.cos(a) * 1500);
-			m.lookAt(eye.x, m.position.y, eye.z);
-		});
-		birds.forEach((b, i) => {
-			const a = S.t * 0.09 + i * 0.05 + (i % 2) * 0.04;
-			b.position.set(-20 + Math.cos(a) * (60 + i * 4), 44 + i * 1.4, -100 + Math.sin(a) * (60 + i * 3));
-			b.rotation.y = -a;
-			const P = b.geometry.attributes.position,
-				y = Math.sin(S.t * 5 + i * 2) * 0.6;
-			P.setY(2, y);
-			P.setY(4, y);
-			P.needsUpdate = true;
-		});
+	/** Shadows, the scene and the finishing passes, for whatever is visible now. */
+	const render = () => {
 		unbind();
 		if (!drawn) shade(rF, castF, cF);
 		tmp.set(S.p.x, S.p.y + 1.2, S.p.z);
@@ -1169,6 +1102,100 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		coM.uniforms.tO.value = R.ab.texture;
 		coM.uniforms.tB.value = R.b[0].texture;
 		pass(coM, null);
+	};
+	/** The character screen: Willy, or nobody, under the night sky. The island is left as it was. */
+	const portrait = (dt, w, h) => {
+		const hidden = sc.children.filter((q) => q.visible && q !== me && q !== sky),
+			was = { ...S },
+			tall = w < h;
+		hidden.forEach((q) => (q.visible = false));
+		sky.visible = true;
+		sky.material.uniforms.wide.value.set(Math.max(1, w / h), Math.max(1, h / w));
+		S.shown = (S.shown || 0) + dt;
+		// above every shadow, facing the sun, with a wave to begin with
+		S.p.y += 300;
+		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
+		pose();
+		me.visible = S.show === 'hero';
+		const a = Math.atan2(sun.x, sun.z) - 0.35,
+			d = tall ? 9.4 : 5.4,
+			y = S.p.y + (tall ? 0.1 : 0.98);
+		cam.fov = 28;
+		cam.updateProjectionMatrix();
+		cam.position.set(S.p.x + Math.sin(a) * d, y + 0.1, S.p.z + Math.cos(a) * d);
+		cam.lookAt(S.p.x, y, S.p.z);
+		cam.updateMatrixWorld();
+		render();
+		const { w: wave, shown } = S;
+		Object.assign(S, was, { t: was.t + dt, w: wave, shown });
+		S.p.y -= 300;
+		hidden.forEach((q) => (q.visible = true));
+		sky.visible = false;
+		me.visible = true;
+		S.lk = null;
+	};
+	const draw = (dt, marks) => {
+		const w = cv.clientWidth,
+			h = cv.clientHeight;
+		if (!w || !h) return;
+		const r = Math.max(1, Math.min(cap, devicePixelRatio || 1, Math.sqrt(5.2e6 / (w * h))));
+		if (size.x !== w || size.y !== h || size.z !== r) {
+			size.set(w, h, r);
+			gl.setPixelRatio(r);
+			gl.setSize(w, h, false);
+			sizeRT(cv.width, cv.height);
+			cam.aspect = w / h;
+			cam.fov = w < h ? 58 : 46;
+			cam.updateProjectionMatrix();
+		}
+		// on a slow machine the grass thins out first; the picture never drops below one pixel per pixel
+		if (drawn > 60) {
+			if (dt > 0.026) slow++;
+			else slow = Math.max(0, slow - 1);
+			if (slow > 50) {
+				slow = 0;
+				ok++;
+				if (ok === 1) wide.geometry.instanceCount = Math.min(wide.geometry.instanceCount, 38000);
+				else if (ok === 2) cap = Math.min(cap, 1.5);
+				else if (ok === 3) near.geometry.instanceCount = Math.min(near.geometry.instanceCount, 26000);
+				else if (ok === 4) cap = Math.min(cap, 1.2);
+				else if (ok === 5) {
+					cap = Math.min(cap, 1);
+					wide.geometry.instanceCount = Math.min(wide.geometry.instanceCount, 24000);
+					near.geometry.instanceCount = Math.min(near.geometry.instanceCount, 16000);
+				}
+			}
+		}
+		U.uT.value = still ? 2 : S.t;
+		if (S.show) return portrait(dt, w, h);
+		S.shown = 0;
+		pose();
+		view(dt);
+		who.value.copy(S.p);
+		critters.draw(S.t);
+		spots.draw(S.t);
+		powers.draw(cv.height * cam.projectionMatrix.elements[5] * 0.5);
+		const fx = -Math.sin(S.cy),
+			fz = -Math.cos(S.cy);
+		f1.value.set(cam.position.x + fx * 17, cam.position.z + fz * 17);
+		f2.value.set(cam.position.x + fx * 72, cam.position.z + fz * 72);
+		f3.value.set(cam.position.x + fx * 26, cam.position.z + fz * 26);
+		clouds.forEach((m) => {
+			const a = m.userData.a + (still ? 0 : S.t * 0.0006);
+			m.position.set(eye.x + Math.sin(a) * 1500, m.userData.y + eye.y * 0.7, eye.z - Math.cos(a) * 1500);
+			m.lookAt(eye.x, m.position.y, eye.z);
+		});
+		birds.forEach((b, i) => {
+			const a = S.t * 0.09 + i * 0.05 + (i % 2) * 0.04;
+			b.position.set(-20 + Math.cos(a) * (60 + i * 4), 44 + i * 1.4, -100 + Math.sin(a) * (60 + i * 3));
+			b.rotation.y = -a;
+			const P = b.geometry.attributes.position,
+				y = Math.sin(S.t * 5 + i * 2) * 0.6;
+			P.setY(2, y);
+			P.setY(4, y);
+			P.needsUpdate = true;
+		});
+		render();
 		drawn++;
 		if (ctx) map();
 		if (marks)
@@ -1212,6 +1239,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		teleport,
 		cast: powers.cast,
 		chart,
+		spots: spots.list.map(({ id, x, y, z }) => ({ id, x, y, z })),
 		solids,
 		critters: critters.list,
 		at,

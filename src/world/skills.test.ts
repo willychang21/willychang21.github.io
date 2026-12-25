@@ -5,7 +5,7 @@ import { powers } from './skills';
 
 describe('the island’s skills and places', () => {
 	it('name real skills from the résumé, four to each', () => {
-		expect(powers.map((p) => p.key).join('')).toBe('ERFQ');
+		expect(powers.map((p) => p.key).join('')).toBe('ERTQ');
 		for (const p of powers) expect(p.stack, p.name).toHaveLength(4);
 		expect(powers[0]!.stack).toContain('MCP');
 	});
