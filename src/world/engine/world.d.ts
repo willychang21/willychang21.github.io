@@ -98,6 +98,8 @@ export function makeWorld(options: {
 	map?: HTMLCanvasElement | null;
 	/** No swaying grass, drifting clouds or tour; the world moves only when the visitor does. */
 	still?: boolean;
+	/** Told how much of the building is done, 0 to 1. */
+	progress?: (done: number) => void;
 	/** Smaller shadows and thinner grass, for phones. */
 	lite?: boolean;
 	model: ArrayBuffer;

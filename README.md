@@ -53,7 +53,7 @@ src/
   world/        the game: Island.tsx is the page, screens/ its screens; engine/ draws it, in plain JavaScript
 scripts/
   render-og.mjs            renders public/og.png and the touch icon, from a running preview
-  render-posters.mjs       renders the pictures shown while the island loads, from a running preview
+  render-posters.mjs       renders the pictures shown where the island waits to be asked, from a running preview
   render-signs.mjs         renders the island's signs and emblems into one picture
   build-willy.py           builds the character from the two CC0 files credited below
 public/         avatar, logos, project screenshots, social card, robots.txt, resume.pdf (offered in the menu and by Bit)
@@ -73,18 +73,18 @@ Résumé copy supports `**bold**` and `[label](https://…)`; see `components/Ri
 `src/world/Island.tsx` is the page. Willy tours the four cities by himself until a visitor takes the controls. At each city a card lists the roles, degrees and projects recorded there (`src/content/route.ts`), and opens them.
 
 - **The world.** The land follows the real coastlines of Taiwan and the United States, side by side, with each city where it belongs (`engine/terrain.js`).
-- **Moving and fighting.** A click on the ground walks there; on a critter, goes after it; on a star, walks to it and opens it. WASD runs, Shift or the right button dashes and sprints, Space jumps and glides, a drag looks around, the wheel zooms. `screens/Controls.tsx` lists all of it. Touch screens get a thumb stick and buttons.
+- **Moving and fighting.** A click on the ground walks there; on a critter, goes after it; on a star, walks to it and opens it. The arrow keys run, so that the left hand has Q, W, E and R for the skills and A to attack; Shift dashes and sprints, Space jumps and glides, a drag looks around, the wheel zooms. `screens/Controls.tsx` lists all of it. Touch screens get a thumb stick and buttons.
 - **The display.** A round map with the current quest under it, the four cities where a party would stand (keys 1 to 4), waypoints over the landmarks, the life bar at the bottom and the skills at the bottom right. Every icon is drawn in `Glyph.tsx` and `Icons.tsx`.
 - **The screens.** Escape opens the menu, and the icons at the top right lead to the same screens (`screens/`). `game.ts` builds all of them from `src/content`; add a job or a project there and give a new project its place in `SPOTS` (`engine/terrain.js`). Tests check that none is left out. The figures of the constellations are in `screens/figures.ts`; a new skill needs a star there.
 - **The stars.** Each project is a gold star on the island. Beside one, F opens it; once opened it turns blue. What a visitor has found and reached stays in that browser (`useProgress.ts`).
 - **The map** (M, or a click on the round one) shows the whole island, zooms, and teleports to any of `PLACES` in `engine/terrain.js`. `engine/chart.js` paints it from the real land, buildings and trees, and `engine/roads.js` finds the roads, which are on the ground as well.
-- **The skills** (E, R, T, Q) each stand for a group of the résumé's skills. `skills.ts` ties them to `src/content/skills.ts`; `engine/powers.js` stages them with the effects in `engine/fx.js`.
+- **The skills** (Q, W, E, and R, the great one) each stand for a group of the résumé's skills. `skills.ts` ties them to `src/content/skills.ts`; `engine/powers.js` stages them with the effects in `engine/fx.js`.
 - **The critters** are two kinds for each city: a jellyfish and a hermit crab of bubble tea, a lizard and a bat with umbrellas, a corn mimic and a pangolin with kernels for scales, a chip beetle and a machine from a ruin. `engine/critters.js` is how they behave, `engine/beasts.js` how they look and move. `scripts/critters/` models them; `python3 scripts/critters/bake.py` writes `assets/critters/`. Each model (about 0.26 MB) is fetched when Willy first comes near its city. They wander, notice Willy, wind up before they strike and go home when he leaves. Out of energy, he wakes up at the nearest city.
 - **Nothing passes through anything.** Every building, tree and rock registers its outline in `engine/solids.js` as it is placed, and `engine/motion.js` moves Willy around them. `motion.test.js` builds the real island and flies and runs him all over it. The camera stops at walls; trunks and posts in its way turn see-through.
 - **Signs and emblems** are one picture, `assets/signs.webp`, made by `scripts/render-signs.mjs`. Chinese signs are written stroke by stroke rather than set in a font; the strokes come from hanzi-writer-data, under the licence in `assets/letters/`. Letters that stand on buildings are solid, from `engine/strokes.js`.
 - **Buildings after real places**: the shops of Taipei are in `engine/shops.js`, Grainger and Siebel in `engine/engineering.js`, the rest in `engine/landmarks.js`, `campus.js` and `taiwan.js`.
 - **Names and emblems**: company and school names and emblems belong to their owners and only mark the places.
-- **When it loads.** The engine and the character (about 0.7 MB compressed) are fetched when the island starts. A picture of the same view stands in until it is ready.
+- **When it loads.** The engine and the character (about 0.7 MB compressed) are fetched when the island starts. Until it is ready there is a loading screen (`Loader.tsx`), white or dark by the visitor's clock; its symbols fill with the real progress, which `makeWorld` reports step by step (`STAGES`).
 - **When it waits.** With reduced motion, data saving or no graphics card, the picture stays and a button starts the island. Without WebGL 2 the picture stays, and every screen still opens over it.
 - **Slow machines.** The engine thins the grass first, then lowers the resolution, never below one pixel per CSS pixel. Phones start with thinner grass and smaller shadows.
 - **A new city** needs a landmark in `engine/landmarks.js`, its spot in `engine/town.js` and a place in `STOPS` (`engine/terrain.js`), in the order of the route; a test checks that the two agree.

@@ -201,6 +201,12 @@
 	z-index: 1;
 }
 
+/* The loading screen covers all of it. */
+.island[data-covered] > :is(.corner, .menu, .party, .banner, .records, .caption, .message),
+.island[data-covered]::after {
+	visibility: hidden;
+}
+
 /* A screen is open: the controls make way for it. */
 .island[data-busy] > :is(.corner, .menu, .party, .banner, .records, .keys, .stick, .thumb, .skills, .caption, .energy, .notes, .message, .enter) {
 	visibility: hidden;
@@ -793,41 +799,6 @@
 .enter .disc {
 	width: 2.6rem;
 	height: 2.6rem;
-}
-
-.loading {
-	display: flex;
-	justify-content: center;
-	gap: 1.25rem;
-	margin-bottom: 0.6rem;
-	font-size: 2.25rem;
-	filter: drop-shadow(0 1px 4px rgb(20 32 52 / 0.7));
-}
-
-.loading svg {
-	animation: glow 1.6s ease-in-out infinite;
-}
-
-.loading svg:nth-child(2) {
-	animation-delay: 0.2s;
-}
-
-.loading svg:nth-child(3) {
-	animation-delay: 0.4s;
-}
-
-.loading svg:nth-child(4) {
-	animation-delay: 0.6s;
-}
-
-@keyframes glow {
-	0%,
-	100% {
-		opacity: 0.4;
-	}
-	40% {
-		opacity: 1;
-	}
 }
 
 /* Bottom: keys on the left, or a thumb stick on touch screens; jump on the right */

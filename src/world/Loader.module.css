@@ -1,0 +1,128 @@
+.loader {
+	--ground: #fff;
+	--ink: #4a4c55;
+	--mark: #8b8e99;
+
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	background: var(--ground);
+	color: var(--ink);
+	text-align: center;
+	text-shadow: none;
+	cursor: default;
+	user-select: none;
+}
+
+.loader[data-night] {
+	--ground: #1c1b21;
+	--ink: #ece5d8;
+	--mark: #d3bc8e;
+}
+
+.loader[data-over] {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 800ms ease;
+}
+
+.emblem {
+	position: absolute;
+	left: 50%;
+	top: 42%;
+	width: clamp(7rem, 20vmin, 11rem);
+	translate: -50% -50%;
+	color: var(--mark);
+}
+
+.tip {
+	position: absolute;
+	left: 50%;
+	bottom: 6.5rem;
+	width: min(34rem, 100% - 3rem);
+	min-height: 5.5rem;
+	translate: -50%;
+}
+
+.tip p:first-child {
+	margin-bottom: 0.35rem;
+	color: color-mix(in srgb, var(--mark) 55%, var(--ink));
+	font-size: 1.375rem;
+	font-weight: 700;
+}
+
+.tip p:last-child {
+	font-size: 1.125rem;
+	text-wrap: balance;
+}
+
+/* The symbols, on a hairline across the screen */
+.row {
+	position: absolute;
+	inset: auto 0 2.75rem;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 0.7rem;
+}
+
+.row::before,
+.row::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	margin-inline: 1.5rem;
+	background: color-mix(in srgb, var(--mark) 40%, transparent);
+}
+
+.row span {
+	position: relative;
+	flex: none;
+	width: 2.1rem;
+	height: 2.1rem;
+}
+
+.row svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	fill: currentcolor;
+}
+
+.row [data-cut] {
+	fill: var(--ground);
+}
+
+.row svg:first-child {
+	color: color-mix(in srgb, var(--ink) 16%, var(--ground));
+}
+
+.row svg:last-child {
+	clip-path: inset(0 calc((1 - var(--fill)) * 100%) 0 0);
+	transition: clip-path 200ms linear;
+}
+
+.loader button {
+	position: absolute;
+	right: clamp(0.75rem, 2.2vw, 2rem);
+	top: 1.25rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2.75rem;
+	padding-inline: 0.75rem;
+	color: var(--ink);
+	font-weight: 700;
+}
+
+.loader button svg {
+	font-size: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.loader[data-over],
+	.row svg:last-child {
+		transition: none;
+	}
+}

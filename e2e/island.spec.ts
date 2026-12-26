@@ -68,7 +68,7 @@ test('the map opens, holds the island still, and teleports; the skills recharge 
 	await expect.poll(() => metres(page, 3), { timeout: 20_000 }).toBeLessThan(80);
 	expect(far).toBeGreaterThan(200);
 
-	await page.keyboard.press('KeyT');
+	await page.keyboard.press('KeyE');
 	await expect(island.getByText('Container shield', { exact: true }).and(page.locator('[role=status] b'))).toBeVisible();
 	const shield = island.getByRole('button', { name: 'Container shield: DevOps' });
 	await expect(shield.locator('i')).toHaveText(/^\d+\.\d$/);
@@ -151,14 +151,14 @@ test('beside a star, F opens the project that is told there', async ({ page }) =
 	expect(problems).toEqual([]);
 });
 
-test('W runs without a click first, and Pause holds the island still', async ({ page }) => {
+test('an arrow key runs without a click first, and Pause holds the island still', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const problems = await open(page);
 	const island = await start(page);
 	const before = await metres(page, 0);
-	await page.keyboard.down('KeyW');
+	await page.keyboard.down('ArrowUp');
 	await expect.poll(() => metres(page, 0), { timeout: 20_000 }).toBeLessThan(before - 5);
-	await page.keyboard.up('KeyW');
+	await page.keyboard.up('ArrowUp');
 
 	// The numbers fly to a city, and the quest line follows the flight.
 	await page.keyboard.press('Digit2');

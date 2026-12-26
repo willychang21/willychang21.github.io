@@ -6,14 +6,14 @@ const GROUPS: [string, [string[], string][]][] = [
 	[
 		'Move',
 		[
-			[['W', 'A', 'S', 'D'], 'Run'],
-			[['Click'], 'Walk to a point on the ground, or to a star and open it'],
-			[['Shift', 'Right click'], 'Dash, and sprint while held'],
+			[['←', '↑', '↓', '→'], 'Run'],
+			[['Click', 'Right click'], 'Walk to a point on the ground, or to a star and open it'],
+			[['Shift'], 'Dash, and sprint while held'],
 			[['Space'], 'Jump, and again to glide'],
 			[['1', '2', '3', '4'], 'Fly to a city']
 		]
 	],
-	['Fight', [[['Click'], 'On a critter: go after it and attack'], [['X', 'Enter'], 'Swing the sword'], ...powers.map(({ key, name }): [string[], string] => [[key], name])]],
+	['Fight', [[['Click'], 'On a critter: go after it and attack'], [['A', 'Enter'], 'Attack'], ...powers.map(({ key, name }): [string[], string] => [[key], name])]],
 	[
 		'Look and open',
 		[

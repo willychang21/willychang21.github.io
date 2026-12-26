@@ -17,18 +17,26 @@ import { makeSpots } from './spots.js';
 import { buildTown } from './town.js';
 import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand, mix, nearest, noise, rnd, sm } from './terrain.js';
 
+/** How many times makeWorld calls `stage`. */
+const STAGES = 15;
 const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /**
  * Builds the island and everything on it. Building takes a second or more, so it hands the
  * page back to the browser between steps; aborting `signal` stops it and frees the GPU.
  */
-export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, beast, signal }) {
+export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, beast, signal, progress }) {
 	let rest = performance.now();
 	const breathe = async () => {
 		if (performance.now() - rest < 12) return;
 		await new Promise((r) => setTimeout(r));
 		signal?.throwIfAborted();
 		rest = performance.now();
+	};
+	// One step of the building done. `progress` is told how far along that is.
+	let steps = 0;
+	const stage = () => {
+		progress?.(++steps / STAGES);
+		return breathe();
 	};
 	T.ColorManagement.enabled = false;
 	const V = (x, y, z) => new T.Vector3(x, y, z),
@@ -89,9 +97,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		hash2 = (a, b) => rnd(a * 13.7 + b * 5.3 + 900),
 		/** Whether (x, z) is within r of the campus lawns. */
 		campus = (x, z, r) => x > 232 - r && x < 324 + r && z > -374 - r && z < -200 + r;
-	await breathe();
+	await stage();
 	const { trees, palms, bushes, boulders } = plant(at, solids, roads);
-	await breathe();
+	await stage();
 	const C = new Uint8Array(CN * CN * 4);
 	for (let j = 0; j < CN; j++) {
 		await breathe();
@@ -156,7 +164,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			C[k + 3] = m * 255;
 		}
 	}
-	await breathe();
+	await stage();
 	const HX = new Float32Array(N * N * 4);
 	for (let j = 0; j < N; j++)
 		for (let i = 0; i < N; i++) {
@@ -188,7 +196,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			generateMipmaps: true,
 			anisotropy: aniso
 		};
-	await breathe();
+	await stage();
 	const tG = Object.assign(new T.CanvasTexture(paintGround()), tile),
 		[rk, rs] = paintRock(),
 		tR = tex(rk, rs, rs, 0, tile);
@@ -235,7 +243,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		),
 		-10
 	);
-	await breathe();
+	await stage();
 	// clouds and a far coast
 	const cl = [1, 2, 3].map((s) => {
 			const t = new T.CanvasTexture(paintCloud(s));
@@ -289,7 +297,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	};
 	ridge(1700, 110, '#9cc8e4', '#c9e6f3', 3, -8);
 
-	await breathe();
+	await stage();
 	mesh(
 		new T.PlaneGeometry(5000, 5000, 1, 1).rotateX(-Math.PI / 2),
 		SM(
@@ -351,7 +359,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			}
 	}
 
-	await breathe();
+	await stage();
 	// grass: a dense ring close by and a wider, coarser one beyond, both lit exactly like the ground under them
 	const tuft = (nb, spread, wd, seg = 2) => {
 		const p = [],
@@ -470,7 +478,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		);
 	}
 
-	await breathe();
+	await stage();
 	// buildings
 	const K = new Kit(),
 		boards = new Kit(),
@@ -532,7 +540,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 					);
 				}
 			});
-	await breathe();
+	await stage();
 	trees.forEach((t, i) => {
 		const y = t.h - 0.3,
 			s = t.s,
@@ -620,7 +628,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			0.3
 		)
 	);
-	await breathe();
+	await stage();
 	// boulders
 	const rocks = new Kit();
 	{
@@ -664,7 +672,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		};
 		boulders.forEach((q) => ico(...q));
 	}
-	await breathe();
+	await stage();
 	const SV =
 		'in vec3 color, mq; in float kd; out vec3 w, n, c; out vec3 q; out float k; void main(){ w = position; n = normal; c = color; q = mq; k = kd; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
 	const town = SM(
@@ -832,7 +840,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			U.sH.value = bl.b;
 		};
 
-	await breathe();
+	await stage();
 	// picture finishing: soft contact shade, glow, colour
 	const fsG = new T.BufferGeometry();
 	fsG.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -1071,7 +1079,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		chart = null;
 	const size = V(0, 0, 0),
 		px = (m, r) => m.uniforms.px.value.set(1 / r.width, 1 / r.height);
-	await breathe();
+	await stage();
 	chart = await drawChart({ at, solids, trees, roads, size: lite ? 1100 : 1600, pause: breathe });
 	const map = () => {
 		const s = mapCv.width,
@@ -1333,10 +1341,11 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		if (held >= 0 && !out(STOPS[held], 30, 16)) return held;
 		return S.air ? -1 : STOPS.findIndex((s) => !out(s, 20, 6));
 	};
-	await breathe();
+	await stage();
 	sizeRT(Math.max(1, cv.clientWidth), Math.max(1, cv.clientHeight));
 	gl.setRenderTarget(R.main);
 	await gl.compileAsync(sc, cam);
+	await stage();
 	signal?.throwIfAborted();
 	return {
 		S,
