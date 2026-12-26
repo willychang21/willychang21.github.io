@@ -5,6 +5,7 @@ import { makeArcher } from './archer.js';
 import { KINDS } from './beasts.js';
 import { rgb } from './fx.js';
 import { hex } from './kit.js';
+import { makeMark } from './mark.js';
 import { makeSeek } from './seek.js';
 
 /** Seconds before each skill can be used again. */
@@ -302,8 +303,8 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		aloft = 0,
 		bored = 0,
 		fought = false,
-		foot = 0,
-		mark = null;
+		foot = 0;
+	const mark = makeMark(fx);
 	const step = (dt) => {
 		for (let i = 0; i < 4; i++) S.ready[i] = Math.max(0, S.ready[i] - dt);
 		for (let i = plan.length - 1; i >= 0; i--) if ((plan[i][0] -= dt) <= 0) plan.splice(i, 1)[0][1]();
@@ -351,14 +352,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		}
 		seek.step(dt);
 		// where he was sent
-		if (S.to && !S.foe && mark?.to !== S.to) {
-			mark = circle(S.to.x, S.to.z, 0.75, 60, GOLD, CREAM, { n: 4, spin: 2.4 });
-			mark.to = S.to;
-			ripple(S.to.x, S.to.z, 1.1, 0.35, 0.4, GOLD, CREAM);
-		} else if (mark && mark.to !== S.to) {
-			mark.secs = Math.min(mark.secs, mark.t + 0.25);
-			mark = null;
-		}
+		mark(S.foe ? null : S.to);
 		// a sound for each foot, twice round of his legs
 		const pace = Math.floor(S.ph * 2 + 0.25);
 		if (pace !== foot && !S.air && S.sp > 1.2) mine(`step-${ground(S.p.x, S.p.z)}`, 0.45 + Math.min(1, S.sp / 10) * 0.4);
