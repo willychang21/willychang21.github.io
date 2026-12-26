@@ -52,56 +52,67 @@ export function landmarks(K, at, B, solids, signs) {
 	};
 
 	// ── Taipei ──────────────────────────────────────────────────────────────
-	/** Fu Jen's Chung Mei Auditorium: a low white roof with a scalloped edge on 70 curved ribs, over a stone drum with three red doors. */
+	/** Fu Jen's Chung Mei Auditorium: a low white shell whose edge opens in arches, over a ring of windows and a leaning stone wall, with three red doors. */
 	const zhongmei = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
 			white = '#f7f6f1',
 			stone = '#a39b8d';
 		O(x, y, z, ry);
-		const roof = (a, t) => {
-				const r = 13 - t * 10.2,
-					w = Math.abs(Math.sin(a * 35)) ** 0.7;
-				return [Math.sin(a) * r, 6 + 4.4 * t ** 1.1 + w * (0.5 * (1 - t) ** 2 + 0.1), Math.cos(a) * r];
-			},
-			S = 70 * 6;
-		K.add(CY(11.3, 11.8, 2.4, 64), '#bdb5a7', { p: [0, 0.4, 0], m: 5 })
-			.add(CY(10.2, 10.2, 5, 64), stone, { p: [0, 3.9, 0], m: 5 })
-			.add(CY(10.35, 10.35, 0.95, 64), '#41586a', { p: [0, 5.55, 0], m: 8 })
-			.add(CY(10.9, 10.9, 0.32, 64), white, { p: [0, 4.85, 0] })
-			.add(
-				sheet(S, 14, (u, v) => roof(u * TAU, v)),
-				white
-			)
-			.add(CY(12.8, 10.6, 0.5, 70), '#dcd9d0', { p: [0, 5.86, 0] })
-			.add(CY(3.3, 3.3, 0.85, 40), '#5d6c78', { p: [0, 10.5, 0], m: 8 })
-			.add(LA([[0, 10.85], [3.9, 10.9], [3.85, 11.12], [1.4, 11.6], [0.5, 11.85], [0, 11.9]], 40), white);
-		for (let i = 0; i < 70; i++) {
-			const a = (i / 70) * TAU;
-			K.add(BX(0.17, 5.2, 0.42), white, { p: [Math.sin(a) * 10.75, 3.6, Math.cos(a) * 10.75], r: [-0.13 * Math.cos(a), a, 0.13 * Math.sin(a)] });
-		}
-		// the pierced white screens each side of the doors
-		for (let i = -9; i < 10; i++) if (Math.abs(i) > 5) turned(i * 0.092, () => {
-			for (let k = 0; k < 5; k++) K.add(new T.TorusGeometry(0.3, 0.09, 6, 14), white, { p: [0, 1.95 + k * 0.62, 11.05] });
+		// a low round hall: a rubble wall that leans outwards, a ring of windows, a white ring beam, and a
+		// shallow shell that opens in an arch between every two of its ribs
+		const ARCHES = 44,
+			roof = (a, t) => {
+				const r = 11.75 - t * 8.3;
+				return [Math.sin(a) * r, 6.12 + 2.35 * t + Math.sqrt(Math.max(0, 1 - (2 * (((a / TAU) * ARCHES) % 1) - 1) ** 2)) * 0.82 * (1 - t) ** 1.6, Math.cos(a) * r];
+			};
+		K.add(CY(12.5, 12.6, 1.5, 72), '#a59d8f', { p: [0, 0.6, 0], m: 5 })
+			.add(CY(12.75, 12.75, 0.22, 72), '#e9e5da', { p: [0, 1.46, 0] })
+			.add(CY(11.05, 10.45, 2.95, 72), stone, { p: [0, 3, 0], m: 5 })
+			.add(CY(10.9, 10.9, 1.2, 72), '#22323b', { p: [0, 5.05, 0] })
+			.add(CY(11.7, 11.55, 0.56, 72), white, { p: [0, 5.84, 0] })
+			.add(sheet(ARCHES * 8, 14, (u, v) => roof(u * TAU, v)), white)
+			.add(CY(3.5, 3.6, 1, 48), '#e4e1d8', { p: [0, 8.65, 0] })
+			.add(CY(3.95, 3.85, 0.24, 48), white, { p: [0, 9.2, 0] })
+			.add(LA([[0, 0.55], [2, 0.36], [3.9, 0], [0, 0]], 48), '#f1efe8', { p: [0, 9.3, 0] })
+			.add(CY(0.03, 0.05, 1.1, 6), '#8b9296', { p: [0, 10.3, 0] });
+		for (let i = 0; i < ARCHES; i++) turned((i / ARCHES) * TAU, () => {
+			// a rib over the shell, the lamp at its foot, a pier and two panes
+			K.add(TUBE([[0, 6.16, 11.74], [0, 7.3, 7.6], [0, 8.46, 3.5]], 0.055, 5, 5), white).add(CY(0.07, 0.09, 0.24, 8), '#2a2d2f', { p: [0, 6.3, 11.72] });
+			K.add(new T.CircleGeometry(1, 14, 0, Math.PI), '#1c2429', { p: [Math.sin(TAU / ARCHES / 2) * 11.2, 6.1, Math.cos(TAU / ARCHES / 2) * 11.2], r: [0, TAU / ARCHES / 2, 0], s: [0.82, 0.88, 1] });
+			K.add(BX(0.3, 1.1, 0.3), '#b4ac9c', { p: [0, 5.02, 10.96], m: 5 });
+			[-0.4, 0.4].forEach((q) => K.add(BX(0.66, 0.86, 0.04), '#58788a', { p: [0.78 + q * 0.85, 5.12, 10.93], r: [0, 0.07, 0], m: 4 }));
+			if (i % 2) K.add(BX(0.3, 0.42, 0.06), '#2c3c46', { p: [0, 8.75, 3.56] });
 		});
-		// the front: a stone wall with three red doors, under a thin flat canopy that carries planters and the name
-		K.add(BX(11.6, 4.5, 2.6), stone, { p: [0, 3.35, 10.1], m: 5 })
-			.add(BX(13, 0.24, 4.4), '#cfcabd', { p: [0, 5.5, 11.6] })
-			.add(BX(12.6, 0.1, 4), '#8b857a', { p: [0, 5.35, 11.6] });
-		[-3.8, 0, 3.8].forEach((q, i) => {
-			const up = i === 1 ? 0.35 : 0;
-			K.add(BX(2.1, 2.1 + up, 0.24), '#d11f1f', { p: [q, 2.35 + up / 2, 11.42], m: 7 })
-				.add(CY(1.05, 1.05, 0.24, 28), i === 1 ? '#39424a' : '#d11f1f', { p: [q, 3.4 + up, 11.42], r: [Math.PI / 2, 0, 0], m: i === 1 ? 4 : 0 })
-				.add(new T.TorusGeometry(1.1, 0.1, 8, 24, Math.PI), '#7d766b', { p: [q, 3.4 + up, 11.5] })
-				.add(BX(0.05, 3 + up, 0.05), '#8f1212', { p: [q, 2.8 + up / 2, 11.56] });
+		// panels of white tile pierced with round holes, let into the stone
+		for (let i = 0; i < 12; i++) if (i) turned((i / 12) * TAU + (i < 6 ? 0.13 : -0.13) * +(i === 1 || i === 11), () => {
+			K.add(BX(2.7, 2.6, 0.24), white, { p: [0, 2.95, 10.72], r: [0.2, 0, 0] });
+			for (let u = 0; u < 9; u++) for (let v = 0; v < 9; v++) K.add(new T.CircleGeometry(0.088, 9), '#28363e', { p: [-1.16 + u * 0.29, 1.85 + v * 0.275, 10.63 + v * 0.0555], r: [0.2, 0, 0] });
 		});
-		[-5.7, -1.9, 1.9, 5.7].forEach((q) => K.add(BX(1.3, 0.62, 0.8), '#b3ad9f', { p: [q, 5.92, 13.1], m: 5 }).add(SP(0.3, 8, 6), '#6c9d49', { p: [q - 0.3, 6.26, 13.1], s: [1.4, 0.6, 1] }).add(SP(0.3, 8, 6), '#7fb255', { p: [q + 0.28, 6.24, 13.1], s: [1.3, 0.7, 1] }));
-		// The name stands on the canopy as three red letters on iron legs, and reads from the right. It is
-		// Chiang Kai-shek's own hand; the shapes follow photographs of the front from 1970 and from today.
-		[['中', 3.8, 0.92], ['美', 0, 1.12], ['堂', -3.8, 1.02]].forEach(([c, q, wide]) => {
-			letter(c, 2.1, 0.16, '#d8221d', [q, 7.55, 13.36], { fat: 13, wide });
-			[-0.42, -0.14, 0.14, 0.42].forEach((e) => K.add(BX(0.05, 1.9, 0.05), '#c9ccca', { p: [q + e, 6.55, 13.22], k: 1 }));
+		// the rail round the terrace, left open at the stairs
+		for (let i = 4; i < 45; i++) turned((i / 48) * TAU, () => K.add(CY(0.035, 0.035, 0.85, 6), '#59636a', { p: [0, 1.95, 12.5] }));
+		[1.95, 2.36].forEach((h) => K.add(TUBE(Array.from({ length: 61 }, (_, i) => { const a = (4 / 48 + (i / 60) * (40 / 48)) * TAU; return [Math.sin(a) * 12.5, h, Math.cos(a) * 12.5]; }), 0.035, 160, 5), '#59636a'));
+		// the front: a flat stone wall with three red doors, under a thin canopy level with the foot of the windows
+		const door = (r, h) => new T.ExtrudeGeometry(new T.Shape().moveTo(-r, 0).lineTo(r, 0).lineTo(r, h).absarc(0, h, r, 0, Math.PI, false).lineTo(-r, 0), { depth: 0.14, bevelEnabled: false, curveSegments: 20 });
+		K.add(BX(11.6, 2.95, 1.9), stone, { p: [0, 3, 10.45], m: 5 })
+			.add(BX(12.8, 0.18, 2.9), '#dedad0', { p: [0, 4.56, 11.7] })
+			.add(BX(9.4, 0.12, 2.3), '#b9b3a7', { p: [0, 4.42, 11.6] });
+		[-3.7, 0, 3.7].forEach((q, i) => {
+			const r = i === 1 ? 1.12 : 0.98,
+				h = i === 1 ? 1.55 : 1.38;
+			K.add(door(r + 0.1, h), '#7d766b', { p: [q, 1.56, 11.34] }).add(door(r, h), i === 1 ? '#3a464e' : '#d11f1f', { p: [q, 1.56, 11.38] });
+			if (i === 1) K.add(BX(2 * r, h, 0.1), '#d11f1f', { p: [q, 1.56 + h / 2, 11.54] }).add(BX(0.06, r, 0.06), '#8f1212', { p: [q, 1.56 + h + r / 2, 11.54] }).add(BX(2 * r, 0.09, 0.08), '#8f1212', { p: [q, 1.56 + h, 11.58] });
+			K.add(BX(0.05, h + (i === 1 ? 0 : r), 0.04), '#8f1212', { p: [q, 1.56 + (h + (i === 1 ? 0 : r)) / 2, i === 1 ? 11.6 : 11.53] });
+			[-0.16, 0.16].forEach((e) => K.add(BX(0.05, 0.34, 0.06), '#d2a24c', { p: [q + e, 2.55, i === 1 ? 11.61 : 11.55], k: 1 }));
 		});
-		K.add(BX(0.42, 1.5, 0.1), '#c4211c', { p: [-5.35, 7.6, 13.36] }).add(BX(0.42, 0.3, 0.11), '#f2efe6', { p: [-5.35, 6.75, 13.36] }).add(BX(0.05, 1.3, 0.05), '#c9ccca', { p: [-5.35, 6.2, 13.3], k: 1 });
+		// blocks of concrete along the canopy
+		[[-5.9, 0.4], [-1.9, 0.5], [2, 0.8], [4.95, 0.5], [5.7, 0.5]].forEach(([q, e]) => K.add(BX(e, 0.62, 0.5), '#bdb7a9', { p: [q, 4.96, 12.4] }));
+		// The name stands on the canopy as three red letters on iron legs, in front of the windows, and reads
+		// from the right. It is Chiang Kai-shek's own hand, after photographs of 1970 and of today.
+		[['中', 3.7, 0.94], ['美', 0.1, 1.12], ['堂', -3.9, 1.04]].forEach(([c, q, wide]) => {
+			letter(c, 1.5, 0.14, '#e3241d', [q, 5.72, 12.72], { fat: 15, wide });
+			[-0.27, -0.09, 0.09, 0.27].forEach((e) => K.add(BX(0.035, 0.95, 0.035), '#d5d8d6', { p: [q + e, 5.08, 12.62], k: 1 }));
+		});
+		[[-5.05, 0.26], [4.75, 0.08]].forEach(([q, e]) => K.add(BX(e, 0.95, 0.08), '#c4211c', { p: [q, 5.72, 12.72] }).add(BX(e, 0.18, 0.09), '#f2efe6', { p: [q, 5.2, 12.72] }).add(BX(0.035, 0.6, 0.035), '#d5d8d6', { p: [q, 4.9, 12.68], k: 1 }));
 		steps(13, 8, 11.5);
 		// the crest on its slab, on the right of the stairs
 		const tilt = Math.atan2(1.6, 3.4);
@@ -112,12 +123,14 @@ export function landmarks(K, at, B, solids, signs) {
 		K.add(BX(6.4, 1.9, 0.5), '#7c4a3a', { p: [-9.6, 0.85, 17], r: [0, 0.3, 0], m: 5 }).add(BX(6.8, 0.2, 0.8), '#d8cfbf', { p: [-9.6, 1.85, 17], r: [0, 0.3, 0] });
 		sign('fujen', 4.8, 1.6, [-9.52, 0.95, 17.27], [0, 0.3, 0]);
 		K.base.identity();
-		solids.round(x, z, 11.6, y - 3, y + 6);
-		solids.round(x, z, 12.6, y + 5, y + 11);
-		solids.round(x, z, 4, y + 5, y + 12.2);
-		solids.box(x, z, ry, 13.6, 5.6, y - 3, y + 7.7, 0, 9.8);
-		solids.box(x, z, ry, 13.2, 4.6, y + 5.2, y + 6.3, 0, 11.6);
-		solids.box(x, z, ry, 11.6, 0.6, y + 6, y + 8.7, -0.4, 13.36);
+		solids.round(x, z, 12.75, y - 3, y + 1.55);
+		solids.round(x, z, 11.1, y - 3, y + 6.2);
+		solids.round(x, z, 11.8, y + 5.4, y + 7);
+		solids.round(x, z, 8, y + 5.4, y + 7.7);
+		solids.round(x, z, 4.1, y + 5, y + 9.8);
+		solids.box(x, z, ry, 11.6, 2, y - 3, y + 4.6, 0, 10.45);
+		solids.box(x, z, ry, 12.8, 2.9, y + 4.3, y + 4.66, 0, 11.7);
+		solids.box(x, z, ry, 10.6, 0.5, y + 4.5, y + 6.5, -0.2, 12.7);
 		solids.box(x, z, ry, 13.6, 3.6, y - 3, y + 1.9, 0, 13.4);
 		solids.box(x, z, ry + 0.3, 6.8, 0.8, y - 3, y + 2, -9.6 * Math.cos(0.3) - 17 * Math.sin(0.3), 17 * Math.cos(0.3) - 9.6 * Math.sin(0.3));
 	};
