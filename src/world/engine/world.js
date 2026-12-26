@@ -8,19 +8,21 @@ import { SEA, drawChart } from './chart.js';
 import { makeCritters } from './critters.js';
 import { makeMotion } from './motion.js';
 import { built, inView, pathX, plant } from './nature.js';
+import { makeFx } from './fx.js';
 import { makePowers } from './powers.js';
+import { makeTags } from './tags.js';
 import { makeRoads } from './roads.js';
 import { Solids } from './solids.js';
 import { makeSpots } from './spots.js';
 import { buildTown } from './town.js';
-import { CN, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, makeLand, mix, noise, rnd, sm } from './terrain.js';
+import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand, mix, noise, rnd, sm } from './terrain.js';
 
 const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /**
  * Builds the island and everything on it. Building takes a second or more, so it hands the
  * page back to the browser between steps; aborting `signal` stops it and frees the GPU.
  */
-export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, signal }) {
+export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, beast, signal }) {
 	let rest = performance.now();
 	const breathe = async () => {
 		if (performance.now() - rest < 12) return;
@@ -80,7 +82,13 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		GO = hex('#d9b95a'),
 		SE = hex('#4a9358'),
 		SA = hex('#efdcae'),
-		PA = hex('#dcc394');
+		PA = hex('#dcc394'),
+		RE = hex('#cf7a4c'),
+		RD = hex('#dd9a62'),
+		SN = hex('#f4f9ff'),
+		hash2 = (a, b) => rnd(a * 13.7 + b * 5.3 + 900),
+		/** Whether (x, z) is within r of the campus lawns. */
+		campus = (x, z, r) => x > 232 - r && x < 324 + r && z > -374 - r && z < -200 + r;
 	await breathe();
 	const { trees, palms, bushes, boulders } = plant(at, solids, roads);
 	await breathe();
@@ -88,7 +96,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	for (let j = 0; j < CN; j++) {
 		await breathe();
 		for (let i = 0; i < CN; i++) {
-			const x = -HALF + i * cc,
+			const x = CX - HALF + i * cc,
 				z = CZ - HALF + j * cc,
 				h = at(x, z),
 				k = (j * CN + i) * 4;
@@ -100,10 +108,21 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 				n2 = noise(x * 0.21, z * 0.21);
 			let c = lerp3(lerp3(G2, G1, sm(0.3, 0.52, n)), G3, sm(0.5, 0.74, n + (n2 - 0.5) * 0.16)),
 				m = 1;
-			c = lerp3(c, SE, 0.75 * sm(105, 60, Math.hypot(x - 44, z + 260)));
-			c = lerp3(c, GO, 0.85 * sm(100, 58, Math.hypot(x + 152, z + 262)));
-			const f = sm(64, 52, Math.max(Math.abs(x - 178), Math.abs(z + 236)));
-			if (f) c = lerp3(c, (Math.floor((x - 100) / 26) + Math.floor((z + 300) / 32)) % 2 ? GO : G3, f * 0.85);
+			const { fir, gold, red, corn } = looks(x, z);
+			c = lerp3(c, SE, 0.75 * fir);
+			c = lerp3(c, GO, 0.8 * gold);
+			c = lerp3(c, n2 > 0.55 ? RE : RD, 0.92 * red);
+			// the Midwest from above: square fields, green and gold
+			if (corn > 0.02 && !campus(x, z, 2)) {
+				const field = hash2(Math.floor(x / 34), Math.floor(z / 30));
+				c = lerp3(c, field < 0.34 ? GO : field < 0.6 ? G3 : field < 0.8 ? G1 : G2, corn * 0.85);
+				const edge = Math.min(((x % 34) + 34) % 34, ((z % 30) + 30) % 30);
+				if (edge < 1.2) c = lerp3(c, G2, corn * 0.6);
+			}
+			// bare rock and snow on the high ground
+			const snow = sm(35, 43, h + (n - 0.5) * 16 + (n2 - 0.5) * 5) * (1 - red);
+			c = lerp3(c, SN, snow);
+			m *= 1 - snow;
 			const be = sm(2, 1.1, h + (n - 0.5));
 			c = lerp3(c, SA, be);
 			m *= 1 - sm(2.6, 1.6, h);
@@ -169,7 +188,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		[rk, rs] = paintRock(),
 		tR = tex(rk, rs, rs, 0, tile);
 	Object.assign(U, { tH: { value: tH }, tC: { value: tC }, tG: { value: tG }, tR: { value: tR } });
-	const FIELD = `uniform sampler2D tH, tC; vec2 fuv(vec2 p){ return (vec2(p.x + ${HALF}., p.y - ${CZ}. + ${HALF}.) / ${cc.toFixed(6)} + .5) / ${CN}.; } vec4 gf(vec2 p){ vec2 q = clamp(vec2(p.x + ${HALF}., p.y - ${CZ}. + ${HALF}.) / ${cell.toFixed(6)}, vec2(0.), vec2(${N - 2}.)); ivec2 i = ivec2(floor(q)); vec2 f = fract(q); return mix(mix(texelFetch(tH, i, 0), texelFetch(tH, i + ivec2(1,0), 0), f.x), mix(texelFetch(tH, i + ivec2(0,1), 0), texelFetch(tH, i + ivec2(1,1), 0), f.x), f.y); }\n`;
+	const X0 = `${HALF - CX}.`,
+		Z0 = `${HALF - CZ}.`;
+	const FIELD = `uniform sampler2D tH, tC; vec2 fuv(vec2 p){ return (vec2(p.x + ${X0}, p.y + ${Z0}) / ${cc.toFixed(6)} + .5) / ${CN}.; } vec4 gf(vec2 p){ vec2 q = clamp(vec2(p.x + ${X0}, p.y + ${Z0}) / ${cell.toFixed(6)}, vec2(0.), vec2(${N - 2}.)); ivec2 i = ivec2(floor(q)); vec2 f = fract(q); return mix(mix(texelFetch(tH, i, 0), texelFetch(tH, i + ivec2(1,0), 0), f.x), mix(texelFetch(tH, i + ivec2(0,1), 0), texelFetch(tH, i + ivec2(1,1), 0), f.x), f.y); }\n`;
 	const ROCK = `uniform sampler2D tR; vec3 rock(vec3 w, inout vec3 N, float s){ vec2 a = abs(N.xz); float k = smoothstep(-.15, .15, a.x - a.y); vec3 p = texture(tR, vec2(w.z, w.y)*s).rgb, q = texture(tR, vec2(w.x, w.y)*s + .37).rgb, e = texture(tR, w.xz*s + .71).rgb; float up = smoothstep(.72, .9, abs(N.y)); vec3 t = mix(mix(q, p, k), e, up), d = t*2. - 1.; vec3 A = mix(mix(vec3(1.,0.,0.), vec3(0.,0.,1.), k), vec3(1.,0.,0.), up), B = mix(vec3(0.,1.,0.), vec3(0.,0.,1.), up); N = normalize(N + (A*d.x + B*d.y)*.85); float m = vn(w.xz*.07 + w.y*.05); vec3 c = mix(vec3(.68,.61,.53), vec3(.56,.55,.58), m); return c * (.52 + .95*t.b); }\n`;
 	const SM = (vs, fs, o = {}) => {
 		const { u, ...r } = o;
@@ -184,14 +205,14 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	const castF = new T.Scene(),
 		castH = new T.Scene();
 	castF.matrixWorldAutoUpdate = castH.matrixWorldAutoUpdate = false;
-	const mesh = (g, m, o, cast) => {
+	const mesh = (g, m, o, cast, cull = false) => {
 		const q = new T.Mesh(g, m);
-		q.frustumCulled = false;
+		q.frustumCulled = cull;
 		if (o) q.renderOrder = o;
 		sc.add(q);
 		if (cast) {
 			const s = new T.Mesh(g, cast);
-			s.frustumCulled = false;
+			s.frustumCulled = cull;
 			castF.add(s);
 		}
 		return q;
@@ -201,7 +222,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	});
 
 	mesh(
-		new T.SphereGeometry(1800, 32, 20),
+		new T.SphereGeometry(2600, 32, 20),
 		SM(
 			'out vec3 d; void main(){ d = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + uEye, 1.); }',
 			'in vec3 d; void main(){ vec3 n = normalize(d); float y = max(n.y, 0.); vec3 c = mix(vec3(.74,.90,.96), vec3(.38,.70,.94), smoothstep(0., .22, y)); c = mix(c, vec3(.13,.40,.80), smoothstep(.12, .72, y)); float s = max(dot(n, uSun), 0.); c += vec3(1.,.86,.6) * (pow(s, 7.) * .28 + pow(s, 60.) * .4 + smoothstep(.9993, .9996, s)*3.); vec2 sp = n.xz / (y + .22); float w = vn(vec2(sp.x*1.3 + sp.y*.5 + uT*.012, sp.y*7.)) * vn(vec2(sp.x*4. + 9., sp.y*17.)); c = mix(c, vec3(1.), smoothstep(.34, .7, w) * smoothstep(.16,.3,y) * .5); O = vec4(c, 1.); }',
@@ -210,7 +231,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		-10
 	);
 	await breathe();
-	// clouds, far ridges and the snow mountain
+	// clouds and a far coast
 	const cl = [1, 2, 3].map((s) => {
 			const t = new T.CanvasTexture(paintCloud(s));
 			t.generateMipmaps = true;
@@ -245,7 +266,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			const f = (k) => {
 					const a = (k / A) * 6.2832,
 						y = h * (0.25 + fbm(Math.cos(a) * 5 + seed, Math.sin(a) * 5) ** 2 * 2.4);
-					return [Math.sin(a) * R, y, -Math.cos(a) * R + CZ];
+					return [CX + Math.sin(a) * R, y, -Math.cos(a) * R + CZ];
 				},
 				a = f(i),
 				b = f(i + 1);
@@ -261,38 +282,15 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		g.setAttribute('color', new T.Float32BufferAttribute(q, 3));
 		mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), o);
 	};
-	ridge(1200, 120, '#8fc0e2', '#c9e6f3', 3, -8);
-	{
-		const g = new T.ConeGeometry(330, 250, 90, 26, true),
-			P = g.attributes.position,
-			c = [];
-		for (let i = 0; i < P.count; i++) {
-			const x = P.getX(i),
-				y = P.getY(i),
-				z = P.getZ(i),
-				a = Math.atan2(z, x),
-				t = (y + 125) / 250,
-				w = 1 + (noise(a * 5 + 20, t * 5) - 0.5) * 0.4;
-			const yy = t > 0.93 ? 108 : y;
-			P.setXYZ(i, x * w * (1 - 0.3 * Math.sin(t * 3.1)), yy, z * w);
-			const lit = x * 0.72 - z * 0.42 + (noise(a * 9, t * 9) - 0.5) * 260 > 0,
-				snow = t + (noise(a * 13, 3) - 0.5) * 0.34 > 0.42;
-			c.push(...hex(snow ? (lit ? '#ffffff' : '#b9d6f0') : lit ? '#96c4e3' : '#7fb0d6'));
-		}
-		g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-		const m = mesh(g, new T.MeshBasicMaterial({ vertexColors: true, depthWrite: true }), -7);
-		m.scale.set(1.35, 1.5, 1.35);
-		m.position.set(60, 150, -1080);
-	}
-	ridge(820, 62, '#79b3cf', '#b9dfe9', 9, -6);
+	ridge(1700, 110, '#9cc8e4', '#c9e6f3', 3, -8);
 
 	await breathe();
 	mesh(
-		new T.PlaneGeometry(3600, 3600, 1, 1).rotateX(-Math.PI / 2),
+		new T.PlaneGeometry(5000, 5000, 1, 1).rotateX(-Math.PI / 2),
 		SM(
 			'out vec3 w; void main(){ w = position + vec3(uEye.x, 0., uEye.z); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
 			FIELD +
-				`in vec3 w; void main(){ vec2 a = abs(w.xz - vec2(0., ${CZ}.)); float dep = max(a.x, a.y) < ${HALF - 3}. ? -gf(w.xz).x : 9.; float D = length(w - uEye), fine = exp(-D*.012); vec2 q = w.xz; float n1 = vn(q*.32 + uT*vec2(.35,.2)), n2 = vn(q*.85 - uT*vec2(.4,.5)), n3 = vn(q*2.7 + uT*vec2(.7,-.5)); vec2 g = vec2(n1 - .5 + (n2 - .5)*.6 + (n3 - .5)*.35*fine, vn(q*.32 + 40. - uT*.25) - .5 + (vn(q*.85 + 9. + uT*.5) - .5)*.6 + (vn(q*2.7 + 7. - uT*.6) - .5)*.35*fine);
+				`in vec3 w; void main(){ vec2 a = abs(w.xz - vec2(${CX}., ${CZ}.)); float dep = max(a.x, a.y) < ${HALF - 3}. ? -gf(w.xz).x : 9.; float D = length(w - uEye), fine = exp(-D*.012); vec2 q = w.xz; float n1 = vn(q*.32 + uT*vec2(.35,.2)), n2 = vn(q*.85 - uT*vec2(.4,.5)), n3 = vn(q*2.7 + uT*vec2(.7,-.5)); vec2 g = vec2(n1 - .5 + (n2 - .5)*.6 + (n3 - .5)*.35*fine, vn(q*.32 + 40. - uT*.25) - .5 + (vn(q*.85 + 9. + uT*.5) - .5)*.6 + (vn(q*2.7 + 7. - uT*.6) - .5)*.35*fine);
     float cl = mix(.07, .34, exp(-D*.022)); vec3 N = normalize(vec3(g.x*cl, 1., g.y*cl)), v = normalize(w - uEye), r = reflect(v, N); vec3 c = mix(vec3(.50,.89,.80), vec3(.13,.62,.72), smoothstep(.1, 3.6, dep)); c = mix(c, vec3(.05,.36,.60), smoothstep(3., 9., dep)*.85); c *= mix(1., .92 + .16*n2, fine); float fr = .06 + .8*pow(1. - max(dot(-v, N), 0.), 3.5); vec3 sky = mix(vec3(.80,.93,.98), vec3(.30,.60,.90), smoothstep(0., .5, max(r.y, 0.))); float sh = cloudShade(q) * (dep > 8. ? 1. : sunFar(w, vec3(0.,1.,0.))); c = mix(c * mix(.72, 1.04, sh), sky, fr); float s = max(dot(r, uSun), 0.); c += vec3(1.,.95,.8) * (smoothstep(.985, .998, s) * 1.5 + pow(s, 30.)*.18) * sh;
     float ca = smoothstep(.07, .0, abs(vn(q*.9 + g*1.5 + uT*.2) - .5)) * smoothstep(3.2, .3, dep) * fine; c += ca * vec3(.25,.30,.24); float e = dep + sin(uT*.8 + n1*7.)*.24 + (n2 - .5)*.5; float foam = smoothstep(.55, .12, e) + smoothstep(.12, .0, abs(e - 1.0 - .25*sin(uT*.6 + n1*4.))) * .55 * step(.42, n3); c = mix(c, vec3(.98,1.,.98) * mix(.8, 1.03, sh), clamp(foam, 0., 1.) * .92); O = vec4(air(c, w), 1.); }`
 		),
@@ -300,27 +298,52 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	);
 
 	{
-		const S = N - 1,
-			g = new T.PlaneGeometry(2 * HALF, 2 * HALF, S, S).rotateX(-Math.PI / 2).translate(0, 0, CZ),
-			P = g.attributes.position,
-			Q = g.attributes.normal;
-		for (let i = 0; i < P.count; i++) {
-			P.setY(i, H[i]);
-			Q.setXYZ(i, HX[i * 4 + 1], HX[i * 4 + 2], HX[i * 4 + 3]);
-		}
-		mesh(
-			g,
-			SM(
+		// in squares, so that only those in sight are drawn, and nothing where the sea is deep
+		const pos = new Float32Array(N * N * 3),
+			nor = new Float32Array(N * N * 3);
+		for (let j = 0; j < N; j++)
+			for (let i = 0; i < N; i++) {
+				const k = j * N + i;
+				pos.set([CX - HALF + i * cell, H[k], CZ - HALF + j * cell], k * 3);
+				nor.set([HX[k * 4 + 1], HX[k * 4 + 2], HX[k * 4 + 3]], k * 3);
+			}
+		const P = new T.BufferAttribute(pos, 3),
+			Q = new T.BufferAttribute(nor, 3),
+			SQ = 75;
+		const ground = SM(
 				'out vec3 w, n; void main(){ w = position; n = normal; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
 				FIELD +
 					ROCK +
 					`uniform sampler2D tG; in vec3 w, n; void main(){ vec3 N = normalize(n), N0 = N; vec4 t = texture(tC, fuv(w.xz)); float a = texture(tG, w.xz*.17).r, b = texture(tG, mat2(.8,.6,-.6,.8)*w.xz*.043).r; vec3 c = t.rgb; float gr = (a - .5)*.62 + (b - .5)*.5; vec3 gc = c * (1. + gr*.62); vec3 e = texture(tR, w.xz*.23).rgb; vec3 pc = c * (.60 + .82*e.b) ; c = mix(pc, gc, smoothstep(.3, .7, t.a + gr*.5)); N = normalize(N + vec3(e.x - .5, 0., e.y - .5)*(1. - t.a)*.7);
-      float rk = smoothstep(.80, .68, N0.y + gr*.16) * smoothstep(-.5, 1.2, w.y); if (rk > 0.) { vec3 M = N0; vec3 rc = rock(w, M, .085); rc = mix(rc, rc*vec3(.80,.86,.80), smoothstep(3., .5, w.y)*.7); float moss = smoothstep(.62, .78, M.y + gr*.3); rc = mix(rc, t.rgb*.92, moss*.7); c = mix(c, rc, rk); N = normalize(mix(N, M, rk)); } c *= mix(vec3(.70,.66,.56), vec3(1.), smoothstep(-.15, .55, w.y));
+      float rk = smoothstep(.80, .68, N0.y + gr*.16) * smoothstep(-.5, 1.2, w.y); if (rk > 0.) { vec3 M = N0; vec3 rc = rock(w, M, .085); rc = mix(rc, rc*vec3(.80,.86,.80), smoothstep(3., .5, w.y)*.7); float moss = smoothstep(.62, .78, M.y + gr*.3); rc = mix(rc, t.rgb*.92, moss*.7); float hi = w.y + (vn(w.xz*.09) - .5)*14. + (e.b - .5)*7.; rc = mix(rc, vec3(.95,.97,1.02)*(.80 + .3*e.b), smoothstep(33., 41., hi)*smoothstep(.18, .42, N0.y)); c = mix(c, rc, rk); N = normalize(mix(N, M, rk)); } c *= mix(vec3(.70,.66,.56), vec3(1.), smoothstep(-.15, .55, w.y));
       float sh = sunFar(w, N0) * cloudShade(w.xz) * sunHero(w, N0); O = vec4(air(light(c, N, sh), w), 1.); }`
-			),
-			0,
-			solidCast
-		);
+			);
+		for (let J = 0; J < N - 1; J += SQ)
+			for (let I = 0; I < N - 1; I += SQ) {
+				const ix = [];
+				let lo = 99,
+					hi = -99;
+				for (let j = J; j < J + SQ; j++)
+					for (let i = I; i < I + SQ; i++) {
+						const k = j * N + i,
+							q = [H[k], H[k + 1], H[k + N], H[k + N + 1]],
+							top = Math.max(...q);
+						if (top < -5) continue;
+						lo = Math.min(lo, ...q);
+						hi = Math.max(hi, top);
+						ix.push(k, k + N, k + 1, k + N, k + N + 1, k + 1);
+					}
+				if (!ix.length) continue;
+				const g = new T.BufferGeometry();
+				g.setAttribute('position', P);
+				g.setAttribute('normal', Q);
+				g.setIndex(ix);
+				g.boundingSphere = new T.Sphere(
+					V(CX - HALF + (I + SQ / 2) * cell, (lo + hi) / 2, CZ - HALF + (J + SQ / 2) * cell),
+					Math.hypot((SQ * cell) / Math.SQRT2, (hi - lo) / 2)
+				);
+				mesh(g, ground, 0, solidCast, true);
+			}
 	}
 
 	await breathe();
@@ -357,6 +380,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		return g;
 	};
 	const who = { value: V(0, 0, 0) },
+		// the four nearest critters, and how wide each one treads the grass down
+		trod = { value: [0, 1, 2, 3].map(() => V(0, 0, 1e-3)) },
 		ring = (box, n, sd) => {
 			const a = [];
 			for (let i = 0; i < n; i++) a.push(rnd(i + sd) * box, rnd(i + sd + 0.5) * box, rnd(i + sd + 0.25), rnd(i + sd + 0.75));
@@ -364,7 +389,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		};
 	const GV = (box, hgt, wide = '1.', extra = '') =>
 		FIELD +
-		`uniform vec2 uF; uniform vec3 uP; in vec4 of; out vec3 w, c, nn; out float tip, sh, k; void main(){ vec2 p = ${box ? `mod(of.xy - uF, ${box}.) - ${box / 2}. + uF` : 'of.xy'}; vec4 t = textureLod(tC, fuv(p), 0.), f = gf(p); float r = ${box ? `length(p - uF) / ${box / 2}.` : '0.'}; float s = ${box ? 'smoothstep(.35,.8,t.a) * smoothstep(1., .6, r) * smoothstep(.74,.84,f.z)' : '1.'} * (${hgt}); s *= smoothstep(.9, 2.6, length(vec3(p.x, f.x, p.y) - uEye)); float a = of.z * 6.28; vec3 q = position; q.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * q.xz * (${wide}); q.y *= s; q.xz *= min(1., s*2.4); tip = position.y; float g = vn(p*.085 + vec2(uT*.85, uT*.35)), g2 = vn(p*.6 + uT*1.3); vec2 b = p + q.xz; b += (vec2(.42,.18) * (g - .2) + vec2(.10,.05)*(g2 - .5) + .02*sin(uT*3.5 + of.w*20.)) * tip * tip * s * 1.7; vec2 e = b - uP.xz; float ne = smoothstep(.95, .1, length(e)) * smoothstep(1.2, 0., abs(uP.y - f.x)); b += normalize(e + .001) * ne * tip * .3; q.y *= 1. - ne*.6; w = vec3(b.x, f.x + q.y - .03, b.y); c = t.rgb; k = g; nn = normalize(f.yzw); sh = sunFar(vec3(p.x, f.x + .15, p.y), nn) * cloudShade(p); ${extra} gl_Position = s < .03 ? vec4(2.,2.,2.,1.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+		`uniform vec2 uF; uniform vec3 uP, uC[4]; in vec4 of; out vec3 w, c, nn; out float tip, sh, k; void main(){ vec2 p = ${box ? `mod(of.xy - uF, ${box}.) - ${box / 2}. + uF` : 'of.xy'}; vec4 t = textureLod(tC, fuv(p), 0.), f = gf(p); float r = ${box ? `length(p - uF) / ${box / 2}.` : '0.'}; float s = ${box ? 'smoothstep(.35,.8,t.a) * smoothstep(1., .6, r) * smoothstep(.74,.84,f.z)' : '1.'} * (${hgt}); s *= smoothstep(.9, 2.6, length(vec3(p.x, f.x, p.y) - uEye)); float a = of.z * 6.28; vec3 q = position; q.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * q.xz * (${wide}); q.y *= s; q.xz *= min(1., s*2.4); tip = position.y; float g = vn(p*.085 + vec2(uT*.85, uT*.35)), g2 = vn(p*.6 + uT*1.3); vec2 b = p + q.xz; b += (vec2(.42,.18) * (g - .2) + vec2(.10,.05)*(g2 - .5) + .02*sin(uT*3.5 + of.w*20.)) * tip * tip * s * 1.7; vec2 e = b - uP.xz; float ne = smoothstep(.95, .1, length(e)) * smoothstep(1.2, 0., abs(uP.y - f.x)); b += normalize(e + .001) * ne * tip * .3; q.y *= 1. - ne*.6; for (int i = 0; i < 4; i++) q.y *= mix(.22, 1., smoothstep(.55, 1.25, length(p - uC[i].xy) / uC[i].z)); w = vec3(b.x, f.x + q.y - .03, b.y); c = t.rgb; k = g; nn = normalize(f.yzw); sh = sunFar(vec3(p.x, f.x + .15, p.y), nn) * cloudShade(p); ${extra} gl_Position = s < .03 ? vec4(2.,2.,2.,1.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 	const GF =
 		'in vec3 w, c, nn; in float tip, sh, k; void main(){ float t = clamp(tip, 0., 1.); vec3 q = c * mix(vec3(.66,.74,.70), vec3(1.13,1.11,1.0), t); float s = sh * mix(1., sunHero(w, nn), .9); q = light(q, nn, s); vec3 v = normalize(w - uEye); q += c * vec3(1.,.95,.5) * t * s * (.03 + .40*pow(max(dot(v, uSun), 0.), 3.)); q += vec3(.10,.10,.04) * smoothstep(.55,.9,k) * t * s; O = vec4(air(q, w), 1.); }';
 	const HG = '.20 + .20*of.w + .34*vn(p*.16 + 5.)*vn(p*.045 + 2.)',
@@ -373,11 +398,11 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		f3 = { value: new T.Vector2() };
 	const near = mesh(
 			inst(tuft(6, 0.34, 0.0155, 3), ring(40, 44000, 0)),
-			SM(GV(40, HG, '1. + .4*of.w'), GF, { side: T.DoubleSide, u: { uF: f1, uP: who } })
+			SM(GV(40, HG, '1. + .4*of.w'), GF, { side: T.DoubleSide, u: { uF: f1, uP: who, uC: trod } })
 		),
 		wide = mesh(
 			inst(tuft(5, 1.0, 0.05), ring(170, 60000, 9000)),
-			SM(GV(170, HG + ' + .05', '1. + .3*of.w', 's *= 1.;'), GF, { side: T.DoubleSide, u: { uF: f2, uP: who } })
+			SM(GV(170, HG + ' + .05', '1. + .3*of.w', 's *= 1.;'), GF, { side: T.DoubleSide, u: { uF: f2, uP: who, uC: trod } })
 		);
 	{
 		const p = [],
@@ -417,7 +442,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			SM(
 				'in float pt; out float part;' + GV(60, '(.34 + .2*of.w) * smoothstep(.55, 1.1, length(p - uP.xz))', '.8 + .7*of.w', 'k = of.z; part = pt;'),
 				'in float part; in vec3 w, c, nn; in float tip, sh, k; void main(){ vec3 q = part < .5 ? c*.8 : part > 1.5 ? vec3(1.,.78,.25) : k < .4 ? vec3(1.,.98,.94) : k < .62 ? vec3(1.,.80,.28) : k < .82 ? vec3(.55,.62,1.) : vec3(1.,.55,.50); q = light(q, vec3(0.,1.,0.), sh*sunHero(w, nn))*1.02; O = vec4(air(q, w), 1.); }',
-				{ side: T.DoubleSide, u: { uF: f3, uP: who } }
+				{ side: T.DoubleSide, u: { uF: f3, uP: who, uC: trod } }
 			)
 		);
 	}
@@ -425,9 +450,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		const a = [];
 		for (let r = 0; r < 26; r++)
 			for (let i = 0; i < 100; i++) {
-				const x = 178 - 50 + i * 1.0,
-					z = -236 - 48 + r * 3.7 + (rnd(i + r) - 0.5) * 0.4;
-				if (Math.hypot(x - 178, z + 236) > 20 && Math.hypot(x - 164, z + 212) > 24 && !built(x, z, 1) && !inView(x, z, 8) && at(x, z) > 3)
+				const x = 328 + i * 1.0,
+					z = -230 + r * 3.7 + (rnd(i + r) - 0.5) * 0.4;
+				if (!built(x, z, 1) && !inView(x, z, 5) && roads.near(x, z) > 3 && at(x, z) > 2.6)
 					a.push(x, z, rnd(i * 3 + r), rnd(i + r * 7));
 			}
 		mesh(
@@ -435,7 +460,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			SM(
 				GV(0, '1.7 + .5*of.w', '1.4'),
 				'in vec3 w, c, nn; in float tip, sh, k; void main(){ vec3 q = mix(vec3(.36,.52,.20), vec3(.98,.80,.36), smoothstep(.25,.9,tip)); O = vec4(air(light(q, nn, sh*mix(.6,1.,tip)), w), 1.); }',
-				{ side: T.DoubleSide, u: { uF: f3, uP: who } }
+				{ side: T.DoubleSide, u: { uF: f3, uP: who, uC: trod } }
 			)
 		);
 	}
@@ -637,17 +662,13 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	await breathe();
 	const SV =
 		'in vec3 color, mq; in float kd; out vec3 w, n, c; out vec3 q; out float k; void main(){ w = position; n = normal; c = color; q = mq; k = kd; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
-	mesh(
-		K.geo(),
-		SM(
+	const town = SM(
 			SV,
 			SURF +
 				'in vec3 w, n, c, q; in float k; void main(){ if (veiled(w)) discard; vec3 N = normalize(n), v = normalize(uEye - w); if (dot(N, v) < 0. && !gl_FrontFacing) N = -N; vec3 G = N; float sh = sunFar(w, N) * sunHero(w, N); float glow; vec3 a = surface(c, q, w, N, v, sh, glow); sh *= mix(1., cloudShade(w.xz), .8); vec3 o = mix(light(a, N, sh), a, glow); if (k > .5) { vec3 h = normalize(v + uSun); o += vec3(1.,.93,.72) * pow(max(dot(N, h), 0.), 50.) * 1.1 * sh + c * pow(1. - max(dot(N, v), 0.), 3.) * .5; } O = vec4(air(o, w), 1.); }',
 			{ side: T.DoubleSide }
-		),
-		0,
-		solidCast
-	);
+		);
+	K.split(90).forEach((g) => mesh(g, town, 0, solidCast, true));
 	{
 		const t = new T.CanvasTexture(signsImg);
 		Object.assign(t, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, anisotropy: aniso });
@@ -660,43 +681,50 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			)
 		);
 	}
-	mesh(
-		rocks.geo(),
-		SM(
+	const stone = SM(
 			SV,
 			FIELD +
 				ROCK +
 				'in vec3 w, n, c, q; in float k; void main(){ if (veiled(w)) discard; vec3 N = normalize(n), M = N; vec3 a = rock(w, M, .16); vec4 t = texture(tC, fuv(w.xz)); float g = gf(w.xz).x; a = mix(a, t.rgb*.95, smoothstep(.60, .82, M.y + (vn(w.xz*2.) - .5)*.3) * t.a * .85); a = mix(a, a*vec3(.72,.78,.72), smoothstep(.6, 0., w.y - g)*.6); float sh = sunFar(w, N) * cloudShade(w.xz) * sunHero(w, N); O = vec4(air(light(a, M, sh), w), 1.); }'
-		),
-		0,
-		solidCast
-	);
+		);
+	rocks.split(150).forEach((g) => mesh(g, stone, 0, solidCast, true));
 	{
-		const g = new T.InstancedBufferGeometry();
-		g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-		g.setIndex([0, 1, 2, 0, 2, 3]);
-		const b = new T.InstancedInterleavedBuffer(new Float32Array(cards), 8);
-		g.setAttribute('a', new T.InterleavedBufferAttribute(b, 4, 0));
-		g.setAttribute('b', new T.InterleavedBufferAttribute(b, 4, 4));
-		g.instanceCount = cards.length / 8;
+		// by square, like the ground
+		const squares = new Map(),
+			SQ = 110;
+		for (let i = 0; i < cards.length; i += 8) {
+			const k = `${Math.floor(cards[i] / SQ)},${Math.floor(cards[i + 2] / SQ)}`;
+			if (!squares.has(k)) squares.set(k, []);
+			for (let e = 0; e < 8; e++) squares.get(k).push(cards[i + e]);
+		}
+		const leaves = [...squares.values()].map((list) => {
+			const g = new T.InstancedBufferGeometry();
+			g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+			g.setIndex([0, 1, 2, 0, 2, 3]);
+			const b = new T.InstancedInterleavedBuffer(new Float32Array(list), 8);
+			g.setAttribute('a', new T.InterleavedBufferAttribute(b, 4, 0));
+			g.setAttribute('b', new T.InterleavedBufferAttribute(b, 4, 4));
+			g.instanceCount = list.length / 8;
+			const box = new T.Box3();
+			for (let i = 0; i < list.length; i += 8) box.expandByPoint(V(list[i], list[i + 1], list[i + 2]));
+			g.boundingSphere = box.expandByScalar(2).getBoundingSphere(new T.Sphere());
+			return g;
+		});
 		const tx = new T.CanvasTexture(paintLeaves());
 		tx.anisotropy = 4;
 		const LV =
 				'in vec4 a, b; out vec2 q; out vec3 w, n, o; out float hu, id; void main(){ q = position.xy*.5 + .5; hu = b.w; n = normalize(b.xyz); id = h2(a.xz + a.y); vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); float g = vn(a.xz*.12 + uT*.8); float t = id*6.28 + sin(uT*1.7 + a.x*.5 + a.y)*.10*g; vec2 p = mat2(cos(t), -sin(t), sin(t), cos(t)) * position.xy * a.w; o = a.xyz; w = a.xyz + R*p.x + Y*p.y; w.xz += vec2(.22,.10)*(g - .3)*smoothstep(0., 6., a.y); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
 			m = { m: { value: tx } };
-		mesh(
-			g,
-			SM(
+		const leaf = SM(
 				LV,
 				'uniform sampler2D m; in vec2 q; in vec3 w, n, o; in float hu, id; void main(){ vec4 t = texture(m, q); float A = (t.a - .5) / max(fwidth(t.a), .0001) + .5; if (A < .5 || h2(gl_FragCoord.xy) > smoothstep(2.2, 6., length(w - uEye))) discard; vec3 lo = vec3(.13,.34,.24), mi = vec3(.33,.61,.25), hi = vec3(.70,.86,.36); if (hu > 3.5) { lo = vec3(.08,.27,.25); mi = vec3(.18,.46,.33); hi = vec3(.42,.68,.40); } else if (hu > 2.5) { lo = vec3(.62,.27,.42); mi = vec3(.94,.55,.64); hi = vec3(1.,.84,.84); } else if (hu > 1.5) { lo = vec3(.40,.41,.19); mi = vec3(.68,.66,.28); hi = vec3(.95,.84,.44); } else mi = mix(mi, vec3(.24,.56,.33), hu*.8); vec3 N = normalize(n); float sh = sunFar(o + N*.8, N) * cloudShade(w.xz); float d = dot(N, uSun)*.5 + .5 + (t.r - .85)*.55 + (id - .5)*.12; vec3 c = mix(lo, mi, smoothstep(.22,.52,d)*mix(.55, 1., sh)); c = mix(c, hi, smoothstep(.62,.95,d)*sh); vec3 v = normalize(w - uEye); c += hi * pow(max(dot(v, uSun), 0.), 5.) * .35 * sh; O = vec4(air(c, w), 1.); }',
 				{ side: T.DoubleSide, u: m }
 			),
-			0,
-			SM(LV, 'uniform sampler2D m; in vec2 q; void main(){ if (texture(m, q).a < .5) discard; O = vec4(1.); }', {
+			shadow = SM(LV, 'uniform sampler2D m; in vec2 q; void main(){ if (texture(m, q).a < .5) discard; O = vec4(1.); }', {
 				side: T.DoubleSide,
 				u: m
-			})
-		);
+			});
+		leaves.forEach((g) => mesh(g, leaf, 0, shadow, true));
 	}
 
 	// light over the four places, drifting pollen, birds
@@ -768,29 +796,22 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		return [s, q];
 	});
 
-	// the big shadow map never changes, so it is drawn once
-	{
-		const c = V(0, 0, CZ);
-		cF.position.copy(c).addScaledVector(sun, 520);
+	// The big shadow map covers the land around Willy. It is drawn again when he has gone some way.
+	const REACH = lite ? 170 : 215,
+		held = V(1e9, 0, 0);
+	const follow = () => {
+		if (Math.hypot(S.p.x - held.x, S.p.z - held.z) < 45) return false;
+		held.set(S.p.x, 0, S.p.z);
+		cF.position.copy(held).addScaledVector(sun, 420);
 		cF.up.set(0, 1, 0);
-		cF.lookAt(c);
-		cF.updateMatrixWorld();
-		const inv = cF.matrixWorld.clone().invert(),
-			b = new T.Box3(),
-			v = V(0, 0, 0);
-		[-300, 300].forEach((x) => [-300, 300].forEach((z) => [-3, 45].forEach((y) => b.expandByPoint(v.set(x, y, CZ + z).applyMatrix4(inv)))));
-		STOPS.forEach((s) => b.expandByPoint(v.set(s.x, 78, s.z).applyMatrix4(inv)));
-		Object.assign(cF, {
-			left: b.min.x,
-			right: b.max.x,
-			bottom: b.min.y,
-			top: b.max.y,
-			near: Math.max(1, -b.max.z - 40),
-			far: -b.min.z + 30
-		});
+		cF.lookAt(held);
+		// wide enough for the ground and for tall things that throw shadows onto it
+		Object.assign(cF, { left: -REACH, right: REACH, top: REACH * 0.8 + 40, bottom: -REACH * 0.8, near: 40, far: 820 });
 		cF.updateProjectionMatrix();
-		mF.multiplyMatrices(cF.projectionMatrix, inv);
-	}
+		cF.updateMatrixWorld();
+		mF.multiplyMatrices(cF.projectionMatrix, cF.matrixWorldInverse);
+		return true;
+	};
 	const shade = (rt, scene, c) => {
 			gl.setRenderTarget(rt);
 			gl.clear();
@@ -844,8 +865,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		{ transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }
 	);
 	const coM = PM(
-		'uniform sampler2D tM, tO, tB; uniform float sun; void main(){ vec3 c = texture(tM, q).rgb; float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; O = vec4(c, 1.); }',
-		{ tM: t2(), tO: t2(), tB: t2(), sun: { value: 0 } }
+		`uniform sampler2D tM, tO, tB, tD; uniform float sun, T; uniform vec4 mood; float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5); }
+			float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hh(i), hh(i + vec2(1.,0.)), f.x), mix(hh(i + vec2(0.,1.)), hh(i + 1.), f.x), f.y); }
+			void main(){ vec3 c = texture(tM, q).rgb;
+			// mood: how far the world has gone dark, a flash, a hurt, how wide the picture is
+			if (mood.x > .001) { float z = .15/max(1e-5, 1.0000375 - textureLod(tD, q, 0.).r), far = smoothstep(3.2, 5.5, z)*mood.x; vec2 p = (q - .5)*vec2(mood.w, 1.); float a = atan(p.y, p.x), r = length(p); float n = nn(p*3. + T*.05)*.6 + nn(p*7. - T*.08)*.4; vec3 night = mix(vec3(.02,.03,.12), vec3(.16,.08,.34), n) + vec3(.9,.5,.2)*.35*pow(max(0., 1. - r*1.5), 2.); vec2 g = p*26., i = floor(g); night += step(.93, hh(i))*smoothstep(.25, 0., length(fract(g) - .5))*(.6 + .4*sin(T*5. + hh(i + 3.)*30.)); float ray = smoothstep(.62, .9, nn(vec2(a*22., T*9.)))*smoothstep(.34, .8, r); night += vec3(1.,.82,.5)*ray*.55; c = mix(c, night + max(c - 1., 0.) + c*.10, far*.93); } float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; c = mix(c, vec3(1.,.97,.88), mood.y); c = mix(c, vec3(.75,.10,.08), mood.z*smoothstep(.12, .5, dot(v, v))*.8); O = vec4(c, 1.); }`,
+		{ tM: t2(), tO: t2(), tB: t2(), tD: t2(), sun: { value: 0 }, T: { value: 0 }, mood: { value: new T.Vector4() } }
 	);
 	const pass = (m, rt) => {
 		fsM.material = m;
@@ -877,8 +902,10 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		eye = V(0, 0, 0),
 		look = V(0, 0, 0),
 		tmp = V(0, 0, 0);
-	const critters = makeCritters({ SM, SURF, at, solids, scene: sc, still }),
-		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters }),
+	const fx = makeFx({ SM, at, scene: sc, cam }),
+		critters = makeCritters({ SM, at, solids, scene: sc, still, lite, fx, beast, signal }),
+		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters, fx, still }),
+		tags = makeTags(),
 		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
 	// the night sky behind the character screen
 	const sky = mesh(
@@ -893,8 +920,14 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	);
 	sky.visible = false;
 	const step = (dt) => {
+		// a blow that lands stops everything for an instant; the burst holds the others still
+		if (S.hold > 0) {
+			S.hold -= dt;
+			dt *= 0.08;
+		}
+		S.freeze = Math.max(0, (S.freeze ?? 0) - dt);
 		move.step(dt);
-		critters.step(dt, S);
+		if (!S.freeze) critters.step(dt, S);
 		powers.step(dt);
 	};
 	const teleport = (i) => {
@@ -910,6 +943,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		me.position.copy(S.p);
 		me.rotation.set(0, S.yaw, 0);
 		me.rotateZ(-S.bank * 0.7 * S.f);
+		S.c = mix(S.c || 0, S.cast > 0.1 && !S.fly ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
+		S.arm = mix(S.arm || 0, S.armed > 0 && !S.fly ? 1 : 0, 0.2);
+		if (S.c > 0.05 && S.cast > 0.1) me.rotateY(hero.twist(S.act, S.actT));
 		hero.pose({
 			t,
 			ph: S.ph,
@@ -920,21 +956,36 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			look: (1 - sm(0, 1, S.sp)) * Math.sin(t * 0.45) * 0.6,
 			smile: 0.55,
 			wave: S.w,
-			cast: (S.c = mix(S.c || 0, S.cast > 0.15 ? 1 : 0, 0.2)),
-			gesture: S.pose
+			cast: S.c,
+			act: S.act,
+			actT: S.actT ?? 0,
+			armed: S.arm
 		});
 	};
 	/** What is see-through now, or on its way back. */
 	const veiled = [null, null, null];
 	const view = (dt) => {
+		// a close-up while a skill is used: the camera goes just where it is told
+		if (S.shot) {
+			const { eye: e, look: l, fov } = S.shot;
+			cam.fov = fov;
+			cam.updateProjectionMatrix();
+			cam.position.set(...e);
+			cam.lookAt(...l);
+			cam.updateMatrixWorld();
+			eye.set(...e);
+			S.lk = null;
+			me.visible = true;
+			return;
+		}
 		const w = cv.clientWidth,
 			h = cv.clientHeight,
 			nar = w < h,
 			wide = S.card && w < 768 ? 0 : S.see != null ? STOPS[S.see].tall : S.gaze && !S.fly ? 0.45 : 0,
-			d0 = (nar ? 5.8 : 4.5) + S.sp * 0.12 + S.fly * 3.2 + (S.wide = mix(S.wide || 0, wide, Math.min(1, dt * 1.6))) * 1.6;
+			d0 = (nar ? 5.8 : 4.5) * (S.near ?? 1) + (S.wideFor > 0 ? 2.8 : S.fight && !S.auto ? 1.7 : 0) + Math.min(S.sp, 12) * 0.12 + S.fly * 3.2 + (S.wide = mix(S.wide || 0, wide, Math.min(1, dt * 1.6))) * 1.6;
 		cam.fov = (nar ? 58 : 46) + S.wide * 16;
 		cam.updateProjectionMatrix();
-		S.d += (d0 - S.d) * Math.min(1, dt * 1.6);
+		S.d += (d0 - S.d) * Math.min(1, dt * (S.wideFor > 0 ? 5 : 1.6));
 		const cp = Math.min(1.1, S.cp + 0.3 * (S.f || 0));
 		const cx = S.p.x + Math.sin(S.cy) * Math.cos(cp) * S.d,
 			cz = S.p.z + Math.cos(S.cy) * Math.cos(cp) * S.d;
@@ -988,6 +1039,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		}
 		// too close to see past him
 		me.visible = len * S.zoom > 0.75;
+		if (S.shake > 0.01) cam.position.set(cam.position.x + (Math.random() - 0.5) * S.shake * 0.5, cam.position.y + (Math.random() - 0.5) * S.shake * 0.5, cam.position.z + (Math.random() - 0.5) * S.shake * 0.5);
 		cam.lookAt(look);
 		cam.updateMatrixWorld();
 	};
@@ -1012,7 +1064,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		ctx.clip();
 		ctx.fillStyle = SEA;
 		ctx.fillRect(0, 0, s, s);
-		ctx.drawImage(chart, X(-HALF), Y(CZ - HALF), 2 * HALF * k, 2 * HALF * k);
+		ctx.drawImage(chart, X(CX - HALF), Y(CZ - HALF), 2 * HALF * k, 2 * HALF * k);
 		STOPS.forEach((q, i) => {
 			let x = X(q.x) - s / 2,
 				y = Y(q.z) - s / 2;
@@ -1061,7 +1113,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	/** Shadows, the scene and the finishing passes, for whatever is visible now. */
 	const render = () => {
 		unbind();
-		if (!drawn) shade(rF, castF, cF);
+		if (follow()) shade(rF, castF, cF);
 		tmp.set(S.p.x, S.p.y + 1.2, S.p.z);
 		cH.position.copy(tmp).addScaledVector(sun, 20);
 		cH.up.set(0, 1, 0);
@@ -1101,6 +1153,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		coM.uniforms.tM.value = R.main.texture;
 		coM.uniforms.tO.value = R.ab.texture;
 		coM.uniforms.tB.value = R.b[0].texture;
+		coM.uniforms.tD.value = D;
+		coM.uniforms.T.value = U.uT.value;
+		coM.uniforms.mood.value.set(S.show ? 0 : (S.dim ?? 0), S.show ? 0 : Math.min(0.9, S.flash ?? 0), S.show ? 0 : (S.hurt ?? 0), cam.aspect);
 		pass(coM, null);
 	};
 	/** The character screen: Willy, or nobody, under the night sky. The island is left as it was. */
@@ -1114,7 +1169,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S.shown = (S.shown || 0) + dt;
 		// above every shadow, facing the sun, with a wave to begin with
 		S.p.y += 300;
-		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
+		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, arm: 0, armed: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
 		pose();
 		me.visible = S.show === 'hero';
 		const a = Math.atan2(sun.x, sun.z) - 0.35,
@@ -1134,7 +1189,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		me.visible = true;
 		S.lk = null;
 	};
-	const draw = (dt, marks) => {
+	const draw = (dt, marks, notes) => {
 		const w = cv.clientWidth,
 			h = cv.clientHeight;
 		if (!w || !h) return;
@@ -1172,7 +1227,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		pose();
 		view(dt);
 		who.value.copy(S.p);
-		critters.draw(S.t);
+		critters.draw(S.t, cam.position, trod.value);
 		spots.draw(S.t);
 		powers.draw(cv.height * cam.projectionMatrix.elements[5] * 0.5);
 		const fx = -Math.sin(S.cy),
@@ -1198,11 +1253,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		render();
 		drawn++;
 		if (ctx) map();
+		if (notes) tags({ host: notes, S, critters: critters.list, cam, w, h, dt });
 		if (marks)
 			STOPS.forEach((s, i) => {
 				const e = marks.children[i];
 				if (!e) return;
-				tmp.set(s.x, at(s.x, s.z) + (s.code === 'TPE' ? 63 : s.code === 'SEA' ? 51 : 24), s.z).project(cam);
+				tmp.set(s.x, at(s.x, s.z) + ({ TPE: 63, SEA: 51 }[s.code] ?? 24), s.z).project(cam);
 				const on = tmp.z < 1 && Math.abs(tmp.x) < 0.96,
 					d = Math.hypot(s.x - S.p.x, s.z - S.p.z),
 					x = (tmp.x / 2 + 0.5) * w,
@@ -1218,6 +1274,39 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		wide.geometry.instanceCount = 30000;
 		near.geometry.instanceCount = 24000;
 	}
+	/** What is under a point of the picture, x and y from -1 to 1: a critter, a star or the guide, or a place on the ground. */
+	const ray = new T.Raycaster(),
+		point = new T.Vector2();
+	const pick = (x, y) => {
+		ray.setFromCamera(point.set(x, y), cam);
+		const { origin: o, direction: d } = ray.ray;
+		let far = 320,
+			ground = null;
+		for (let t = 0.6; t < far; t += 0.12 + t * 0.02) {
+			const X = o.x + d.x * t,
+				Y = o.y + d.y * t,
+				Z = o.z + d.z * t;
+			if (Y <= at(X, Z) || (t > 2 && solids.at(X, Y, Z, 0, true))) {
+				far = t;
+				ground = { x: X, z: Z };
+				break;
+			}
+		}
+		const near = (p, up, r) => {
+			const t = (p.x - o.x) * d.x + (p.y + up - o.y) * d.y + (p.z - o.z) * d.z;
+			return t > 0.5 && t < far + 1.5 && Math.hypot(o.x + d.x * t - p.x, o.y + d.y * t - p.y - up, o.z + d.z * t - p.z) < r + t * 0.012 ? t : Infinity;
+		};
+		const best = (list, up, r) => list.map((c) => [near(c.p ?? c, up, r), c]).sort((a, b) => a[0] - b[0])[0];
+		const [a, foe] = best(critters.list.filter((c) => c.gone <= 0), 0.7, 1),
+			[b, spot] = best(spots.list, 1.2, 0.95);
+		if (a < Infinity && a <= b) return { foe };
+		if (b < Infinity) return { spot: { id: spot.id, x: spot.x, z: spot.z } };
+		if (!ground) return null;
+		// They do not sit still to be clicked on: the ground at their feet will do.
+		const beside = critters.list.find((c) => c.gone <= 0 && Math.hypot(c.p.x - ground.x, c.p.z - ground.z) < c.r + 0.8);
+		if (beside) return { foe: beside };
+		return at(ground.x, ground.z) > 0.5 ? { ground } : null;
+	};
 	/** The stop Willy is standing at, or -1. `held` is the stop shown now: it lets go a little later than it takes hold. */
 	const standing = (held) => {
 		const out = (s, a, b) => Math.hypot(S.p.x - s.x, S.p.z - s.z) > a && Math.hypot(S.p.x - s.x - s.ox, S.p.z - s.z - s.oz) > b;
@@ -1238,6 +1327,10 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		go,
 		teleport,
 		cast: powers.cast,
+		attack: powers.attack,
+		walk: move.walk,
+		dash: move.dash,
+		pick,
 		chart,
 		spots: spots.list.map(({ id, x, y, z }) => ({ id, x, y, z })),
 		solids,

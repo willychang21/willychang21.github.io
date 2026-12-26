@@ -19,6 +19,22 @@ export interface WorldState {
 	ready: number[];
 	/** How many critters the skills have sent off. */
 	tally: number;
+	/** Willy's energy, and how much he can have. */
+	hp: number;
+	max: number;
+	/** Seconds in which nothing can hurt him. */
+	safe?: number;
+	/** Where a click sent him, and the critter he is after. */
+	to: { x: number; z: number } | null;
+	foe: Critter | null;
+	/** The critter under the pointer: its life bar shows. */
+	over?: Critter | null;
+	/** Critters are after him. */
+	fight?: boolean;
+	/** Sprinting. */
+	run: boolean;
+	/** The camera's distance, as a share of the usual one. */
+	near?: number;
 	yaw: number;
 	air: number;
 	/** Ids of the projects whose star has been opened: those turn from gold to blue. */
@@ -31,12 +47,30 @@ export interface WorldState {
 	p: { x: number; y: number; z: number };
 }
 
+export interface Critter {
+	name: string;
+	lv: number;
+	hp: number;
+	max: number;
+	/** Seconds until it is back, once beaten. */
+	gone: number;
+	p: { x: number; y: number; z: number };
+}
+
 export interface World {
 	S: WorldState;
 	step(dt: number): void;
-	/** Draws a frame, and moves the city labels (one child of `labels` per stop) over their landmarks. */
-	draw(dt: number, labels?: HTMLElement | null): void;
+	/** Draws a frame, moves the city labels (one child of `labels` per stop) over their landmarks, and writes the fight's numbers and life bars into `notes`. */
+	draw(dt: number, labels?: HTMLElement | null, notes?: HTMLElement | null): void;
 	jump(): void;
+	/** One stroke of the sword, at what is close. Four in a row make a combo. */
+	attack(): boolean;
+	/** A quick step in which nothing can touch him. */
+	dash(): void;
+	/** Sends Willy to a point on the ground, to `near` metres from it. */
+	walk(x: number, z: number, near?: number): void;
+	/** What lies under a point of the picture, from -1 to 1 each way, y up. */
+	pick(x: number, y: number): { foe?: Critter; spot?: { id: string | null; x: number; z: number }; ground?: { x: number; z: number } } | null;
 	/** Puts Willy down at a place, by its index in PLACES. */
 	teleport(place: number): void;
 	/** Uses a skill, by its index in COOLDOWN. False while it recharges. */
@@ -62,5 +96,7 @@ export function makeWorld(options: {
 	model: ArrayBuffer;
 	skin: HTMLImageElement;
 	signs: HTMLImageElement;
+	/** The model of a kind of critter, by name. Asked for when Willy first comes near one. */
+	beast: (name: string) => Promise<ArrayBuffer>;
 	signal?: AbortSignal;
 }): Promise<World>;

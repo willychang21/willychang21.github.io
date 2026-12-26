@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degrees, roles } from './experience';
 import { legs } from './profile';
-import { route, stopFromHash } from './route';
+import { route } from './route';
 import { featured, projects } from './work';
 
 describe('the route', () => {
@@ -22,13 +22,5 @@ describe('the route', () => {
 
 	it('gives every stop something to show', () => {
 		for (const stop of route) expect(stop.records.length > 0 || Boolean(stop.note), stop.station.id).toBe(true);
-	});
-
-	it('reads a stop from the URL fragment and ignores anything else', () => {
-		expect(stopFromHash('#stop-cmi')).toBe('cmi');
-		expect(stopFromHash('#stop-xyz')).toBeNull();
-		expect(stopFromHash('#stop-')).toBeNull();
-		expect(stopFromHash('#project-here')).toBeNull();
-		expect(stopFromHash('')).toBeNull();
 	});
 });

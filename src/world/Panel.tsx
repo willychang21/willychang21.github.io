@@ -46,10 +46,6 @@ export function Panel({
 			}}
 			// A second Escape in a row closes a dialog without asking first.
 			onClose={(e) => e.currentTarget.isConnected && onClose()}
-			// A link into the résumé leaves the game.
-			onClick={(e) => {
-				if ((e.target as Element).closest('a[href^="#"]')) onClose();
-			}}
 		>
 			{icon && (
 				<header className={styles.top}>

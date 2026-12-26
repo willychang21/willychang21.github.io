@@ -12,9 +12,9 @@ const BOOKS: [string, Quest[]][] = [
 ];
 
 /** An open book: jobs are the main quests, other projects the side quests. */
-export function Quests({ onFly, onSpot, onClose }: { onFly: (city: number) => void; onSpot: (spot: Spot) => void; onClose: () => void }) {
+export function Quests({ first, onFly, onSpot, onClose }: { /** The job to open at, by id. */ first?: string; onFly: (city: number) => void; onSpot: (spot: Spot) => void; onClose: () => void }) {
 	const [book, setBook] = useState(0);
-	const [page, setPage] = useState(0);
+	const [page, setPage] = useState(() => Math.max(0, quests.findIndex((q) => q.id === first)));
 	const list = BOOKS[book]![1];
 	const quest = list[page]!;
 	const city = cities[quest.city]!;
@@ -82,9 +82,6 @@ export function Quests({ onFly, onSpot, onClose }: { onFly: (city: number) => vo
 					<div className={styles.go}>
 						<Pill onClick={() => onFly(quest.city)} disc="map">
 							Fly to {city.name}
-						</Pill>
-						<Pill href={quest.href} disc="book">
-							Read more
 						</Pill>
 					</div>
 				</article>

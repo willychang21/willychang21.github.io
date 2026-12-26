@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cities } from './cities';
+import { COOLDOWN } from './engine/powers.js';
 import { PLACES, STOPS } from './engine/terrain.js';
 import { powers } from './skills';
 
@@ -8,6 +9,10 @@ describe('the island’s skills and places', () => {
 		expect(powers.map((p) => p.key).join('')).toBe('ERTQ');
 		for (const p of powers) expect(p.stack, p.name).toHaveLength(4);
 		expect(powers[0]!.stack).toContain('MCP');
+	});
+
+	it('show the time the engine takes to recharge them', () => {
+		expect(powers.map((p) => p.secs)).toEqual(COOLDOWN);
 	});
 
 	it('put the four stops first on the map, in the same order, and every place in a known city', () => {

@@ -1,0 +1,53 @@
+.page {
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	gap: 0.75rem;
+	min-height: 100svh;
+	padding: 2rem;
+	background: linear-gradient(rgb(20 34 60 / 0.35), rgb(20 34 60 / 0.7)), url('./world/assets/poster-wide.webp') center / cover;
+	color: #fff;
+	text-align: center;
+	text-shadow: 0 1px 6px rgb(10 18 36 / 0.9);
+}
+
+.page h1 {
+	font-size: clamp(2rem, 6vw, 3.25rem);
+	line-height: 1.1;
+}
+
+.page p {
+	font-size: 1.25rem;
+}
+
+.code {
+	padding: 0 4rem 0.25rem;
+	border-bottom: 2px solid;
+	border-image: linear-gradient(90deg, transparent, #ffcc4d 30% 70%, transparent) 1;
+	color: #ffcc4d;
+	font-weight: 700;
+}
+
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.9rem;
+	margin-top: 1rem;
+}
+
+.links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0.25rem 1.75rem;
+	border-radius: 2rem;
+	background: #ece5d8;
+	color: #3b4255;
+	font-weight: 700;
+	text-shadow: none;
+}
+
+.links a:hover {
+	box-shadow: 0 0 0 3px rgb(255 214 120 / 0.8);
+}

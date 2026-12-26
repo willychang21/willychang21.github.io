@@ -1,6 +1,5 @@
 // What makes each city itself: its landmarks, built at toy size but true to the real ones.
 import * as T from 'three';
-import { hex } from './kit.js';
 import { rnd } from './terrain.js';
 import { SIGNS, SIZE } from './signs.js';
 
@@ -294,9 +293,9 @@ export function landmarks(K, at, B, solids, signs) {
 			copper = '#6faa97';
 		O(x, y, z, ry);
 		K.add(CY(10, 10.4, 2, 56), '#b9afa1', { p: [0, 0, 0], m: 5 })
-			.add(CY(9.4, 9.4, 7.4, 56), brick, { p: [0, 4.5, 0], m: 5 })
+			.add(CY(9.4, 9.4, 7.4, 56), brick, { p: [0, 4.5, 0], m: 10 })
 			.add(CY(9.9, 9.7, 0.7, 56), lime, { p: [0, 8.2, 0] })
-			.add(CY(8.7, 8.9, 1.4, 56), brick, { p: [0, 9.1, 0], m: 5 })
+			.add(CY(8.7, 8.9, 1.4, 56), brick, { p: [0, 9.1, 0], m: 10 })
 			.add(CY(9, 9, 0.35, 56), lime, { p: [0, 9.9, 0] })
 			.add(LA([[8.8, 10], [8.5, 11.1], [7.5, 12.8], [5.7, 14.3], [3.4, 15.3], [1.5, 15.7], [1.4, 15.7]], 64), copper)
 			.add(CY(1.4, 1.5, 0.8, 24), lime, { p: [0, 16, 0] })
@@ -312,11 +311,11 @@ export function landmarks(K, at, B, solids, signs) {
 				K.add(BX(1.3, 3, 0.2), '#3f6f8e', { p: [0, 4, 9.4], m: 4 })
 					.add(new T.TorusGeometry(0.7, 0.13, 8, 18, Math.PI), lime, { p: [0, 5.5, 9.46] })
 					.add(BX(0.1, 3, 0.26), lime, { p: [0, 4, 9.44] })
-					.add(BX(0.6, 6.4, 0.24), brick, { p: [1.65, 4.6, 9.4], r: [0, 0.17, 0], m: 5 });
+					.add(BX(0.6, 6.4, 0.24), brick, { p: [1.65, 4.6, 9.4], r: [0, 0.17, 0], m: 10 });
 			});
 		}
 		// the front, on the Quad
-		K.add(BX(13, 7.6, 4), brick, { p: [0, 4.4, 8.4], m: 5 })
+		K.add(BX(13, 7.6, 4), brick, { p: [0, 4.4, 8.4], m: 10 })
 			.add(BX(8.6, 7.6, 1), lime, { p: [0, 4.4, 10.2] })
 			.add(BX(13.6, 0.6, 5.2), lime, { p: [0, 8.4, 8.8] })
 			.add(BX(9.6, 0.9, 3), lime, { p: [0, 7.5, 11] })
@@ -399,7 +398,15 @@ export function landmarks(K, at, B, solids, signs) {
 		const head = (px, py, pz, r) =>
 			K.add(SP(r, 18, 14), br, { p: [px, py, pz], s: [0.9, 1.1, 0.95], k: 1 })
 				.add(SP(r * 1.08, 14, 10), dk, { p: [px, py + r * 0.22, pz - r * 0.22], k: 1 })
-				.add(SP(r * 0.45, 10, 8), dk, { p: [px, py + r * 0.3, pz - r * 1.2], k: 1 });
+				.add(SP(r * 0.45, 10, 8), dk, { p: [px, py + r * 0.3, pz - r * 1.2], k: 1 })
+				// brow, eyes, nose, lips and chin, and the hair parted over the forehead
+				.add(BX(r * 0.3, r * 0.42, r * 0.3), br, { p: [px, py - r * 0.05, pz + r * 0.92], r: [0.2, 0, 0], k: 1 })
+				.add(SP(r * 0.24, 8, 6), br, { p: [px, py - r * 0.62, pz + r * 0.68], k: 1 })
+				.add(BX(r * 0.42, r * 0.09, r * 0.2), dk, { p: [px, py - r * 0.38, pz + r * 0.86], k: 1 })
+				.add(BX(r * 0.36, r * 0.1, r * 0.2), dk, { p: [px - r * 0.36, py + r * 0.14, pz + r * 0.8], r: [0, -0.3, 0], k: 1 })
+				.add(BX(r * 0.36, r * 0.1, r * 0.2), dk, { p: [px + r * 0.36, py + r * 0.14, pz + r * 0.8], r: [0, 0.3, 0], k: 1 })
+				.add(CY(r * 0.3, r * 0.36, r * 1.2, 10), br, { p: [px, py - r * 1.3, pz - r * 0.1], k: 1 })
+				.add(TUBE([[px - r * 0.95, py, pz + r * 0.2], [px - r * 0.6, py + r * 0.66, pz + r * 0.62], [px, py + r * 0.86, pz + r * 0.68], [px + r * 0.6, py + r * 0.66, pz + r * 0.62], [px + r * 0.95, py, pz + r * 0.2]], r * 0.2, 16, 7), dk, { k: 1 });
 		K.add(BX(5.4, 0.5, 3.8), '#c4bcae', { p: [0, 0.1, 0], m: 5 })
 			.add(BX(4.6, 1.7, 3), '#b3aca3', { p: [0, 1.1, 0], m: 5 })
 			.add(BX(4.9, 0.2, 3.3), '#d2cabb', { p: [0, 1.95, 0] });
@@ -412,14 +419,26 @@ export function landmarks(K, at, B, solids, signs) {
 		head(0, 5.45, 0.4, 0.36);
 		[-1, 1].forEach((s) => {
 			K.add(TUBE([[s * 0.45, 4.75, 0.35], [s * 1.15, 4.62, 0.6], [s * 2.1, 5.0, 0.85]], 0.14, 12, 9), br, { k: 1 })
-				.add(SP(0.17, 10, 8), br, { p: [s * 2.2, 5.04, 0.88], k: 1 })
+				.add(SP(0.15, 10, 8), br, { p: [s * 2.18, 5.04, 0.88], s: [1.2, 0.6, 1], k: 1 })
+				.add(TUBE([[s * 2.2, 5.05, 0.96], [s * 2.36, 5.1, 1], [s * 2.48, 5.06, 1.02]], 0.045, 6, 5), br, { k: 1 })
+				.add(TUBE([[s * 2.22, 5.05, 0.88], [s * 2.4, 5.11, 0.9], [s * 2.54, 5.08, 0.9]], 0.045, 6, 5), br, { k: 1 })
+				.add(TUBE([[s * 2.2, 5.05, 0.8], [s * 2.37, 5.1, 0.8], [s * 2.49, 5.07, 0.79]], 0.045, 6, 5), br, { k: 1 })
+				.add(TUBE([[s * 2.1, 5.06, 0.96], [s * 2.16, 5.18, 1.04], [s * 2.24, 5.24, 1.06]], 0.045, 6, 5), br, { k: 1 })
 				// the sleeves hang from her arms
 				.add(EX([[0, 0.05], [0.5, 0], [0.95, 0.12], [0.93, -0.3], [0.72, -0.85], [0.42, -0.78], [0.12, -0.45]], 0.12, 0.05), br, { p: [s * 0.6, 4.62, 0.5], r: [0, s > 0 ? -0.24 : Math.PI + 0.24, 0], k: 1 });
 			robe(s * 1.25, -0.75, 2.9, 0.6);
 			head(s * 1.25, 5.05, -0.7, 0.32);
 		});
 		K.add(TUBE([[0.85, 4.35, -0.6], [0, 4.1, -0.45], [-0.85, 4.35, -0.6]], 0.13, 12, 8), br, { k: 1 });
-		K.add(BX(1.9, 2.4, 0.3), dk, { p: [0, 3.2, -0.55], k: 1 });
+		// the folds of the other two robes, and the throne behind all three
+		[-1, 1].forEach((s) => {
+			for (let i = 0; i < 8; i++) {
+				const a = -1.3 + i * 0.37;
+				K.add(TUBE([[s * 1.25 + Math.sin(a) * 0.57, 2.05, -0.75 + Math.cos(a) * 0.57], [s * 1.25 + Math.sin(a) * 0.42, 3.2, -0.75 + Math.cos(a) * 0.42], [s * 1.25 + Math.sin(a) * 0.32, 3.8, -0.75 + Math.cos(a) * 0.32]], 0.045, 8, 5), dk, { k: 1 });
+			}
+			K.add(BX(0.34, 3.2, 0.5), dk, { p: [s * 0.86, 3.6, -1.15], k: 1 }).add(SP(0.24, 12, 9), br, { p: [s * 0.86, 5.3, -1.15], k: 1 });
+		});
+		K.add(BX(1.9, 3, 0.3), dk, { p: [0, 3.5, -1.15], k: 1 }).add(CY(0.95, 0.95, 0.3, 24), dk, { p: [0, 5, -1.15], r: [Math.PI / 2, 0, 0], k: 1 }).add(new T.TorusGeometry(0.8, 0.07, 6, 24, Math.PI), br, { p: [0, 5, -0.98], k: 1 });
 		K.base.identity();
 		solids.box(x, z, ry, 5.4, 3.8, y - 2, y + 2);
 		solids.box(x, z, ry, 4.2, 3, y + 1, y + 6);
@@ -501,70 +520,6 @@ export function landmarks(K, at, B, solids, signs) {
 		solids.box(x, z, ry, 3.4, 3.4, y - 3, y + 3.8, 4.6, 10.4);
 		solids.box(x, z, ry, 21.5, 1.6, y - 3, y + 1.8, -2, 7.4);
 	};
-	/** NVIDIA's headquarters: a triangle under a rippling roof that is itself all triangles. */
-	const nvidia = (x, z, ry) => {
-		const y = at(x, z) - 0.1,
-			L = 25,
-			n = 10,
-			h = (L * Math.sqrt(3)) / 2,
-			// corner towards the back, a flat side to the front
-			P = (i, j) => [((j - i) / 2 / n) * L * 1 + 0, ((i + j) / n) * h - h * 0.667],
-			top = (i, j) => 6.3 + 1.1 * Math.sin(i * 1.15 + 0.4) * Math.cos(j * 1.05) + (i + j === n ? 0.5 : 0);
-		O(x, y, z, ry);
-		const pos = [],
-			col = [];
-		const v = (i, j, up = 0, m = null, t = 0) => {
-			const [a, b] = P(i, j),
-				q = [a, top(i, j) + up, b];
-			return m ? q.map((e, k) => e + (m[k] + (k === 1 ? up : 0) - e) * t) : q;
-		};
-		const tri = (a, b, c, dark) => {
-			const A = v(...a),
-				Q = v(...b),
-				C = v(...c),
-				m = A.map((e, k) => (e + Q[k] + C[k]) / 3),
-				shade = 0.93 + 0.07 * rnd(a[0] * 7 + a[1] * 3 + (dark ? 1 : 0));
-			pos.push(...A, ...C, ...Q);
-			for (let k = 0; k < 3; k++) col.push(...hex('#eef0ee').map((e) => e * shade));
-			if (dark) {
-				pos.push(...v(...a, 0.05, m, 0.42), ...v(...c, 0.05, m, 0.42), ...v(...b, 0.05, m, 0.42));
-				for (let k = 0; k < 3; k++) col.push(...hex('#33475a'));
-			}
-		};
-		for (let i = 0; i < n; i++)
-			for (let j = 0; i + j < n; j++) {
-				tri([i, j], [i + 1, j], [i, j + 1], (i + 2 * j) % 3 === 0);
-				if (i + j < n - 1) tri([i + 1, j], [i + 1, j + 1], [i, j + 1], (i + j) % 3 === 1);
-			}
-		for (let k = 0; k < pos.length; k += 9) {
-			const g = new T.BufferGeometry();
-			g.setAttribute('position', new T.Float32BufferAttribute(pos.slice(k, k + 9), 3));
-			g.computeVertexNormals();
-			K.add(g, col.slice(k, k + 3));
-		}
-		// the white edge of the roof, and glass set back under it
-		const corners = [P(0, 0), P(n, 0), P(0, n)];
-		const wallAt = 0.86;
-		corners.forEach((a, i) => {
-			const b = corners[(i + 1) % 3],
-				len = Math.hypot(b[0] - a[0], b[1] - a[1]),
-				ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]),
-				m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-			K.add(BX(len * wallAt, 5.6, 0.3), '#2f5f73', { p: [m[0] * wallAt, 3, m[1] * wallAt], r: [0, ang, 0], m: 8 }).add(BX(len * wallAt, 0.35, 0.5), '#eef0ee', { p: [m[0] * wallAt, 3.1, m[1] * wallAt], r: [0, ang, 0] });
-		});
-		for (let k = 0; k < n; k++)
-			[[[k, 0], [k + 1, 0]], [[0, k], [0, k + 1]], [[k, n - k], [k + 1, n - k - 1]]].forEach(([a, b]) => K.add(TUBE([v(...a), v(...b)], 0.17, 1, 6), '#ffffff'));
-		for (let k = 1; k < n; k += 2) {
-			const [a, b] = P(k, n - k);
-			K.add(TUBE([[a * 0.97, 0, b * 0.95], [a * 0.96, 3.4, b * 0.94], [a, top(k, n - k), b]], 0.16, 6, 8), '#ffffff');
-		}
-		K.add(BX(L + 3, 1.2, 3), '#c9c3b7', { p: [0, -0.2, h * 0.333 + 0.4], m: 5 });
-		K.add(BX(8.6, 2.3, 0.7), '#1b1d20', { p: [-3.4, 1.7, h * 0.333 + 3.6] }).add(BX(8.8, 0.14, 0.8), '#76b900', { p: [-3.4, 0.62, h * 0.333 + 3.6], m: 6 });
-		sign('nvidia', 7.2, 1.98, [-3.4, 1.78, h * 0.333 + 3.97], [0, 0, 0], 6);
-		K.base.identity();
-		solids.outline([P(0, 0), P(n, 0), P(0, n)].map((p) => [p[0] * 1.02, p[1] * 1.02]).sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])), x, z, ry, y - 3, y + 8.4);
-		solids.box(x, z, ry, 8.8, 0.9, y - 2, y + 3, -3.4, h * 0.333 + 3.6);
-	};
 	/** Apple Park: a ring of curved glass with white canopies, and an orchard inside. */
 	const ring = (x, z) => {
 		const y = at(x, z) - 0.1,
@@ -593,5 +548,5 @@ export function landmarks(K, at, B, solids, signs) {
 		K.base.identity();
 		solids.round(x, z, 13.9, y - 3, y + 7.9);
 	};
-	return { zhongmei, shophouse, market, coffee, wheel, ferry, foellinger, altgeld, alma, blockI, banner, tiktok, nvidia, ring };
+	return { zhongmei, shophouse, market, coffee, wheel, ferry, foellinger, altgeld, alma, blockI, banner, tiktok, ring, sign };
 }

@@ -1,6 +1,6 @@
 // The roads between the places on the island. They are found, not drawn: each takes the
 // easiest way over the land, so none runs up a cliff, through a house or into the sea.
-import { CZ, HALF, HOMES, PLACES, PLOTS, STOPS, noise } from './terrain.js';
+import { CX, CZ, HALF, HOMES, PLACES, PLOTS, STOPS, noise } from './terrain.js';
 
 const STEP = 4,
 	SIDE = (2 * HALF) / STEP,
@@ -12,7 +12,12 @@ const STEP = 4,
 
 /** Pairs of places, by index in PLACES, that a road joins. */
 const LINKS = [
-	[0, 4], [5, 1], [1, 6], [6, 7], [7, 2], [2, 8], [2, 9], [12, 5], [12, 3], [3, 10], [3, 11]
+	// Taiwan
+	[0, 4], [4, 15], [0, 14], [0, 16], [4, 13], [13, 17], [17, 18], [18, 25],
+	// the West Coast
+	[1, 5], [5, 6], [6, 19], [19, 3], [3, 10], [3, 11], [3, 12],
+	// the campus, and the long road to it
+	[12, 23], [23, 24], [23, 22], [22, 9], [2, 22], [2, 20], [20, 7], [7, 8], [20, 21]
 ];
 
 /** Returns the roads as lists of [x, z], and `near(x, z)`: how far the nearest one is, up to 9 metres. */
@@ -20,7 +25,7 @@ export function makeRoads(at) {
 	const cost = new Float32Array(SIDE * SIDE);
 	for (let j = 0; j < SIDE; j++)
 		for (let i = 0; i < SIDE; i++) {
-			const x = -HALF + (i + 0.5) * STEP,
+			const x = CX - HALF + (i + 0.5) * STEP,
 				z = CZ - HALF + (j + 0.5) * STEP,
 				h = at(x, z),
 				up = Math.max(Math.abs(at(x + 3, z) - h), Math.abs(at(x - 3, z) - h), Math.abs(at(x, z + 3) - h), Math.abs(at(x, z - 3) - h)) / 3;
@@ -31,8 +36,8 @@ export function makeRoads(at) {
 			if (STOPS.some((q) => Math.hypot(x - q.x, z - q.z) < 14)) c += 60;
 			cost[j * SIDE + i] = c;
 		}
-	const cellOf = ([x, z]) => Math.floor((z - CZ + HALF) / STEP) * SIDE + Math.floor((x + HALF) / STEP),
-		mid = (k) => [-HALF + ((k % SIDE) + 0.5) * STEP, CZ - HALF + (Math.floor(k / SIDE) + 0.5) * STEP];
+	const cellOf = ([x, z]) => Math.floor((z - CZ + HALF) / STEP) * SIDE + Math.floor((x - CX + HALF) / STEP),
+		mid = (k) => [CX - HALF + ((k % SIDE) + 0.5) * STEP, CZ - HALF + (Math.floor(k / SIDE) + 0.5) * STEP];
 	const find = (a, b) => {
 		const from = cellOf(a),
 			to = cellOf(b),
@@ -77,7 +82,7 @@ export function makeRoads(at) {
 	const field = new Float32Array(FSIDE * FSIDE).fill(EDGE);
 	for (const way of list)
 		for (const [x, z] of way) {
-			const u = (x + HALF) / FINE,
+			const u = (x - CX + HALF) / FINE,
 				v = (z - CZ + HALF) / FINE;
 			for (let j = Math.max(0, Math.floor(v - EDGE)); j <= Math.min(FSIDE - 1, v + EDGE); j++)
 				for (let i = Math.max(0, Math.floor(u - EDGE)); i <= Math.min(FSIDE - 1, u + EDGE); i++) {
@@ -86,7 +91,7 @@ export function makeRoads(at) {
 				}
 		}
 	const near = (x, z) => {
-		const u = Math.max(0, Math.min(FSIDE - 1.01, (x + HALF) / FINE - 0.5)),
+		const u = Math.max(0, Math.min(FSIDE - 1.01, (x - CX + HALF) / FINE - 0.5)),
 			v = Math.max(0, Math.min(FSIDE - 1.01, (z - CZ + HALF) / FINE - 0.5)),
 			i = u | 0,
 			j = v | 0,

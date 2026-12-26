@@ -1,33 +1,45 @@
 import { PLACES } from '../engine/terrain.js';
-import { feats, spots } from '../game';
+import { feats, spots, type Spot } from '../game';
 import { Landmark } from '../Glyph';
 import { Icon } from '../Icons';
 import { Panel } from '../Panel';
 import styles from './Feats.module.css';
 
 /** Degrees and measured results, as gilded plaques, then what this visitor has done on the island. */
-export function Feats({ seen, found, tally, onClose }: { seen: number; found: number; tally: number; onClose: () => void }) {
+export function Feats({ seen, found, tally, onSpot, onClose }: { seen: number; found: number; tally: number; onSpot: (spot: Spot) => void; onClose: () => void }) {
 	const yours = [
 		{ title: 'Wayfarer', detail: 'Reach every place', n: seen, of: PLACES.length },
 		{ title: 'Stargazer', detail: 'Open every project', n: found, of: spots.length },
-		{ title: 'Pop quiz', detail: 'Pop critters with skills', n: Math.min(tally, 20), of: 20 }
+		{ title: 'Pop quiz', detail: 'Beat 20 critters', n: Math.min(tally, 20), of: 20 }
 	];
 	return (
 		<Panel title="Achievements" icon="feats" note={`${feats.length} earned by Willy`} look="blur" onClose={onClose}>
 			<div className={styles.hall}>
 				<ul className={styles.plaques}>
-					{feats.map(({ icon, code, title, detail, href }, i) => (
-						<li key={href} style={{ animationDelay: `${i * 45}ms` }}>
-							<a href={href}>
+					{feats.map(({ id, icon, code, title, detail, when, spot }, i) => {
+						const inside = (
+							<>
 								<span className={styles.medal}>
 									<Icon name={icon} />
 									<Landmark code={code} />
 								</span>
 								<b data-long={title.length > 12 || undefined}>{title}</b>
 								<span>{detail}</span>
-							</a>
-						</li>
-					))}
+								<small>{when}</small>
+							</>
+						);
+						return (
+							<li key={id} style={{ animationDelay: `${i * 45}ms` }}>
+								{spot ? (
+									<button type="button" onClick={() => onSpot(spot)}>
+										{inside}
+									</button>
+								) : (
+									<div>{inside}</div>
+								)}
+							</li>
+						);
+					})}
 				</ul>
 				<h3>Yours, on this island</h3>
 				<ul className={styles.yours}>

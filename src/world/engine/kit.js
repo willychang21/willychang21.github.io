@@ -39,6 +39,27 @@ export class Kit {
 		}
 		return this;
 	}
+	/** The mesh in pieces, one for each square of `size` metres that has something in it. */
+	split(size) {
+		const cells = new Map();
+		for (let v = 0; v < this.k.length; v += 3) {
+			const k = `${Math.floor(this.p[v * 3] / size)},${Math.floor(this.p[v * 3 + 2] / size)}`;
+			let part = cells.get(k);
+			if (!part) cells.set(k, (part = new Kit()));
+			for (let e = v * 3; e < v * 3 + 9; e++) {
+				part.p.push(this.p[e]);
+				part.n.push(this.n[e]);
+				part.c.push(this.c[e]);
+				part.q.push(this.q[e]);
+			}
+			part.k.push(this.k[v], this.k[v + 1], this.k[v + 2]);
+		}
+		return [...cells.values()].map((part) => {
+			const g = part.geo();
+			g.computeBoundingSphere();
+			return g;
+		});
+	}
 	geo() {
 		const g = new T.BufferGeometry(),
 			F = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n));
