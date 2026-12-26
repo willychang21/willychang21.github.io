@@ -1,5 +1,6 @@
 // The open world: land, sky, sea, grass, town and Willy, drawn with three.js.
 import * as T from 'three';
+import { aimed, bowed } from './acts.js';
 import { makeHero } from './hero.js';
 import { Kit, hex } from './kit.js';
 import { paintCloud, paintGround, paintLeaves, paintRock } from './paint.js';
@@ -19,6 +20,8 @@ import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand,
 
 /** How many times makeWorld calls `stage`. */
 const STAGES = 15;
+/** An angle, the short way round. */
+const turned = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /**
  * Builds the island and everything on it. Building takes a second or more, so it hands the
@@ -878,12 +881,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		{ transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }
 	);
 	const coM = PM(
-		`uniform sampler2D tM, tO, tB, tD; uniform float sun, T; uniform vec4 mood; float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5); }
+		`uniform sampler2D tM, tO, tB, tD; uniform float sun, T; uniform vec4 mood; uniform float lit; float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5); }
 			float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hh(i), hh(i + vec2(1.,0.)), f.x), mix(hh(i + vec2(0.,1.)), hh(i + 1.), f.x), f.y); }
 			void main(){ vec3 c = texture(tM, q).rgb;
 			// mood: how far the world has gone dark, a flash, a hurt, how wide the picture is
-			if (mood.x > .001) { float z = .15/max(1e-5, 1.0000375 - textureLod(tD, q, 0.).r), far = smoothstep(3.2, 5.5, z)*mood.x; vec2 p = (q - .5)*vec2(mood.w, 1.); float a = atan(p.y, p.x), r = length(p); float n = nn(p*3. + T*.05)*.6 + nn(p*7. - T*.08)*.4; vec3 night = mix(vec3(.02,.03,.12), vec3(.16,.08,.34), n) + vec3(.9,.5,.2)*.35*pow(max(0., 1. - r*1.5), 2.); vec2 g = p*26., i = floor(g); night += step(.93, hh(i))*smoothstep(.25, 0., length(fract(g) - .5))*(.6 + .4*sin(T*5. + hh(i + 3.)*30.)); float ray = smoothstep(.62, .9, nn(vec2(a*22., T*9.)))*smoothstep(.34, .8, r); night += vec3(1.,.82,.5)*ray*.55; c = mix(c, night + max(c - 1., 0.) + c*.10, far*.93); } float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; c = mix(c, vec3(1.,.97,.88), mood.y); c = mix(c, vec3(.75,.10,.08), mood.z*smoothstep(.12, .5, dot(v, v))*.8); O = vec4(c, 1.); }`,
-		{ tM: t2(), tO: t2(), tB: t2(), tD: t2(), sun: { value: 0 }, T: { value: 0 }, mood: { value: new T.Vector4() } }
+			if (mood.x > .001) { float z = .15/max(1e-5, 1.0000375 - textureLod(tD, q, 0.).r), far = smoothstep(lit, lit*1.6, z)*mood.x; vec2 p = (q - .5)*vec2(mood.w, 1.); float a = atan(p.y, p.x), r = length(p); float n = nn(p*3. + T*.05)*.6 + nn(p*7. - T*.08)*.4; vec3 night = mix(vec3(.01,.04,.11), vec3(.04,.26,.40), n) + vec3(.25,.85,.80)*.30*pow(max(0., 1. - r*1.5), 2.); vec2 g = p*26., i = floor(g); night += step(.93, hh(i))*smoothstep(.25, 0., length(fract(g) - .5))*(.6 + .4*sin(T*5. + hh(i + 3.)*30.)); float ray = smoothstep(.62, .9, nn(vec2(a*22., T*9.)))*smoothstep(.34, .8, r); night += vec3(.55,1.,.94)*ray*.42; c = mix(c, night + max(c - 1., 0.) + c*.10, far*.93); } float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; c = mix(c, vec3(1.,.97,.88), mood.y); c = mix(c, vec3(.75,.10,.08), mood.z*smoothstep(.12, .5, dot(v, v))*.8); O = vec4(c, 1.); }`,
+		{ tM: t2(), tO: t2(), tB: t2(), tD: t2(), sun: { value: 0 }, T: { value: 0 }, mood: { value: new T.Vector4() }, lit: { value: 3.2 } }
 	);
 	const pass = (m, rt) => {
 		fsM.material = m;
@@ -917,7 +920,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		tmp = V(0, 0, 0);
 	const fx = makeFx({ SM, at, scene: sc, cam }),
 		critters = makeCritters({ SM, at, solids, scene: sc, still, lite, fx, beast, signal }),
-		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters, fx, still }),
+		powers = makePowers({ SM, at, solids, scene: sc, S, critters, fx, hero, still, lite }),
 		tags = makeTags(),
 		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
 	// the night sky behind the character screen
@@ -956,12 +959,37 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S.a = mix(S.a || 0, S.air, 0.22);
 		S.w = mix(S.w || 0, S.see != null && S.wait > 2.4 && !still ? 1 : 0, 0.1);
 		me.position.copy(S.p);
-		me.rotation.set(0, S.yaw, 0);
+		// With the bow his body follows the shot. Standing, he is side on to it; on the move his legs run
+		// their own way, forwards or backwards, and he turns at the waist.
+		const aims = aimed.has(S.act) && S.cast > 0.1 && !S.fly,
+			side = (S.aim ?? 0) - 1.22,
+			goes = S.sp > 1 && !S.air;
+		S.drawn = mix(S.drawn || 0, aims ? 1 : 0, aims ? 0.3 : 0.18);
+		if (S.drawn < 0.03) {
+			S.body = S.yaw;
+			S.back = false;
+		} else {
+			let to = S.yaw;
+			if (aims) {
+				const off = turned(side - S.yaw);
+				if (goes) {
+					S.back = Math.abs(off) > (S.back ? 1.35 : 1.8);
+					to = S.back ? S.yaw + Math.PI : S.yaw;
+					const twist = turned(side - to);
+					to += Math.sign(twist) * Math.max(0, Math.abs(twist) - 1.05);
+				} else to = side;
+			}
+			S.body += turned(to - S.body) * 0.26;
+		}
+		me.rotation.set(0, S.body, 0);
 		me.rotateZ(-S.bank * 0.7 * S.f);
 		S.c = mix(S.c || 0, S.cast > 0.1 && (!S.fly || S.act === 'open' || S.act === 'soar') ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
-		S.arm = mix(S.arm || 0, S.armed > 0 && !S.fly ? 1 : 0, 0.2);
+		S.arm = mix(S.arm || 0, bowed.has(S.act) && S.cast > 0.12 && !S.fly ? 1 : 0, 0.2);
+		S.high = 0;
 		if (S.c > 0.05 && S.cast > 0.1) {
-			const [turn, pitch, up] = hero.sway(S.act, S.actT).map((v, i) => (i ? v * S.c : v));
+			// a turn on the spot is for when he stands
+			const own = aims && goes ? 0 : 1,
+				[turn, pitch, up] = hero.sway(S.act, S.actT).map((v, i) => (i ? v * S.c : v) * own);
 			me.rotateY(turn);
 			if (pitch) {
 				// thrown on his back, he lies along the slope behind him
@@ -969,7 +997,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 					rise = Math.atan2(at(S.p.x + Math.sin(S.yaw) * b, S.p.z + Math.cos(S.yaw) * b) - S.p.y, 1.5);
 				me.rotateX(pitch + (-pitch / 1.45) * Math.max(-0.7, Math.min(0.7, rise)));
 			}
-			me.position.y += up;
+			me.position.y += S.high = up * (S.act === 'sky' ? (S.loft ?? 1) : 1);
 		}
 		hero.pose({
 			t,
@@ -987,7 +1015,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			cast: S.c,
 			act: S.act,
 			actT: S.actT ?? 0,
-			armed: S.arm
+			armed: S.arm,
+			twist: aims ? turned(side - S.body) * S.drawn : 0
 		});
 	};
 	/** What is see-through now, or on its way back. */
@@ -1183,6 +1212,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		coM.uniforms.tB.value = R.b[0].texture;
 		coM.uniforms.tD.value = D;
 		coM.uniforms.T.value = U.uT.value;
+		// what is nearer than this keeps its light
+		coM.uniforms.lit.value = S.lit ?? 3.2;
 		coM.uniforms.mood.value.set(S.show ? 0 : (S.dim ?? 0), S.show ? 0 : Math.min(0.9, S.flash ?? 0), S.show ? 0 : (S.hurt ?? 0), cam.aspect);
 		pass(coM, null);
 	};
@@ -1197,7 +1228,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S.shown = (S.shown || 0) + dt;
 		// above every shadow, facing the sun, with a wave to begin with
 		S.p.y += 300;
-		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, arm: 0, armed: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
+		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, arm: 0, drawn: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
 		pose();
 		me.visible = S.show === 'hero';
 		const a = Math.atan2(sun.x, sun.z) - 0.35,

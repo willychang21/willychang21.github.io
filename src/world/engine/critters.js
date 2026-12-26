@@ -457,7 +457,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 				if (Math.hypot(S.p.x - c.home[0], S.p.z - c.home[1]) < 140) fetchShape(c.code);
 				c.gone -= dt;
 				if (c.gone > 0) continue;
-				Object.assign(c, { hp: c.max, size: 0.01, vx: 0, vz: 0, h: 0, vh: 0, shown: 0, white: 0 });
+				Object.assign(c, { hp: c.max, size: 0.01, vx: 0, vz: 0, h: 0, vh: 0, shown: 0, white: 0, held: 0 });
 				c.p.x = c.home[0];
 				c.p.z = c.home[1];
 				to(c, 'idle');
@@ -476,19 +476,20 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			c.t += dt;
 			c.shown = Math.max(0, c.shown - dt);
 			c.cool -= dt;
+			c.held = Math.max(0, (c.held ?? 0) - dt);
 			const far = Math.hypot(c.p.x - c.home[0], c.p.z - c.home[1]),
 				angry = c.st !== 'idle' && c.st !== 'home' && c.st !== 'pal';
 			if (angry) {
 				S.fight = true;
 				c.shown = 4;
 			}
-			if (angry && c.st !== 'hurt' && c.st !== 'act' && (S.out > 0 ? c.t > 1.6 : true) && (far > LEASH || d > LEASH || calm)) to(c, 'home');
+			if (angry && !(c.held > 0) && c.st !== 'hurt' && c.st !== 'act' && (S.out > 0 ? c.t > 1.6 : true) && (far > LEASH || d > LEASH || calm)) to(c, 'home');
 			let pace = 0;
 			switch (c.st) {
 				case 'idle': {
 					const sees = !calm && !still && d < SEES && Math.abs(S.p.y - c.p.y) < 3.5 && (d < 3.5 || Math.cos(spin(face, c.yaw)) > -0.2 || S.sp > 8);
 					// one that dozes is only woken by a noise
-					if (sees && !(c.mood === 3 && (d > 4 || (S.sp < 8 && !(S.busy > 0))))) {
+					if (sees && !(c.mood === 3 && (d > 4 || (S.sp < 8 && !(S.busy > 0 || S.load > 0))))) {
 						to(c, 'wary');
 						break;
 					}
@@ -624,7 +625,8 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					break;
 				case 'hurt':
 					c.face = face;
-					if (c.t > c.reel && c.h <= 0) {
+					// bound, it can only wait
+					if (c.t > c.reel && c.h <= 0 && !(c.held > 0)) {
 						c.cool = Math.max(c.cool, 0.5);
 						to(c, 'hunt');
 					}

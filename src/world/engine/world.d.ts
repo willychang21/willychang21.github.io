@@ -65,7 +65,7 @@ export interface World {
 	/** Draws a frame, moves the city labels (one child of `labels` per stop) over their landmarks, and writes the fight's numbers and life bars into `notes`. */
 	draw(dt: number, labels?: HTMLElement | null, notes?: HTMLElement | null): void;
 	jump(): void;
-	/** One stroke of the sword, at what is close. Four in a row make a combo. */
+	/** One shot of the bow, at the nearest critter, also on the run. Four in a row make a combo. */
 	attack(): boolean;
 	/** Turns to somebody at (x, z) and greets them, or reaches for a star. */
 	meet(x: number, z: number, how: 'greet' | 'reach'): void;

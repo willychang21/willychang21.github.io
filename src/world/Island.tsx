@@ -3,7 +3,7 @@ import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
 import { cities } from './cities';
-import { Kind, Landmark, Skill, Wings } from './Glyph';
+import { Kind, Landmark, Shot, Skill, Wings } from './Glyph';
 import { PLACES } from './engine/terrain.js';
 import type { World, WorldState } from './engine/world.js';
 import { guide, spotOf, spots, type Spot } from './game';
@@ -207,7 +207,7 @@ function Stage({ support }: { support: Support }) {
 		const { goal, see, auto } = world.current.S;
 		const w = take()!;
 		if (w.cast(skill)) setUsed((last) => ({ skill, times: (last?.times ?? 0) + 1 }));
-		// Agents and the shield work on the way to a city too, and a card stays open.
+		// The first three do not keep him from going on to a city, and a card stays open.
 		else Object.assign(w.S, { goal, see, auto });
 		if (skill < 3) Object.assign(w.S, { goal, see });
 	};
@@ -744,7 +744,7 @@ function Stage({ support }: { support: Support }) {
 							<Wings />
 						</button>
 						<button type="button" aria-label="Attack" onClick={attack}>
-							<Icon name="sword" />
+							<Shot />
 						</button>
 					</div>
 				</>

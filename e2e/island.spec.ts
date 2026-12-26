@@ -69,9 +69,9 @@ test('the map opens, holds the island still, and teleports; the skills recharge 
 	expect(far).toBeGreaterThan(200);
 
 	await page.keyboard.press('KeyE');
-	await expect(island.getByText('Container shield', { exact: true }).and(page.locator('[role=status] b'))).toBeVisible();
-	const shield = island.getByRole('button', { name: 'Container shield: DevOps' });
-	await expect(shield.locator('i')).toHaveText(/^\d+\.\d$/);
+	await expect(island.getByText('Feather recall', { exact: true }).and(page.locator('[role=status] b'))).toBeVisible();
+	const recall = island.getByRole('button', { name: 'Feather recall: DevOps' });
+	await expect(recall.locator('i')).toHaveText(/^\d+\.\d$/);
 	expect(problems).toEqual([]);
 });
 

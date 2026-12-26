@@ -42,7 +42,7 @@ export function makeMotion({ at, solids, still = false }) {
 		to: null,
 		foe: null,
 		run: false,
-		// seconds left of a stroke or a skill, in which his feet stay put
+		// seconds left of a skill in which his feet stay put
 		busy: 0,
 		// ids of the projects whose star has been opened
 		found: [],
@@ -199,7 +199,7 @@ export function makeMotion({ at, solids, still = false }) {
 				want = null;
 			}
 		} else if ((ix || iz) && S.busy > 0) {
-			// he turns, but does not walk, while he strikes
+			// his feet stay where they are while he uses a skill
 			S.see = null;
 		} else if (ix || iz) {
 			S.to = S.foe = null;
@@ -215,7 +215,7 @@ export function makeMotion({ at, solids, still = false }) {
 				dz = g.z - S.p.z,
 				d = Math.hypot(dx, dz);
 			S.see = null;
-			if (d <= (S.foe ? 2.2 : S.to.near)) {
+			if (d <= (S.foe ? (S.reach ?? 2.2) : S.to.near)) {
 				if (!S.foe) S.to = null;
 			} else {
 				want = around(Math.atan2(dx, dz), d, 5);
@@ -340,7 +340,7 @@ export function makeMotion({ at, solids, still = false }) {
 			if (S.p.y - g > 0.9) S.air = 1;
 			else S.p.y = g;
 		}
-		S.ph += (dt * S.sp) / 3.7;
+		S.ph += ((dt * S.sp) / 3.7) * (S.back ? -1 : 1);
 	};
 	return { S, step, jump, go, walk, dash, teleport };
 }

@@ -8,7 +8,7 @@ describe('the island’s skills and places', () => {
 	it('name real skills from the résumé, four to each', () => {
 		expect(powers.map((p) => p.key).join('')).toBe('QWER');
 		for (const p of powers) expect(p.stack, p.name).toHaveLength(4);
-		expect(powers[0]!.stack).toContain('MCP');
+		expect(powers[1]!.stack).toContain('MCP');
 	});
 
 	it('show the time the engine takes to recharge them', () => {

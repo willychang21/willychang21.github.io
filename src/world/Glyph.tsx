@@ -35,18 +35,62 @@ export function Kind({ kind }: { kind: keyof typeof kinds }) {
 	);
 }
 
-/** The four skills: agents, a stream of packets, a shield, and a ship going up. */
+/** A swallow seen from above, its middle at 0,0. */
+const SWALLOW = 'M0-17C3-15 4-11 4-7 13-10 21-7 27 3 19-1 11 0 5 4L4 8 9 24 0 14-9 24-4 8-5 4C-11 0-19-1-27 3-21-7-13-10-4-7-4-11-3-15 0-17Z',
+	/** A feather with its quill at 0,0. */
+	FEATHER = 'M0 0C-5-8-7-18-4-29-3-34-1-37 1-39 5-33 7-25 6-17 5-9 3-4 0 0Z',
+	/** What lies on top of another shape is set off with a dark edge. */
+	EDGE = '#171d36',
+	line = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+/** The feather that Willy shoots. */
+const Feather = (props: { transform: string }) => (
+	<g {...props}>
+		<path d={FEATHER} />
+		<path {...line} stroke={EDGE} strokeWidth="1.6" d="M.3-5C0-14 0-22 1-31M.2-12l4-4M.1-12l-3.4-4M.2-19l4.3-4M.2-19l-3.6-4" />
+	</g>
+);
+
+/** The four skills: two swallows, the archer and his two doubles, feathers that come back, and wings. */
 const skills = [
-	<path d="M24 6v5M13 13h22a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4ZM17.5 21v5M30.5 21v5M5 21v6M43 21v6M18 34v5M30 34v5" />,
-	<path d="M6 14h10M22 14h20M6 24h22M34 24h8M6 34h6M18 34h16M37 9l5 5-5 5M37 29l5 5-5 5" />,
-	<path d="M24 5 40 12v12c0 9-6.5 15.5-16 19C14.5 39.5 8 33 8 24V12ZM24 15l8 4.5v9L24 33l-8-4.5v-9ZM16 19.5l8 4.5 8-4.5M24 24v9" />,
-	<path d="M24 4c6.5 5 9 11.5 9 18.5V31H15v-8.5C15 15.5 17.5 9 24 4ZM15 23l-7 7v8l7-5M33 23l7 7v8l-7-5M20 37v6M24 36v9M28 37v6M24 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+	<>
+		<path transform="translate(42 20) rotate(52) scale(.86)" d={SWALLOW} />
+		<path transform="translate(20 45) rotate(232) scale(.86)" d={SWALLOW} />
+		<path {...line} strokeWidth="3" opacity=".6" d="M24 7C14 11 8 18 6 27M40 57c10-4 16-11 18-20" />
+	</>,
+	<g transform="translate(-2)">
+		<path {...line} strokeWidth="3" opacity=".35" d="M12 6C28 14 28 50 12 58Z" />
+		<path {...line} strokeWidth="3.4" opacity=".6" d="M22 6C38 14 38 50 22 58Z" />
+		<path {...line} strokeWidth="5" d="M33 5C52 14 52 50 33 59" />
+		<path {...line} strokeWidth="2" d="M33 5 23 32 33 59" />
+		<path stroke={EDGE} strokeWidth="1.6" d="M29 29.5H62L58 22.5 76 32 58 41.5 62 34.5H29Z" transform="translate(-10)" />
+	</g>,
+	<>
+		<Feather transform="translate(25 57) rotate(24) scale(1.12)" />
+		<path {...line} strokeWidth="4.4" d="M40 57C54 54 61 42 57 30 54 21 46 16 37 17" />
+		<path d="M42 8 28 17 42 26Z" />
+	</>,
+	<>
+		{[1, -1].flatMap((side) => [[112, 0.62], [92, 0.74], [73, 0.84], [55, 0.92], [38, 0.98]].map(([turn, size]) => <path key={side * turn!} stroke={EDGE} strokeWidth="1.3" transform={`translate(${32 + side * 2} 47) rotate(${side * turn!}) scale(${size})`} d={FEATHER} />))}
+		<path stroke={EDGE} strokeWidth="2" d="M32 6 39 20 34.5 18V52L38 60 32 57 26 60 29.5 52V18L25 20Z" />
+	</>
 ];
 
 export function Skill({ skill }: { skill: number }) {
 	return (
-		<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+		<svg viewBox="0 0 64 64" width="1em" height="1em" fill="currentColor" aria-hidden="true">
 			{skills[skill]}
+		</svg>
+	);
+}
+
+/** A feather in the wind: the plain shot. */
+export function Shot() {
+	return (
+		<svg viewBox="0 0 64 64" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+			<Feather transform="translate(50 12) rotate(225) scale(1.25)" />
+			<path {...line} strokeWidth="3.2" d="M5 20h17c6 0 7-9 1-9-3 0-4 2-4 4" />
+			<path {...line} strokeWidth="2.8" opacity=".6" d="M4 30h13M28 58h14c6 0 6-8 1-8-3 0-4 2-4 4" />
 		</svg>
 	);
 }
