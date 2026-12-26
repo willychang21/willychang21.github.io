@@ -57,14 +57,14 @@ export const SPOTS = [
 ];
 /** Where the guide floats, by the start of the path. */
 export const GUIDE = [2.3, -5.4];
-/** The houses: x, z, which way they face, and their looks. `tw` is a Taiwanese shophouse. */
+/** The houses: x, z, which way they face, and their looks. `shop` is one of the shops of Taipei, in shops.js. */
 export const HOMES = [
-	[-24, -29, 0.85, { tw: 1, f: 3, wall: '#e9dcc4', sign: 0 }],
-	[-8, -58, -1.0, { tw: 1, f: 2, wall: '#cfe0d6', sign: 1 }],
-	[-4, -74, -1.0, { tw: 1, f: 4, wall: '#efe3c0', sign: 5 }],
-	[-4, -86, -1.45, { tw: 1, f: 3, wall: '#ecc9b4', sign: 2 }],
-	[-7, -99, -1.75, { tw: 1, f: 4, wall: '#cfe0d6', sign: 3 }],
-	[-15, -113, -2.3, { tw: 1, f: 3, wall: '#d8e2e4', sign: 4 }],
+	[-24, -29, 0.85, { shop: 'tea' }],
+	[-8, -58, -1.0, { shop: 'beef' }],
+	[-4, -74, -1.0, { shop: 'fried' }],
+	[-4, -86, -1.45, { shop: 'dumplings' }],
+	[-7, -99, -1.75, { shop: 'rice' }],
+	[-15, -113, -2.3, { shop: 'books' }],
 	[-40, -486, -2.1, { w: 7.4, d: 6.2, f: 2, roof: '#4f7f9b', wall: '#eef0ea', ac: '#33586e' }],
 	[-37, -470, -1.9, { w: 7, d: 6, f: 2, roof: '#5d7a5b', wall: '#eadfce', ac: '#5d7a5b' }]
 ];
