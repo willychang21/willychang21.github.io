@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { profile } from '../content/profile';
 import { cities } from './cities';
-import { CZ, HALF, PLACES, STOPS } from './engine/terrain.js';
+import { CX, CZ, HALF, PLACES, STOPS } from './engine/terrain.js';
 import type { World } from './engine/world.js';
 import { spots, type Spot } from './game';
 import { Icon } from './Icons';
@@ -10,7 +10,7 @@ import styles from './MapView.module.css';
 import { Panel, Pill } from './Panel';
 import type { Progress } from './useProgress';
 
-const share = (x: number, z: number) => ({ left: `${((x + HALF) / (2 * HALF)) * 100}%`, top: `${((z - CZ + HALF) / (2 * HALF)) * 100}%` });
+const share = (x: number, z: number) => ({ left: `${((x - CX + HALF) / (2 * HALF)) * 100}%`, top: `${((z - CZ + HALF) / (2 * HALF)) * 100}%` });
 /** Where each city's name is written, clear of its landmarks: metres from the landmark. */
 const NAMES: Record<string, [number, number]> = { TPE: [62, -14], SEA: [2, -44], CMI: [6, -48], SJC: [2, -44] };
 const MOST = 3.2;
@@ -56,8 +56,8 @@ export function MapView({
 		// At first, the four cities where they fit, and Willy where they do not.
 		const wide = view.clientWidth > 767;
 		const p = pin.current ?? {
-			u: ((wide ? 14 : world.S.p.x) + HALF) / (2 * HALF),
-			v: ((wide ? -156 : world.S.p.z - 20) - CZ + HALF) / (2 * HALF),
+			u: ((wide ? CX : world.S.p.x) - CX + HALF) / (2 * HALF),
+			v: ((wide ? CZ : world.S.p.z - 20) - CZ + HALF) / (2 * HALF),
 			x: view.clientWidth / 2,
 			y: view.clientHeight / 2
 		};

@@ -1,7 +1,7 @@
 // The map: the island from above as a mapmaker would paint it. The land lies in flat steps
 // of green, cliffs are inked, water has a bright rim, and buildings are their real outlines.
 import { pathX } from './nature.js';
-import { CZ, HALF, HOMES, STOPS, fbm, noise, rnd, sm } from './terrain.js';
+import { CX, CZ, HALF, HOMES, fbm, looks, noise, rnd, sm } from './terrain.js';
 
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
 	blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -9,6 +9,9 @@ const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
 const GREEN = ['#7a8a35', '#879840', '#95a647', '#a4b34f', '#b3c05b', '#c0ca6a'].map(rgb),
 	GOLD = ['#a9913c', '#b69e45', '#c3ab50', '#cdb65b', '#d6c069', '#decb78'].map(rgb),
 	FIR = ['#5b7a3f', '#688847', '#76964f', '#85a358', '#93af62', '#a2bb6e'].map(rgb);
+const FIELD = ['#9c9a45', '#aca74d', '#b8b257', '#c4bc62', '#cfc66e', '#d9d07b'].map(rgb),
+	RED = ['#a8683f', '#b57548', '#c08252', '#cb905f', '#d59e6d', '#deac7c'].map(rgb),
+	SNOW = rgb('#f1f2ea');
 const ROCK = [rgb('#7d8078'), rgb('#a3a498')],
 	INK = rgb('#333a1e'),
 	SAND = rgb('#d9c68d'),
@@ -28,16 +31,14 @@ export async function drawChart({ at, solids, trees, roads, size, pause }) {
 		H = new Float32Array(W * W);
 	for (let j = 0; j < W; j++) {
 		if (j % 24 === 0) await pause();
-		for (let i = 0; i < W; i++) H[j * W + i] = at(-HALF + (i - 0.5) * k, CZ - HALF + (j - 0.5) * k);
+		for (let i = 0; i < W; i++) H[j * W + i] = at(CX - HALF + (i - 0.5) * k, CZ - HALF + (j - 0.5) * k);
 	}
-	const [, , , SJ] = STOPS,
-		SE = STOPS[1];
 	for (let j = 0; j < size; j++) {
 		if (j % 16 === 0) await pause();
 		for (let i = 0; i < size; i++) {
 			const q = (j + 1) * W + i + 1,
 				h = H[q],
-				x = -HALF + (i + 0.5) * k,
+				x = CX - HALF + (i + 0.5) * k,
 				z = CZ - HALF + (j + 0.5) * k,
 				dx = (H[q + 1] - H[q - 1]) / (2 * k),
 				dz = (H[q + W] - H[q - W]) / (2 * k),
@@ -50,8 +51,11 @@ export async function drawChart({ at, solids, trees, roads, size, pause }) {
 			} else {
 				const step = (y) => Math.max(0, Math.min(5, Math.floor((y + (fbm(x * 0.05, z * 0.05) - 0.5) * 5) / 5.2))),
 					n = step(h);
-				c = blend(GREEN[n], GOLD[n], 0.9 * sm(105, 62, Math.hypot(x - SJ.x, z - SJ.z)));
-				c = blend(c, FIR[n], 0.9 * sm(100, 60, Math.hypot(x - SE.x, z - SE.z)));
+				const look = looks(x, z);
+				c = blend(GREEN[n], GOLD[n], 0.9 * look.gold);
+				c = blend(c, FIELD[n], 0.7 * look.corn);
+				c = blend(c, FIR[n], 0.9 * look.fir);
+				c = blend(c, RED[n], 0.9 * look.red);
 				// darker woods in patches, and light from the north-west
 				c = blend(c, INK, 0.2 * sm(0.52, 0.62, noise(x * 0.03 + 70, z * 0.03)));
 				const lit = 1 + Math.max(-0.2, Math.min(0.16, (dx + dz) * 0.22));
@@ -62,6 +66,7 @@ export async function drawChart({ at, solids, trees, roads, size, pause }) {
 					c = blend(c, INK, 0.55 * sm(0.62, 0.72, run));
 				}
 				c = c.map((v) => v * lit * (0.97 + grain * 0.06));
+				c = blend(c, SNOW, 0.92 * sm(36, 46, h + grain * 5));
 				if (h < 2.1 && slope < 0.85) c = blend(c, SAND, sm(2.1, 1.5, h));
 				// an inked line round every cliff and along the edge of each step, broken like a pen's
 				const edge = [q - 1, q + 1, q - W, q + W].some((o) => {
@@ -80,7 +85,7 @@ export async function drawChart({ at, solids, trees, roads, size, pause }) {
 		}
 	}
 	g.putImageData(im, 0, 0);
-	const X = (x) => (x + HALF) / k,
+	const X = (x) => (x - CX + HALF) / k,
 		Y = (z) => (z - CZ + HALF) / k;
 	g.lineJoin = g.lineCap = 'round';
 

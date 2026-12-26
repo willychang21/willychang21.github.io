@@ -1,41 +1,83 @@
 // Everything built on the island, and where it stands.
+import { bay } from './bay.js';
 import { builders } from './buildings.js';
+import { campus } from './campus.js';
 import { landmarks } from './landmarks.js';
 import { pathX } from './nature.js';
-import { GUIDE, HOMES, STOPS } from './terrain.js';
+import { taiwan } from './taiwan.js';
+import { GUIDE, HOMES, PLACES, STOPS } from './terrain.js';
 
 /** Builds the four cities into K, their signs into `boards`, and what is solid about them into `solids`. */
 export async function buildTown({ K, boards, at, solids, pause = async () => {} }) {
 	const B = builders(K, at, solids),
 		L = landmarks(K, at, B, solids, boards),
+		W = taiwan(K, at, B, solids, L.sign),
+		C = campus(K, at, B, solids, L.sign),
+		Y = bay(K, at, B, solids, L.sign),
 		[TP, SE, CM, SJ] = STOPS;
 	HOMES.forEach(([x, z, ry, o]) => (o.tw ? L.shophouse : B.house)(x, z, ry, o));
 	await pause();
+	/** Builds a place by its name, facing where people arrive (or `ry`). */
+	const place = (name, build, ry) => {
+		const {
+			at: [x, z],
+			to
+		} = PLACES.find((p) => p.name === name);
+		build(x, z, ry ?? Math.atan2(to[0] - x, to[1] - z));
+	};
+	// Taiwan
 	B.taipei(TP.x, TP.z);
-	L.zhongmei(-58, -64, 1.0);
+	place('Fu Jen Catholic University', L.zhongmei);
 	await pause();
+	place('Chiang Kai-shek Memorial Hall', W.cks, 0);
+	W.gate(-92, 3, 0);
+	W.theater(-111, -12, Math.PI / 2);
+	W.theater(-73, -12, -Math.PI / 2);
+	await pause();
+	place('Grand Hotel', W.grandHotel);
+	place('Longshan Temple', W.longshan);
+	await pause();
+	place('Jiufen', W.jiufen);
+	place('National Taichung Theater', W.opera);
+	await pause();
+	place('Dragon and Tiger Pagodas', W.pagodas);
+	place('Eluanbi Lighthouse', W.lighthouse);
+	await pause();
+	// Seattle
 	B.needle(SE.x, SE.z);
-	L.market(20, -233, 0.62);
-	L.coffee(30, -247, 0.42);
-	L.wheel(80, -200, -0.1);
-	L.ferry(14, -152, 0.12);
+	place('Pike Place Market', L.market);
+	L.coffee(-92, -450, 1.2);
+	place('Seattle Great Wheel', L.wheel);
+	L.ferry(-122, -484, 1.45);
 	await pause();
-	L.foellinger(CM.x, CM.z - 2, -0.42);
-	L.altgeld(150, -250, 0.36);
-	L.alma(160, -223, 0.12);
-	L.blockI(151, -226, 0.55);
-	B.barn(216, -242);
+	// the University of Illinois
+	L.foellinger(CM.x, CM.z, Math.PI);
+	place('Altgeld Hall', L.altgeld);
+	place('Alma Mater', L.alma);
+	L.blockI(305, -291, -2.7);
+	place('Round Barns', B.barn);
+	await pause();
+	place('Illini Union', C.union, 0);
+	place('Grainger Library', C.grainger);
+	await pause();
+	place('McFarland Carillon', C.carillon);
+	place('Memorial Stadium', C.stadium, 0);
+	await pause();
+	place('State Farm Center', C.stateFarm);
 	[
-		[157.5, -216],
-		[171, -216],
-		[165, -230],
-		[184, -218]
-	].forEach(([x, z]) => L.banner(x, z, -0.2));
+		[284, -286],
+		[302, -286],
+		[284, -300],
+		[302, -300]
+	].forEach(([x, z]) => L.banner(x, z, 0));
 	await pause();
+	// the Bay Area
 	L.tiktok(SJ.x, SJ.z, 0.12);
-	L.nvidia(-184, -258, 0.55);
-	L.ring(-118, -270);
-	B.dome(-104, -226);
+	place('NVIDIA', Y.nvidia);
+	place('Apple Park', L.ring);
+	await pause();
+	place('Golden Gate Bridge', Y.goldenGate, 0);
+	place('Lick Observatory', B.dome);
 	await pause();
 	STOPS.forEach((s) => B.marker(s.x + s.ox + 3.2, s.z + s.oz - 3.4));
 	B.marker(5.2, -6.5);
@@ -46,8 +88,16 @@ export async function buildTown({ K, boards, at, solids, pause = async () => {} 
 		[-48, -73],
 		[-20, -110],
 		[-48, -110],
-		[40, -214],
-		[58, -216]
+		[-84, -26],
+		[-100, -26],
+		[-84, -6],
+		[-100, -6],
+		[-72, -488],
+		[-90, -490],
+		[-76, -304],
+		[-98, -304],
+		[284, -276],
+		[302, -276]
 	].forEach((q) => B.lamp(...q));
 	const run = (f, a, b, d) => {
 		const p = [];
@@ -56,7 +106,7 @@ export async function buildTown({ K, boards, at, solids, pause = async () => {} 
 	};
 	B.fence(run((z) => [pathX(z) + 3.4, z], -17, -36, 2.3));
 	B.fence(run((z) => [pathX(z) - 3.4, z], -8, -24, 2.3));
-	B.fence(run((x) => [x, -184.5 - (x % 3) * 0.1], 168, 194, 2.4));
+	B.fence(run((x) => [x, -236 - (x % 3) * 0.1], 330, 356, 2.4));
 	solids.round(GUIDE[0], GUIDE[1], 0.5, at(...GUIDE) - 1, at(...GUIDE) + 2);
 	return B;
 }

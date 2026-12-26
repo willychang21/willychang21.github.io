@@ -1,6 +1,6 @@
 // How Willy moves: running, jumping, gliding, flying to a city, and staying out of things.
 // Nothing here draws, so the tests can fly him around the whole island.
-import { STOPS } from './terrain.js';
+import { CX, CZ, HALF, STOPS } from './terrain.js';
 import { Solids } from './solids.js';
 
 export const WIDE = 0.42,
@@ -134,7 +134,7 @@ export function makeMotion({ at, solids, still = false }) {
 				dz = g.z + g.oz - S.p.z,
 				d = Math.hypot(dx, dz);
 			want = around(Math.atan2(dx, dz), d);
-			sp = S.air ? Math.min(17, 5 + d * 0.45) : 6.4;
+			sp = S.air ? Math.min(26, 5 + d * 0.45) : 6.4;
 			if (S.launch) {
 				S.launch -= dt;
 				if (S.launch <= 0) {
@@ -223,8 +223,8 @@ export function makeMotion({ at, solids, still = false }) {
 			}
 		}
 		const was = { x: S.p.x, z: S.p.z };
-		S.p.x = clamp(S.p.x + mx, -300, 300);
-		S.p.z = clamp(S.p.z + mz, -460, 125);
+		S.p.x = clamp(S.p.x + mx, CX - HALF + 20, CX + HALF - 20);
+		S.p.z = clamp(S.p.z + mz, CZ - HALF + 20, CZ + HALF - 20);
 		solids.clear(S.p, S.p.y, TALL, WIDE);
 		// wedged between two things: stay where there was room
 		if (solids.at(S.p.x, S.p.y + 0.9, S.p.z, WIDE - 0.05) || at(S.p.x, S.p.z) > S.p.y + 1.2) Object.assign(S.p, was);
@@ -248,6 +248,12 @@ export function makeMotion({ at, solids, still = false }) {
 					if (S.p.y + TALL <= s.lo + 0.02 && y + TALL > s.lo && Solids.out(s, S.p.x, S.p.z)[0] < WIDE) {
 						y = s.lo - TALL;
 						S.vy = 0;
+						// under a tree against a cliff: back out from beneath it
+						if (S.goal != null) {
+							const [, nx, nz] = Solids.out(s, S.p.x, S.p.z);
+							S.px += nx * 9 - Math.sin(S.yaw) * 5;
+							S.pz += nz * 9 - Math.cos(S.yaw) * 5;
+						}
 					}
 			S.p.y = y;
 			if (S.goal != null && S.fly && hi < 5 && !S.sink) S.vy = Math.max(S.vy, 5);
