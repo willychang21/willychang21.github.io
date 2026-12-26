@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { acts, fall, loose, rise, spent } from './acts.js';
 import { Kit } from './kit.js';
 
 // Willy. Body: a CC0 VRoid sample model, recoloured. Moves: CC0 clips. Glasses, pack and paper glider are built here.
@@ -428,66 +429,6 @@ export function makeHero(bytes, atlas, SM) {
 			leftFoot: S(0.45, 0, 0),
 			rightFoot: S(0.5, 0, 0)
 		},
-		// what he does when he strikes or uses a skill: [seconds, bones, { turn, hip }], one after the other
-		deep = { leftUpperLeg: S(-0.75, 0, 0.12), leftLowerLeg: S(0.75, 0, 0), rightUpperLeg: S(0.55, 0, -0.1), rightLowerLeg: S(0.4, 0, 0), rightFoot: S(0.3, 0, 0) },
-		acts = {
-			cut1: [
-				[0, { chest: S(0, -0.6, 0), spine: S(0, -0.35, 0), rightUpperArm: S(0, -0.35, -0.75), rightLowerArm: S(0, 0.9, 0), leftUpperArm: S(0, -0.5, -0.8), leftLowerArm: S(0, -0.8, 0), ...deep }],
-				[0.16, { chest: S(0.12, 0.6, 0), spine: S(0.1, 0.4, 0), rightUpperArm: S(0, 1.75, 0.55), rightLowerArm: S(0, 0.25, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.6, 0), ...deep }, { hip: -0.13 }],
-				[0.42, { chest: S(0.12, 0.7, 0), spine: S(0.1, 0.45, 0), rightUpperArm: S(0, 1.95, 0.7), rightLowerArm: S(0, 0.35, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.6, 0), ...deep }, { hip: -0.13 }]
-			],
-			cut2: [
-				[0, { chest: S(0.12, 0.7, 0), spine: S(0.1, 0.45, 0), rightUpperArm: S(0, 1.95, 0.5), rightLowerArm: S(0, 0.5, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.6, 0), ...deep }, { hip: -0.13 }],
-				[0.16, { chest: S(0, -0.65, 0), spine: S(0, -0.4, 0), rightUpperArm: S(0, 0.2, -0.45), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -0.9, -0.5), leftLowerArm: S(0, -0.9, 0), rightUpperLeg: S(-0.7, 0, -0.1), rightLowerLeg: S(0.7, 0, 0), leftUpperLeg: S(0.5, 0, 0.1), leftLowerLeg: S(0.4, 0, 0) }, { hip: -0.12 }],
-				[0.42, { chest: S(0, -0.75, 0), spine: S(0, -0.45, 0), rightUpperArm: S(0, 0, -0.55), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -0.9, -0.5), leftLowerArm: S(0, -0.9, 0), rightUpperLeg: S(-0.7, 0, -0.1), rightLowerLeg: S(0.7, 0, 0), leftUpperLeg: S(0.5, 0, 0.1), leftLowerLeg: S(0.4, 0, 0) }, { hip: -0.12 }]
-			],
-			cut3: [
-				[0, { chest: S(0.1, -0.5, 0), rightUpperArm: S(0, 0.2, 0.1), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.2, -0.3), leftLowerArm: S(0, -0.3, 0), ...deep }, { hip: -0.16, turn: -0.4 }],
-				[0.36, { chest: S(0.14, 0.4, 0), rightUpperArm: S(0, 0.7, 0.1), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.2, -0.2), leftLowerArm: S(0, -0.3, 0), ...deep }, { hip: -0.2, turn: 6.28319 }],
-				[0.55, { chest: S(0.14, 0.5, 0), rightUpperArm: S(0, 0.9, 0.2), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.2, -0.3), leftLowerArm: S(0, -0.3, 0), ...deep }, { hip: -0.2, turn: 6.28319 }]
-			],
-			cut4: [
-				[0, { chest: S(-0.2, -0.3, 0), rightUpperArm: S(0, 0.2, -0.9), rightLowerArm: S(0, 0.7, -0.4), leftUpperArm: S(0, -0.4, 0.9), leftLowerArm: S(0, -0.7, 0.4), leftUpperLeg: S(-0.8, 0, 0), leftLowerLeg: S(1.2, 0, 0), rightLowerLeg: S(0.5, 0, 0) }, { hip: 0.1 }],
-				[0.2, { chest: S(-0.35, -0.2, 0), spine: S(-0.15, 0, 0), rightUpperArm: S(0, 0.1, -1.25), rightLowerArm: S(0, 0.9, -0.3), leftUpperArm: S(0, -0.1, 1.2), leftLowerArm: S(0, -0.9, 0.3), leftUpperLeg: S(-1, 0, 0), leftLowerLeg: S(1.4, 0, 0), rightUpperLeg: S(0.2, 0, 0), rightLowerLeg: S(0.9, 0, 0) }, { hip: 0.42 }],
-				[0.3, { chest: S(0.5, 0.2, 0), spine: S(0.35, 0, 0), rightUpperArm: S(0, 1.45, 0.75), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -1.35, -0.75), leftLowerArm: S(0, -0.3, 0), leftUpperLeg: S(-1.15, 0, 0.1), leftLowerLeg: S(1.25, 0, 0), rightUpperLeg: S(0.5, 0, -0.1), rightLowerLeg: S(1, 0, 0), rightFoot: S(0.4, 0, 0) }, { hip: -0.36 }],
-				[0.8, { chest: S(0.5, 0.2, 0), spine: S(0.35, 0, 0), rightUpperArm: S(0, 1.45, 0.85), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -1.3, -0.8), leftLowerArm: S(0, -0.3, 0), leftUpperLeg: S(-1.15, 0, 0.1), leftLowerLeg: S(1.25, 0, 0), rightUpperLeg: S(0.5, 0, -0.1), rightLowerLeg: S(1, 0, 0), rightFoot: S(0.4, 0, 0) }, { hip: -0.36 }]
-			],
-			// draws a circle in the air and throws the hand up
-			call: [
-				[0, { chest: S(0.12, -0.3, 0), rightUpperArm: S(0, 0.6, 0.9), rightLowerArm: S(0, 0.7, 0), leftUpperArm: S(0, -0.3, -0.95), leftLowerArm: S(0, -1.1, 0) }],
-				[0.28, { chest: S(-0.16, 0.3, 0), rightUpperArm: S(0, 0.55, -1.2), rightLowerArm: S(0, 0.15, -0.15), leftUpperArm: S(0, 0.15, -0.8), leftLowerArm: S(0, -0.5, 0), head: S(-0.22, 0.2, 0), leftUpperLeg: S(-0.3, 0, 0.1), leftLowerLeg: S(0.3, 0, 0), rightUpperLeg: S(0.25, 0, -0.08) }, { hip: -0.03 }],
-				[0.9, { chest: S(-0.16, 0.3, 0), rightUpperArm: S(0, 0.5, -1.25), rightLowerArm: S(0, 0.1, -0.1), leftUpperArm: S(0, 0.15, -0.8), leftLowerArm: S(0, -0.5, 0), head: S(-0.22, 0.2, 0), leftUpperLeg: S(-0.3, 0, 0.1), leftLowerLeg: S(0.3, 0, 0), rightUpperLeg: S(0.25, 0, -0.08) }, { hip: -0.03 }]
-			],
-			// gathers at the hip, then both palms out
-			thrust: [
-				[0, { chest: S(0.1, -0.6, 0), spine: S(0, -0.3, 0), rightUpperArm: S(0, 0.2, 0.95), rightLowerArm: S(0, 1.3, 0), leftUpperArm: S(0, -1.2, -0.9), leftLowerArm: S(0, -1, 0), ...deep }, { hip: -0.14 }],
-				[0.32, { chest: S(0.1, -0.75, 0), spine: S(0, -0.35, 0), rightUpperArm: S(0, 0, 0.95), rightLowerArm: S(0, 1.5, 0), leftUpperArm: S(0, -1.2, -0.9), leftLowerArm: S(0, -1.2, 0), ...deep }, { hip: -0.2 }],
-				[0.44, { chest: S(0.16, 0.25, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.02), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, -1.4, -0.1), leftLowerArm: S(0, -0.1, 0), ...deep }, { hip: -0.16 }],
-				[1, { chest: S(0.16, 0.25, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.02), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, -1.4, -0.1), leftLowerArm: S(0, -0.1, 0), ...deep }, { hip: -0.16 }]
-			],
-			// up on his toes, then a palm to the ground
-			slam: [
-				[0, { chest: S(-0.2, 0, 0), rightUpperArm: S(0, 0.3, -1), rightLowerArm: S(0, 0.4, 0), leftUpperArm: S(0, -0.2, -0.6), leftLowerArm: S(0, -0.6, 0) }, { hip: 0.02 }],
-				[0.2, { chest: S(-0.3, -0.2, 0), rightUpperArm: S(0, 0.3, -1.3), rightLowerArm: S(0, 0.5, 0), leftUpperArm: S(0, -0.2, -0.5), leftLowerArm: S(0, -0.6, 0), leftUpperLeg: S(-0.7, 0, 0), leftLowerLeg: S(1.1, 0, 0) }, { hip: 0.22 }],
-				[0.31, { chest: S(0.7, 0.25, 0), spine: S(0.5, 0.1, 0), rightUpperArm: S(0, 1.1, 1.05), rightLowerArm: S(0, 0, 0), leftUpperArm: S(0, 0.7, -0.35), leftLowerArm: S(0, -0.3, 0), head: S(-0.5, 0, 0), leftUpperLeg: S(-1.55, 0, 0.15), leftLowerLeg: S(1.75, 0, 0), rightUpperLeg: S(0.1, 0, -0.1), rightLowerLeg: S(1.65, 0, 0), rightFoot: S(0.5, 0, 0) }, { hip: -0.52 }],
-				[1.1, { chest: S(0.7, 0.25, 0), spine: S(0.5, 0.1, 0), rightUpperArm: S(0, 1.1, 1.05), rightLowerArm: S(0, 0, 0), leftUpperArm: S(0, 0.7, -0.35), leftLowerArm: S(0, -0.3, 0), head: S(-0.5, 0, 0), leftUpperLeg: S(-1.55, 0, 0.15), leftLowerLeg: S(1.75, 0, 0), rightUpperLeg: S(0.1, 0, -0.1), rightLowerLeg: S(1.65, 0, 0), rightFoot: S(0.5, 0, 0) }, { hip: -0.52 }]
-			],
-			// a finger to the bridge of his glasses
-			glasses: [
-				[0, { chest: S(0.06, 0.1, 0), head: S(0.22, 0, 0), rightUpperArm: S(0, 0.9, 0.75), rightLowerArm: S(0, 1.9, 0), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }],
-				[0.35, { chest: S(0.06, 0.1, 0), head: S(0.18, 0, 0), rightUpperArm: S(0, 0.62, 0.42), rightLowerArm: S(0, 2.33, -0.38), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }],
-				[0.6, { chest: S(-0.02, 0.1, 0), head: S(-0.04, 0, 0), rightUpperArm: S(0, 0.62, 0.34), rightLowerArm: S(0, 2.36, -0.5), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }],
-				[1.4, { chest: S(-0.04, 0.05, 0), head: S(-0.06, 0, 0), rightUpperArm: S(0, 0.62, 0.34), rightLowerArm: S(0, 2.36, -0.5), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }]
-			],
-			// one arm to the sky, then brought down
-			command: [
-				[0, { chest: S(-0.1, 0, 0), rightUpperArm: S(0, 0.8, 0.2), rightLowerArm: S(0, 1.2, 0), leftUpperArm: S(0, 0.25, -0.9), leftLowerArm: S(0, -0.4, 0) }],
-				[0.25, { chest: S(-0.22, 0.15, 0), head: S(-0.35, 0, 0), rightUpperArm: S(0, 0.2, -1.4), rightLowerArm: S(0, 0, -0.05), leftUpperArm: S(0, 0.35, -0.75), leftLowerArm: S(0, -0.35, 0), leftUpperLeg: S(-0.15, 0, 0.16), rightUpperLeg: S(0.12, 0, -0.16) }],
-				[1.35, { chest: S(-0.22, 0.15, 0), head: S(-0.35, 0, 0), rightUpperArm: S(0, 0.2, -1.4), rightLowerArm: S(0, 0, -0.05), leftUpperArm: S(0, 0.35, -0.75), leftLowerArm: S(0, -0.35, 0), leftUpperLeg: S(-0.15, 0, 0.16), rightUpperLeg: S(0.12, 0, -0.16) }],
-				[1.6, { chest: S(0.2, 0.4, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.3), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.4, 0), ...deep }, { hip: -0.14 }],
-				[2.2, { chest: S(0.2, 0.4, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.3), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.4, 0), ...deep }, { hip: -0.14 }]
-			]
-		},
 		fist = /(Index|Middle|Ring|Little)(Proximal|Intermediate|Distal)/;
 	let blink = 0;
 	const hw = V(0, 0, 0),
@@ -502,6 +443,12 @@ export function makeHero(bytes, atlas, SM) {
 		// quick off the mark, soft at the end
 		return [a, b, 1 - (1 - f) ** 2.2];
 	};
+	/** How an act moves the whole of him: round, over, and off the ground. */
+	const sway = (name, t) => {
+		if (!acts[name]) return [0, 0, 0];
+		const [a, b, f] = beat(acts[name], t);
+		return ['turn', 'pitch', 'up'].map((k) => (a[2]?.[k] ?? 0) * (1 - f) + (b[2]?.[k] ?? 0) * f);
+	};
 	const pose = (o) => {
 		const { t, ph, run, move, air, fly, look = 0, smile = 0 } = o,
 			mv = Math.max(0, Math.min(1, move));
@@ -511,8 +458,12 @@ export function makeHero(bytes, atlas, SM) {
 		hipAt(clips.walk, ph * clips.walk.T, P);
 		hip.addScaledVector(P, mv * (1 - run));
 		hip.multiplyScalar(1 - air);
+		const climb = Math.max(0, Math.min(1, (3.5 - (o.vy ?? 0)) / 7)),
+			legs = loose.has(o.act) ? 1 - mv : 1,
+			worn = (o.worn ?? 0) * (1 - mv) * (1 - air) * (1 - o.cast);
+		if (worn) hip.y -= worn * (0.075 + 0.012 * Math.sin(t * 5));
 		const act = o.cast > 0.01 && acts[o.act] && beat(acts[o.act], o.actT);
-		if (act) hip.y += o.cast * ((act[0][2]?.hip ?? 0) * (1 - act[2]) + (act[1][2]?.hip ?? 0) * act[2]);
+		if (act) hip.y += o.cast * legs * ((act[0][2]?.hip ?? 0) * (1 - act[2]) + (act[1][2]?.hip ?? 0) * act[2]);
 		for (let i = 0; i < nb; i++) {
 			const n = meta.bones[i];
 			samp(clips.idle, t, i, Q);
@@ -530,13 +481,19 @@ export function makeHero(bytes, atlas, SM) {
 				Q.slerp(Q2, o.wave);
 			}
 			if (air > 0.001) {
-				const g = glide[n];
+				const g = glide[n] ?? rise[n];
 				if (g) {
-					const fl = /Arm/.test(n) ? fly : 1;
-					E.set(g[0], g[1], g[2] * (fl > 0.5 || !/Arm/.test(n) ? 1 : 0.2));
-					if (/Leg|Foot/.test(n)) E.x += Math.sin(t * 2.1 + i) * 0.06;
-					Q2.setFromEuler(E);
-					Q.slerp(Q2, air);
+					// climbing, falling, and under the wing
+					QA.identity();
+					QB.identity();
+					if (rise[n]) QA.setFromEuler(E.set(...rise[n]));
+					if (fall[n]) QB.setFromEuler(E.set(...fall[n]));
+					QA.slerp(QB, climb);
+					QB.identity();
+					if (glide[n]) QB.setFromEuler(E.set(...glide[n]));
+					QA.slerp(QB, fly);
+					if (/Leg|Foot|LowerArm/.test(n)) QA.multiply(QB.setFromEuler(E.set(Math.sin(t * (fly > 0.5 ? 2.1 : 7) + i) * 0.06, 0, 0)));
+					Q.slerp(QA, air);
 				}
 			}
 			if (act && (act[0][1][n] || act[1][1][n])) {
@@ -546,7 +503,12 @@ export function makeHero(bytes, atlas, SM) {
 				QB.identity();
 				if (a) QA.setFromEuler(E.set(...a));
 				if (b) QB.setFromEuler(E.set(...b));
-				Q.slerp(QA.slerp(QB, act[2]), o.cast);
+				Q.slerp(QA.slerp(QB, act[2]), o.cast * (/Leg|Foot/.test(n) ? legs : 1));
+			}
+			if (worn && spent[n]) {
+				E.set(...spent[n]);
+				if (n === 'chest') E.x += Math.sin(t * 5) * 0.05;
+				Q.slerp(Q2.setFromEuler(E), worn);
 			}
 			const m = n.match(fist);
 			if (m) {
@@ -573,7 +535,8 @@ export function makeHero(bytes, atlas, SM) {
 		});
 		const c = t % 4.3;
 		blink = c < 0.16 ? Math.sin((c / 0.16) * Math.PI) : 0;
-		u.uM.value.set(blink, smile);
+		// his eyes screw shut when it hurts
+		u.uM.value.set(Math.max(blink, o.pain ?? 0), smile * (1 - (o.pain ?? 0)));
 		sword.visible = o.armed > 0.02;
 		edge.on.value = o.armed;
 		sword.scale.setScalar(0.3 + 0.7 * Math.min(1, o.armed * 2));
@@ -587,11 +550,5 @@ export function makeHero(bytes, atlas, SM) {
 		}
 		root.updateMatrixWorld(true);
 	};
-	/** How far round a spinning stroke has turned him. */
-	const twist = (name, t) => {
-		if (!acts[name]) return 0;
-		const [a, b, f] = beat(acts[name], t);
-		return (a[2]?.turn ?? 0) * (1 - f) + (b[2]?.turn ?? 0) * f;
-	};
-	return { root, pose, twist, casters, meta };
+	return { root, pose, sway, casters, meta };
 }

@@ -87,6 +87,8 @@ function Stage({ support }: { support: Support }) {
 	const [engine, setEngine] = useState<World | null>(null);
 	/** What Willy could open here: a project's id, the guide, or nothing. */
 	const [near, setNear] = useState<string | null>(null);
+	/** A dozing critter that Willy could make friends with. */
+	const [sleeper, setSleeper] = useState<string | null>(null);
 	const [progress, add] = useProgress();
 	/** Between two places: the screen is covered while Willy moves. */
 	const [warping, setWarping] = useState(false);
@@ -226,6 +228,9 @@ function Stage({ support }: { support: Support }) {
 	};
 	/** Opens what Willy stands beside. */
 	const meet = (what = near) => {
+		if (!what) return void world.current?.pat();
+		const beside = world.current?.spots.find((s) => (s.id ?? 'guide') === what);
+		if (beside) world.current!.meet(beside.x, beside.z, what === 'guide' ? 'greet' : 'reach');
 		if (what === 'guide') show('talk');
 		else if (what) visit(spotOf(what));
 	};
@@ -331,10 +336,12 @@ function Stage({ support }: { support: Support }) {
 					energy.current.style.setProperty('--full', String(hp / max));
 					energy.current.lastElementChild!.textContent = `${Math.round(hp)} / ${max}`;
 				}
-				if (hp <= 0) fallen.current();
+				// once he has sunk to his knees
+				if (hp <= 0 && (w.S.out ?? 0) < 1.2) fallen.current();
 				const close = w.S.air ? undefined : w.spots.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < REACH);
 				const beside = close ? (close.id ?? 'guide') : null;
 				setNear(beside);
+				setSleeper(close ? null : w.tame());
 				if (bound.current && !w.S.to) {
 					if (bound.current === beside) meeting.current(beside);
 					bound.current = null;
@@ -682,6 +689,13 @@ function Stage({ support }: { support: Support }) {
 							<kbd aria-hidden="true">F</kbd>
 							<Icon name={near === 'guide' ? 'chat' : 'star'} />
 							{near === 'guide' ? `Talk to ${guide.name}` : spotOf(near).title}
+						</button>
+					)}
+					{!near && sleeper && !busy && (
+						<button type="button" className={styles.prompt} data-card={open >= 0 || undefined} onClick={() => meet()}>
+							<kbd aria-hidden="true">F</kbd>
+							<Icon name="paw" />
+							Pat the {sleeper}
 						</button>
 					)}
 					<p ref={energy} className={styles.energy} hidden={!played} aria-hidden="true">

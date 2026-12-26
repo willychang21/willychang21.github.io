@@ -29,6 +29,8 @@ export interface WorldState {
 	foe: Critter | null;
 	/** The critter under the pointer: its life bar shows. */
 	over?: Critter | null;
+	/** Seconds left on his knees, once he has no energy. */
+	out?: number;
 	/** Critters are after him. */
 	fight?: boolean;
 	/** Sprinting. */
@@ -65,6 +67,11 @@ export interface World {
 	jump(): void;
 	/** One stroke of the sword, at what is close. Four in a row make a combo. */
 	attack(): boolean;
+	/** Turns to somebody at (x, z) and greets them, or reaches for a star. */
+	meet(x: number, z: number, how: 'greet' | 'reach'): void;
+	/** The name of the dozing critter beside him, and a hand held out to it: it wakes a friend. */
+	tame(): string | null;
+	pat(): boolean;
 	/** A quick step in which nothing can touch him. */
 	dash(): void;
 	/** Sends Willy to a point on the ground, to `near` metres from it. */

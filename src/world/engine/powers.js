@@ -47,9 +47,17 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		burst(c.p.x, y, c.p.z, 8, [rgb(tone), WHITE], 4.5, 0.2, 0.4, 1);
 		if (!critters.hurt(c, n, dx, dz, up)) return;
 		S.tally++;
-		burst(c.p.x, y, c.p.z, 26, KINDS[c.code].bits.map(hex), 4, 0.18, 1, 2, 11);
-		burst(c.p.x, y, c.p.z, 10, [rgb(GOLD), WHITE], 2.6, 0.42, 0.8, 1);
-		orb(c.p.x, y, c.p.z, 1.6, 0.4, tone, '#ffffff');
+		S.won = 2.5;
+		S.hold = still ? 0 : 0.07;
+		// it is thrown clear, and bursts where it gets to
+		c.burst = () => shed(c, tone);
+	};
+	const shed = (c, tone) => {
+		const y = c.p.y + c.h + 0.7;
+		burst(c.p.x, y, c.p.z, 30, KINDS[c.code].bits.map(hex), 4.6, 0.18, 1, 2, 11);
+		burst(c.p.x, y, c.p.z, 12, [rgb(GOLD), WHITE], 2.8, 0.42, 0.8, 1);
+		orb(c.p.x, y, c.p.z, 1.8, 0.4, tone, '#ffffff');
+		flare(c.p.x, y, c.p.z, 2.2, 0.3, GOLD, '#ffffff', 0.9);
 		// what it leaves behind flies to him
 		for (let i = 0; i < 5; i++) {
 			const from = [c.p.x, y, c.p.z],
@@ -100,7 +108,7 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		return near[1];
 	};
 	const attack = () => {
-		if (S.lift || S.shot || (S.air && S.fly)) return false;
+		if (S.lift || S.shot || S.stun > 0 || (S.air && S.fly)) return false;
 		if (S.busy > 0) {
 			again = S.busy < 0.3;
 			return true;
@@ -678,39 +686,176 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		}
 	};
 
-	/** Somebody's attack has reached him. */
-	S.struck = (much, x, z) => {
+	/** Starts one of his acts (acts.js) for `secs`; `still` of those his feet stay put, and in `stun` he can do nothing else. */
+	const play = (name, secs, feet = 0, stun = 0) => {
+		S.act = name;
+		S.actT = 0;
+		S.cast = secs;
+		S.busy = Math.max(S.busy ?? 0, feet);
+		S.stun = Math.max(S.stun, stun);
+	};
+	/** Whether his hands are free for something that does not matter. */
+	const idle = () => !ship && !S.busy && !S.stun && S.cast <= 0.1 && !S.air && !S.lift;
+	/** A ghost of light where he was, for what is too quick to see. */
+	const ghost = (a, b) => {
+		const { x, y, z } = S.p;
+		for (let i = 0; i < 12; i++) spark(x + (R() - 0.5) * 0.5, y + 0.15 + i * 0.13, z + (R() - 0.5) * 0.5, 0, 0.2, 0, 0.42, 0.4, rgb(i % 3 ? a : b));
+	};
+	/** Beaten: he sinks to his knees and the critters lose interest. The page takes him to a waypoint, where he gets up again. */
+	const faint = () => {
+		play('down', 3, 3, 3);
+		S.safe = 6;
+		S.out = 3.2;
+		S.to = S.foe = null;
+		S.hits.push({ x: S.p.x, y: S.p.y + 2, z: S.p.z, word: 'Out of energy' });
+	};
+	/** Somebody's attack, from (x, z), has reached him. A `heavy` one takes him off his feet. */
+	S.struck = (much, x, z, heavy = false) => {
 		if (S.safe > 0 || S.auto) return;
+		const dx = S.p.x - x,
+			dz = S.p.z - z,
+			d = Math.hypot(dx, dz) || 1,
+			ax = dx / d,
+			az = dz / d;
 		if (S.dash > 0) {
+			// at the last moment: a turn on one foot, and time slows for the others
 			S.hits.push({ x: S.p.x, y: S.p.y + 1.9, z: S.p.z, word: 'Dodged' });
-			S.safe = 0.3;
+			S.safe = 0.7;
+			ghost(STEEL, '#ffffff');
+			play('evade', 0.5, 0.2);
+			S.freeze = still ? 0 : 0.35;
+			ripple(S.p.x, S.p.z, 2.4, 0.5, 0.5, STEEL, '#ffffff');
 			return;
 		}
 		if (S.shield > 0) {
 			domeU.hit.value = 1;
 			S.shield = Math.max(0.5, S.shield - 0.8);
 			S.hits.push({ x: S.p.x, y: S.p.y + 1.9, z: S.p.z, word: 'Blocked' });
+			S.safe = 0.25;
+			if (idle()) {
+				S.yaw = Math.atan2(-ax, -az);
+				play('guard', 0.45, 0.2);
+			}
+			S.px += ax * 2;
+			S.pz += az * 2;
+			flare(S.p.x - ax * 1.4, S.p.y + 1.1, S.p.z - az * 1.4, 1.3, 0.3, VIOLET, '#ffffff', 0.8);
+			burst(S.p.x - ax * 1.4, S.p.y + 1.1, S.p.z - az * 1.4, 8, [rgb(VIOLET), rgb(LILAC)], 3.4, 0.2, 0.4, 2, 7);
 			return;
 		}
-		const dx = S.p.x - x,
-			dz = S.p.z - z,
-			d = Math.hypot(dx, dz) || 1,
-			n = Math.round(much * (0.9 + R() * 0.2));
+		const n = Math.round(much * (0.9 + R() * 0.2)),
+			y = S.p.y + 1.05;
 		S.hp = Math.max(0, S.hp - n);
-		S.safe = 0.7;
-		S.hurt = 1;
+		S.hurt = heavy ? 0.9 : 0.65;
+		S.pain = 1;
 		S.calm = 0;
-		S.px += (dx / d) * 6;
-		S.pz += (dz / d) * 6;
-		shake(0.2);
 		S.hits.push({ x: S.p.x, y: S.p.y + 1.9, z: S.p.z, n, mine: true });
-		burst(S.p.x, S.p.y + 1, S.p.z, 8, [[1, 0.5, 0.4], WHITE], 4, 0.2, 0.4, 1);
+		// where it caught him
+		flare(S.p.x - ax * 0.35, y, S.p.z - az * 0.35, heavy ? 1 : 0.65, 0.2, '#ff6a4a', '#ffffff', 0.9);
+		burst(S.p.x - ax * 0.3, y, S.p.z - az * 0.3, heavy ? 18 : 9, [[1, 0.5, 0.36], [1, 0.86, 0.6], WHITE], heavy ? 6 : 4, 0.2, 0.42, 1);
+		S.hold = still ? 0 : heavy ? 0.09 : 0.05;
+		if (!S.hp) return faint();
+		// room behind him to fall, or he only staggers
+		let room = !S.air || !S.fly;
+		for (let q = 0.4; q < 3.6; q += 0.4) {
+			const X = S.p.x + ax * q,
+				Z = S.p.z + az * q;
+			if (Math.abs(at(X, Z) - S.p.y) > 0.35 + q * 0.6 || solids.at(X, S.p.y + 0.5, Z, 0.35)) room = false;
+		}
+		if (heavy && room) {
+			S.yaw = Math.atan2(-ax, -az);
+			S.armed = 0;
+			again = false;
+			play('knock', 2, 2, 1.75);
+			S.safe = 2.6;
+			S.px += ax * 7;
+			S.pz += az * 7;
+			S.to = null;
+			shake(0.42);
+			after(0.46, () => {
+				ripple(S.p.x + ax * 0.8, S.p.z + az * 0.8, 1.9, 0.45, 0.45, '#d8c8a0', CREAM);
+				burst(S.p.x + ax * 0.8, S.p.y + 0.15, S.p.z + az * 0.8, 14, [[0.6, 0.56, 0.44], [0.75, 0.7, 0.55]], 2.6, 0.3, 0.6, 0, 3);
+				shake(0.16);
+			});
+			return;
+		}
+		// which side it came from decides how he takes it
+		const side = Math.atan2(Math.sin(Math.atan2(-ax, -az) - S.yaw), Math.cos(Math.atan2(-ax, -az) - S.yaw)),
+			way = Math.abs(side) < 0.8 ? 'F' : Math.abs(side) > 2.35 ? 'B' : side > 0 ? 'L' : 'R';
+		S.safe = 0.7;
+		// a blow does not stop a skill, only a stroke of the sword
+		if (S.busy < 0.05 || S.act?.startsWith('cut')) {
+			again = false;
+			play(`flinch${way}`, 0.48, heavy ? 0.42 : 0.24, heavy ? 0.42 : 0.2);
+		}
+		S.px += ax * (heavy ? 7 : 4.5);
+		S.pz += az * (heavy ? 7 : 4.5);
+		shake(heavy ? 0.34 : 0.2);
+	};
+	/** What his legs and the wing report. */
+	S.on = (what, hard = 0) => {
+		const { x, y, z } = S.p;
+		if (what === 'jump') {
+			// a push off the ground, and no more
+			for (let i = 0; i < 8; i++) spark(x, y + 0.08, z, Math.sin(i * 0.785) * 1.5, 0.4, Math.cos(i * 0.785) * 1.5, 0.34, 0.35, [0.55, 0.53, 0.42]);
+		} else if (what === 'open') {
+			play('open', 0.55);
+			ghost('#ffffff', '#9fdcff');
+			circle(x, z, 1.5, 0.7, '#7fd0ff', '#ffffff', { n: 5, y: y + 0.1, spin: 5 });
+			[-1, 1].forEach((e) =>
+				ribbon(0.06, '#9fdcff', '#ffffff', (t) => (t > 1 || !S.fly ? null : [S.p.x + Math.cos(S.yaw) * e * 1.6, S.p.y + 2.15, S.p.z - Math.sin(S.yaw) * e * 1.6]), 1.5, 0.4)
+			);
+		} else if (what === 'launch') {
+			play('launch', 1.25);
+			circle(x, z, 3, 1.5, STEEL, '#ffffff', { n: 8, spin: 4 });
+			// the wind comes in to him from all round
+			for (let i = 0; i < 5; i++) {
+				const a = i * 1.257;
+				after(i * 0.12, () => ribbon(0.07, STEEL, '#ffffff', (t) => (t > 0.8 ? null : [S.p.x + Math.sin(a + t * 6) * (3.2 - t * 3.6), S.p.y + 0.2 + t * 1.2, S.p.z + Math.cos(a + t * 6) * (3.2 - t * 3.6)]), 1.1, 0.3));
+			}
+		} else if (what === 'soar') {
+			play('soar', 1.05);
+			pillar(x, y, z, 1.3, 12, 0.8, STEEL, '#ffffff');
+			ripple(x, z, 5.5, 1.8, 0.8, '#bfe6ff', '#ffffff');
+			burst(x, y + 0.2, z, 26, [[0.6, 0.57, 0.45], [0.8, 0.9, 1]], 5, 0.42, 0.8, 0, 3);
+			shake(0.3);
+			[0, 2.09, 4.19].forEach((a) => ribbon(0.09, '#bfe6ff', '#ffffff', (t) => (t > 1.2 ? null : [S.p.x + Math.sin(a + t * 9) * 0.8, S.p.y + 0.3, S.p.z + Math.cos(a + t * 9) * 0.8]), 1.7, 0.5));
+		} else if (what === 'land') {
+			if (hard > 13) {
+				play('landHard', 0.75, 0.5);
+				ripple(x, z, 3.2, 0.7, 0.55, '#e6d9b0', '#ffffff');
+				shake(0.22);
+			} else if (hard > 4) play('land', 0.28);
+		} else if (what === 'touch') play('touch', 0.45);
+		else if (what === 'dash') {
+			play('dash', 0.4);
+			ghost(STEEL, '#ffffff');
+			ripple(x, z, 1.7, 0.35, 0.3, STEEL, '#ffffff');
+		}
+	};
+	/** To somebody he meets: Bit, a star, or a critter that has not minded him. */
+	const meet = (x, z, how) => {
+		if (!idle()) return;
+		S.yaw = Math.atan2(x - S.p.x, z - S.p.z);
+		play(how, { greet: 1.2, reach: 1.7, pat: 1.8 }[how], how === 'pat' ? 1.5 : 0.4);
+	};
+	/** Makes a friend of a dozing critter close by: it wakes, and follows him for a while. */
+	const pat = () => {
+		const c = critters.tame(S);
+		if (!c || !idle()) return false;
+		S.to = S.foe = null;
+		// down to its height, an arm's length away
+		const a = Math.atan2(S.p.x - c.p.x, S.p.z - c.p.z);
+		S.px += Math.sin(a) * Math.max(0, c.r + 0.75 - Math.hypot(S.p.x - c.p.x, S.p.z - c.p.z)) * 3;
+		S.pz += Math.cos(a) * Math.max(0, c.r + 0.75 - Math.hypot(S.p.x - c.p.x, S.p.z - c.p.z)) * 3;
+		meet(c.p.x, c.p.z, 'pat');
+		after(0.8, () => critters.befriend(c));
+		return true;
 	};
 
 	const skills = [swarm, stream, shell, shipIt];
 	/** Uses a skill, by its place in the list. False while it is still recharging. */
 	const cast = (i) => {
-		if (S.ready[i] > 0 || ship || S.busy > 0.35 || (S.air && S.fly && i !== 0)) return false;
+		if (S.ready[i] > 0 || ship || S.stun > 0 || S.busy > 0.35 || (S.air && S.fly && i !== 0)) return false;
 		S.ready[i] = COOLDOWN[i];
 		S.armed = 0;
 		again = false;
@@ -733,6 +878,8 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 
 	let dust = 0,
 		aloft = 0,
+		bored = 0,
+		fought = false,
 		mark = null;
 	const step = (dt) => {
 		for (let i = 0; i < 4; i++) S.ready[i] = Math.max(0, S.ready[i] - dt);
@@ -747,8 +894,25 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		S.shake = (S.shake ?? 0) * Math.exp(-dt * 6);
 		S.flash = Math.max(0, (S.flash ?? 0) - dt * 2.2);
 		S.hurt = Math.max(0, (S.hurt ?? 0) - dt * 1.6);
+		S.pain = Math.max(0, (S.pain ?? 0) - dt * 2.4);
+		S.out = Math.max(0, (S.out ?? 0) - dt);
+		// the last of them is beaten: a fist in the air
+		if (S.fight) fought = true;
+		else if (fought && idle() && S.sp < 1 && S.goal == null) {
+			if (S.won > 0) play('cheer', 1.5);
+			fought = false;
+		}
+		S.won = Math.max(0, (S.won ?? 0) - dt);
+		// left to himself he looks round, stretches, or sees to his glasses
+		bored = idle() && S.sp < 0.3 && !S.fight && !S.auto && S.see == null && !still ? bored + dt : 0;
+		if (bored > 7) {
+			bored = -5;
+			const act = ['scan', 'stretch', 'glasses'][Math.floor(R() * 3)];
+			play(act, { scan: 3.1, stretch: 2.6, glasses: 1.4 }[act]);
+		}
+		if ((S.act === 'scan' || S.act === 'stretch') && S.sp > 0.5) S.cast = Math.min(S.cast, 0.1);
 		// he gets his breath back once things are quiet
-		S.calm = S.fight ? 0 : (S.calm ?? 0) + dt;
+		S.calm = S.fight || S.out ? 0 : (S.calm ?? 0) + dt;
 		if (S.calm > 3) S.hp = Math.min(S.max, S.hp + S.max * 0.22 * dt);
 		if (was > 0 && !S.busy && again) attack();
 		// one click on a critter, and he sees it through
@@ -773,7 +937,7 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		}
 		if (aloft && !S.air) for (let i = 0; i < 14; i++) spark(S.p.x, S.p.y + 0.1, S.p.z, Math.sin(i * 0.45) * 2.6, 0.5, Math.cos(i * 0.45) * 2.6, 0.5, 0.45, [0.55, 0.53, 0.42]);
 		aloft = S.air;
-		if (S.dash) for (let i = 0; i < 2; i++) spark(S.p.x, S.p.y + 0.3 + R() * 1.4, S.p.z, 0, 0, 0, 0.4, 0.35, rgb(STEEL), i);
+		if (S.dash) for (let i = 0; i < 3; i++) spark(S.p.x, S.p.y + 0.3 + R() * 1.4, S.p.z, 0, 0, 0, 0.4, 0.35, rgb(STEEL), i);
 		bots.forEach((b) => {
 			if (b.on <= 0) return;
 			b.on -= dt;
@@ -821,5 +985,5 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 			b.m.scale.setScalar(1.5 * Math.min(1, b.on * 4, (9 - b.on) * 5 + 0.05));
 		});
 	};
-	return { cast, attack, step, draw, arrive };
+	return { cast, attack, step, draw, arrive, meet, pat };
 }

@@ -114,6 +114,12 @@
 	font-size: 1.375rem;
 }
 
+.notes :global(.hit) b[data-word='soft'] {
+	color: #ffd3dc;
+	font-size: 1.125rem;
+	-webkit-text-stroke-width: 2px;
+}
+
 .notes :global(.hit) b[data-mine] {
 	color: #ff8f7d;
 }

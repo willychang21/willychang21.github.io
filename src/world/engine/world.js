@@ -933,6 +933,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	const teleport = (i) => {
 		const { at: a, to } = PLACES[i];
 		move.teleport(to[0], to[1], a[0], a[1], PLACES[i].up);
+		// he comes to in the light of the waypoint
+		if (S.act === 'down' && S.cast > 0) Object.assign(S, { out: 0, actT: 2.1, cast: 1, stun: 0.5, busy: 0.5 });
 		powers.arrive();
 	};
 	const pose = () => {
@@ -943,16 +945,29 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		me.position.copy(S.p);
 		me.rotation.set(0, S.yaw, 0);
 		me.rotateZ(-S.bank * 0.7 * S.f);
-		S.c = mix(S.c || 0, S.cast > 0.1 && !S.fly ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
+		S.c = mix(S.c || 0, S.cast > 0.1 && (!S.fly || S.act === 'open' || S.act === 'soar') ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
 		S.arm = mix(S.arm || 0, S.armed > 0 && !S.fly ? 1 : 0, 0.2);
-		if (S.c > 0.05 && S.cast > 0.1) me.rotateY(hero.twist(S.act, S.actT));
+		if (S.c > 0.05 && S.cast > 0.1) {
+			const [turn, pitch, up] = hero.sway(S.act, S.actT).map((v, i) => (i ? v * S.c : v));
+			me.rotateY(turn);
+			if (pitch) {
+				// thrown on his back, he lies along the slope behind him
+				const b = pitch < 0 ? -1.5 : 1.5,
+					rise = Math.atan2(at(S.p.x + Math.sin(S.yaw) * b, S.p.z + Math.cos(S.yaw) * b) - S.p.y, 1.5);
+				me.rotateX(pitch + (-pitch / 1.45) * Math.max(-0.7, Math.min(0.7, rise)));
+			}
+			me.position.y += up;
+		}
 		hero.pose({
 			t,
 			ph: S.ph,
 			run: sm(1.8, 4.2, S.sp),
 			move: S.air ? 0 : sm(0.1, 1.4, S.sp),
 			air: S.a,
+			vy: S.vy,
 			fly: S.f,
+			pain: S.pain,
+			worn: (S.worn = mix(S.worn || 0, S.hp < S.max * 0.3 && !S.auto ? 1 : 0, 0.06)),
 			look: (1 - sm(0, 1, S.sp)) * Math.sin(t * 0.45) * 0.6,
 			smile: 0.55,
 			wave: S.w,
@@ -1227,7 +1242,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		pose();
 		view(dt);
 		who.value.copy(S.p);
-		critters.draw(S.t, cam.position, trod.value);
+		critters.draw(S.t, cam.position, trod.value, S);
 		spots.draw(S.t);
 		powers.draw(cv.height * cam.projectionMatrix.elements[5] * 0.5);
 		const fx = -Math.sin(S.cy),
@@ -1328,6 +1343,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		teleport,
 		cast: powers.cast,
 		attack: powers.attack,
+		meet: powers.meet,
+		pat: powers.pat,
+		tame: () => critters.tame(S)?.name ?? null,
 		walk: move.walk,
 		dash: move.dash,
 		pick,

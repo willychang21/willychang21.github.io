@@ -90,7 +90,7 @@ export function makeFx({ SM, at, scene, cam }) {
 	// A magic circle, lying on the ground or hanging in the air. `n` points on its star.
 	const DR = 14,
 		DA = 56;
-	const circles = pool(9, () => {
+	const circles = pool(20, () => {
 		const G = new T.BufferGeometry(),
 			pos = new T.BufferAttribute(new Float32Array((DR + 1) * (DA + 1) * 3), 3),
 			uv = [],
@@ -118,6 +118,7 @@ export function makeFx({ SM, at, scene, cam }) {
 				mat2 ro(float a){ return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 				float glyph(vec2 u, float s){ vec2 c = floor(u*vec2(4., 5.)); if (c.x > 2. || c.y > 4. || u.x < 0. || u.y < 0.) return 0.; vec2 f = fract(u*vec2(4., 5.)); return step(.46, h2(vec2(c.x + s*7.3, c.y + s*3.1))) * step(.1, f.x)*step(.08, f.y); }
 				void main(){ float r = length(q), a = atan(q.x, q.y)/6.28319 + .5, on = smoothstep(a - .05, a + .05, k.x*1.15) ; if (r > 1.) discard;
+				if (bad > 1.5) { float e = .62 + .22*vn(vec2(a*14. + k.w, 3.)) + .12*vn(vec2(a*40., 7.)); e *= min(1., k.z); float in_ = smoothstep(e, e - .06, r), rim = smoothstep(.10, .02, abs(r - e + .05)); float s = smoothstep(.62, .7, vn(q*5. + 3.)); O = vec4(mix(ca, cb, clamp(rim*.8 + s*.6, 0., 1.))*in_*.85, in_*.8) * k.y; return; }
 				if (bad > .5) { float f = smoothstep(k.x + .02, k.x - .02, r)*.42 + ln(r - .965, .02)*.9 + ln(r - k.x*.95, .015); float w = .75 + .25*sin(uT*22.); O = vec4(ca*1.3*f*w, f*.62) * k.y; return; }
 				float t = k.z; float l = ln(r - .965, .011) + ln(r - .91, .004) + ln(r - .72, .006) + ln(r - .40, .008) + ln(r - .36, .003);
 				float ra = fract(a + t*.05); l += step(.915, r)*step(r, .955)*step(.55, fract(ra*72.))*.75;
@@ -132,16 +133,17 @@ export function makeFx({ SM, at, scene, cam }) {
 		m.renderOrder = 5;
 		return { m, u, pos, step: (q) => {
 			const f = q.t / q.secs;
-			u.k.value.set(q.bad ? f : clamp(q.t / 0.35), clamp((q.secs - q.t) / Math.min(0.5, q.secs * 0.4)) * clamp(q.t * 14), q.t * q.spin + 1, (q.t * 1.3) % 1.6);
+			if (q.bad === 2) u.k.value.set(0, clamp((q.secs - q.t) / 0.6), clamp(q.t * 7), q.w);
+			else u.k.value.set(q.bad ? f : clamp(q.t / 0.35), clamp((q.secs - q.t) / Math.min(0.5, q.secs * 0.4)) * clamp(q.t * 14), q.t * q.spin + 1, (q.t * 1.3) % 1.6);
 			if (q.at) q.at(q);
 		} };
 	});
 	const circle = (x, z, r, secs, a, b, o = {}) => {
 		const q = circles();
-		Object.assign(q, { t: 0, secs, spin: o.spin ?? 1, bad: o.bad, at: o.at });
+		Object.assign(q, { t: 0, secs, spin: o.spin ?? 1, bad: o.bad, at: o.at, w: R() * 9 });
 		col(q.u, a, b);
 		q.u.pts.value = o.n ?? 6;
-		q.u.bad.value = o.bad ? 1 : 0;
+		q.u.bad.value = Number(o.bad ?? 0);
 		q.m.position.set(0, 0, 0);
 		q.m.rotation.set(0, 0, 0);
 		q.m.scale.setScalar(1);
@@ -160,6 +162,9 @@ export function makeFx({ SM, at, scene, cam }) {
 		q.m.renderOrder = flat ? 7 : 5;
 		return q;
 	};
+
+	/** What a blow leaves lying about for a while: a puddle, a scorch. */
+	const splat = (x, z, r, secs, a, b) => circle(x, z, r, secs, a, b, { bad: 2 });
 
 	// The arc a blade leaves in the air
 	const SA = 48,
@@ -436,5 +441,5 @@ export function makeFx({ SM, at, scene, cam }) {
 		scale.value = px;
 		aP.needsUpdate = aC.needsUpdate = aA.needsUpdate = true;
 	};
-	return { R, spark, burst, circle, slash, ribbon, pillar, ripple, orb, flare, glass, step, draw };
+	return { R, spark, burst, circle, splat, slash, ribbon, pillar, ripple, orb, flare, glass, step, draw };
 }

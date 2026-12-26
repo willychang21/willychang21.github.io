@@ -1,7 +1,7 @@
 // The bodies of the critters: models made by scripts/critters, the way they are lit, and how each one moves.
 import * as T from 'three';
 
-const { sin, cos, max, min, PI } = Math;
+const { sin, cos, abs, max, min, PI } = Math;
 const SIDES = [
 	['L', 1],
 	['R', -1]
@@ -34,7 +34,8 @@ const blink = (b, q) => SIDES.forEach(([s]) => (b[`eye${s}`].s.y = q.eye));
  *   likes  how far from Willy it stays            lasts  seconds its attack takes
  *   starts how much further off than that it may be to attack
  * `move(bones, q)` has in q: t the time, ph and w the step and how briskly it walks, mad how roused it is,
- * tell and act (0 to 1) the wind-up and the attack, rest and nap (0 or 1), eye how open its eyes are.
+ * tell and act (0 to 1) the wind-up and the attack, two whether it is the second of its attacks, rest and nap (0 or 1),
+ * eye how open its eyes are, and from 0 to 1: hurt, afraid, dizzy, glad, and trick, something it does for its own pleasure.
  */
 export const KINDS = {
 	jelly: {
@@ -50,6 +51,15 @@ export const KINDS = {
 			}
 			SIDES.forEach(([s, k]) => (b[`arm${s}`].r.z = k * (0.12 * sin(q.t * 2.6 + 0.6) + q.act * 0.35 * sin(q.t * 18))));
 			blink(b, q);
+			// the cap goes round; struck, or falling on somebody, its skirt flies out
+			b.cap.r.y = q.trick * 6.28;
+			for (let i = 0; i < 6; i++) {
+				const a = ((i + 0.5) / 3) * PI,
+					out = 0.32 * q.hurt - 0.22 * (q.two ? q.act : 0) + 0.16 * q.glad * sin(q.t * 10 + i);
+				b[`r${i}`].r.x -= cos(a) * out;
+				b[`r${i}`].r.z += sin(a) * out;
+			}
+			SIDES.forEach(([s, k]) => (b[`arm${s}`].r.z += k * (0.5 * q.glad * (0.6 + 0.4 * sin(q.t * 12)) + 0.35 * q.hurt - 0.25 * q.afraid + 0.3 * q.trick)));
 		}
 	},
 	crab: {
@@ -64,6 +74,15 @@ export const KINDS = {
 				b[`stalk${s}`].s.y = 1 - 0.35 * max(q.tell, q.nap);
 			});
 			blink(b, q);
+			SIDES.forEach(([s, k]) => {
+				// snips in turn, claps for joy, hides behind them
+				const snip = max(q.two ? max(q.tell, q.act) : 0, q.trick);
+				b[`claw${s}`].r.x -= 0.16 * snip * max(0, sin(q.t * 17 + k * 1.57)) + 0.2 * q.glad * (0.5 + 0.5 * sin(q.t * 11 + k)) + 0.16 * q.hurt;
+				b[`claw${s}`].r.y -= k * 0.08 * q.afraid;
+				b[`stalk${s}`].s.y *= 1 - 0.45 * max(q.hurt, q.afraid);
+				b[`stalk${s}`].r.z += k * 0.2 * q.hurt + 0.14 * q.dizzy * sin(q.t * 8 + k);
+			});
+			b.cup.r.z = 0.05 * q.hurt * sin(q.t * 30) + 0.03 * q.trick * sin(q.t * 9);
 		}
 	},
 	lizard: {
@@ -81,6 +100,15 @@ export const KINDS = {
 			b.t2.r.y = 0.14 * sin(q.t * 1.5 - 0.8);
 			b.t3.r.y = 0.14 * sin(q.t * 1.5 - 1.6);
 			blink(b, q);
+			// shakes itself dry; under a blow the umbrella claps shut and the head goes back
+			b.frill.r.z += 0.35 * q.trick * sin(q.t * 16) + (q.two && q.act ? 0.12 * sin(q.t * 40) : 0);
+			const shut = 1 - 0.22 * max(q.hurt, q.afraid);
+			b.frill.s.x *= shut;
+			b.frill.s.y *= shut;
+			b.head.r.z = 0.1 * q.trick * sin(q.t * 16) + 0.12 * q.dizzy * sin(q.t * 8);
+			b.neck.r.x -= 0.09 * q.hurt - 0.05 * q.glad * sin(q.t * 10);
+			b.t2.r.y += 0.22 * q.glad * sin(q.t * 11);
+			b.t3.r.y += 0.24 * q.glad * sin(q.t * 11 - 0.7);
 		}
 	},
 	bat: {
@@ -99,6 +127,15 @@ export const KINDS = {
 			b.drops.p.y = 0.12 * sin(q.t * 2.1);
 			b.drops.s.setScalar(1 - fold * 0.99);
 			blink(b, q);
+			// each crescent is a beat of both wings; struck, they are blown back
+			const beat = q.two && q.act ? max(0, sin(q.act * 3 * PI * 2 * 0.73 - 0.5)) : 0;
+			SIDES.forEach(([s, k]) => {
+				if (q.two) b[`wing${s}`].r.set(0, k * (0.12 * q.tell - 0.3 * beat), k * (0.36 * q.tell * (1 - min(1, q.act * 5)) + 0.26 * f * q.act - 0.1 * beat));
+				b[`wing${s}`].r.y += k * 0.4 * q.hurt;
+				b[`wing${s}`].r.z += k * (0.2 * q.trick * sin(q.t * 20) + 0.14 * q.glad * sin(q.t * 14));
+				b[`ear${s}`].r.z -= k * 0.12 * max(q.hurt, q.afraid);
+			});
+			b.t1.r.x += 0.2 * q.hurt + 0.16 * q.glad * sin(q.t * 9);
 		}
 	},
 	flower: {
@@ -115,6 +152,12 @@ export const KINDS = {
 				b[`pop${s}`].r.z = q.t * k;
 			});
 			blink(b, q);
+			// sways to a tune of its own; a blow bends it right back
+			b.stem.r.x -= 0.2 * q.hurt - 0.08 * q.afraid;
+			b.stem.r.z += 0.13 * max(q.trick, q.glad) * sin(q.t * 8) + 0.1 * q.dizzy * sin(q.t * 7);
+			SIDES.forEach(([s, k]) => {
+				b[`leaf${s}`].r.z += k * (0.18 * max(q.trick, q.glad) * sin(q.t * 8 + k) + 0.22 * q.hurt + (q.two ? 0.24 * sin(q.act * PI * 2) : 0));
+			});
 		}
 	},
 	pango: {
@@ -136,6 +179,19 @@ export const KINDS = {
 				b[`hl${s}`].s.setScalar(1 - 0.93 * c);
 			});
 			blink(b, q);
+			if (q.two) {
+				// not curled up now: up on its toes, then the tail comes down
+				for (const n of ['t1', 'flL', 'flR', 'hlL', 'hlR']) b[n].s.setScalar(1);
+				b.head.r.x = -0.14 * q.tell + 0.1 * sin(q.act * PI);
+				const slap = q.tell - (q.act ? abs(sin(q.act * PI * 2.6)) * (1 - q.act) : 0);
+				b.t1.r.x = 0.1 * slap;
+				b.t2.r.x = 0.14 * slap;
+				b.t3.r.x = 0.14 * slap;
+			} else b.t1.r.x = b.t2.r.x = b.t3.r.x = 0;
+			b.t2.r.y += (0.2 * q.trick + 0.22 * q.glad) * sin(q.t * 10);
+			b.t3.r.y += (0.2 * q.trick + 0.22 * q.glad) * sin(q.t * 10 - 0.7);
+			b.head.r.y += 0.16 * q.trick * sin(q.t * 5) + 0.12 * q.dizzy * sin(q.t * 8);
+			b.head.r.x += 0.14 * max(q.hurt, q.afraid);
 		}
 	},
 	beetle: {
@@ -152,6 +208,16 @@ export const KINDS = {
 			});
 			b.head.r.set(0.03 * sin(q.t * 1.7) - 0.12 * q.tell, 0.06 * sin(q.t * 1.1) * (1 - q.mad), 0);
 			b.spark.s.setScalar((0.6 + 0.4 * q.mad) * (1 + 0.25 * sin(q.t * 31) * q.mad));
+			SIDES.forEach(([s, k]) => {
+				// hums with its wing cases ajar
+				const hum = max(q.trick, q.glad, q.two ? q.act : 0) * 0.55;
+				b[`ely${s}`].r.z = k * 0.2 * max(open * (q.two && q.act ? 0.5 : 1), hum, 0.5 * q.hurt);
+				b[`soft${s}`].r.z += k * 0.05 * hum * (1 + sin(q.t * 70));
+				b[`jaw${s}`].r.y += k * 0.1 * (q.two ? q.act : 0) * sin(q.t * 34) + k * 0.12 * q.hurt;
+			});
+			b.head.r.x -= 0.08 * q.hurt - 0.08 * q.afraid;
+			b.head.r.y += 0.1 * q.dizzy * sin(q.t * 8);
+			b.spark.s.multiplyScalar(1 + 0.6 * (q.two ? max(q.tell, q.act) * (0.6 + 0.4 * sin(q.t * 40)) : 0));
 		}
 	},
 	ruin: {
@@ -164,6 +230,13 @@ export const KINDS = {
 				b[`sh${i}`].p.y = 0.07 * sin(q.t * 1.6 + i * 2) + 0.12 * q.mad;
 				b[`sh${i}`].r.y = q.t * (0.4 + i * 0.13) * (i % 2 ? 1 : -1);
 			}
+			for (let i = 0; i < 3; i++) {
+				// the pieces that hang over it: thrown up when it is struck, and spinning when it wakes
+				const wake = q.two ? max(q.tell, q.act ? 1 : 0) : 0;
+				b[`sh${i}`].p.y += 0.3 * q.hurt + 0.14 * wake * (1 + sin(q.t * 14 + i * 2)) + 0.1 * max(q.trick, q.glad) * sin(q.t * 9 + i * 2);
+				b[`sh${i}`].r.y += (wake * 6 + q.trick * 6.28) * (i % 2 ? 1 : -1);
+			}
+			SIDES.forEach(([s, k]) => (b[`ant${s}`].r.x += 0.18 * max(q.hurt, q.afraid) + 0.12 * max(q.trick, q.glad) * sin(q.t * 13 + k)));
 		}
 	}
 };

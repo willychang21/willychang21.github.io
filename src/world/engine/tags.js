@@ -26,7 +26,7 @@ export function makeTags() {
 			if (hit.tone) b.style.color = `color-mix(in srgb, ${hit.tone} 62%, white)`;
 			if (hit.crit) b.dataset.crit = '';
 			if (hit.mine) b.dataset.mine = '';
-			if (hit.word) b.dataset.word = '';
+			if (hit.word) b.dataset.word = hit.soft ? 'soft' : '';
 			e.append(b);
 			notes.push({ ...hit, e, t: 0 });
 		}
