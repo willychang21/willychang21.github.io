@@ -17,6 +17,7 @@ export const SIGNS = {
 	illinois: [1152, 1408, 640, 128, { lines: ['ILLINOIS'], size: 118, ink: '#ffffff' }],
 	union: [0, 1472, 576, 64, { lines: ['ILLINI UNION'], size: 50, font: 'Serif', ink: '#6a5f50' }],
 	grainger: [576, 1472, 576, 64, { lines: ['GRAINGER ENGINEERING LIBRARY'], size: 30, font: 'Serif', ink: '#6a5f50' }],
+	siebel: [0, 1216, 640, 64, { lines: ['SIEBEL CENTER FOR COMPUTER SCIENCE'], size: 28, font: 'Serif', ink: '#4d453a' }],
 	starbucks: [640, 512, 1024, 160, { lines: ['STARBUCKS COFFEE'], size: 98, back: '#5a3a26', ink: '#ffffff' }],
 	foellinger: [1664, 512, 384, 64, { lines: ['FOELLINGER AUDITORIUM'], size: 32, font: 'Serif', ink: '#6a5f50' }],
 	fujen: [1664, 288, 384, 128, { lines: ['輔仁大學'], size: 88, font: 'Serif', ink: '#ffffff' }],

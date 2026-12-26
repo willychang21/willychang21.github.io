@@ -58,50 +58,6 @@ export function campus(K, at, B, solids, sign) {
 		solids.box(x, z, ry, 3.2, 3.2, y + 12, y + 19.2, 0, -0.6);
 	};
 
-	/** Grainger Library: a hollow curve of brick laid in diamonds, between two gabled ends. */
-	const grainger = (x, z, ry) => {
-		const y = at(x, z) - 0.1;
-		O(x, y, z, ry);
-		const R = 26, span = 0.42, n = 9;
-		// the curved middle opens towards the front: its centre lies ahead of it
-		for (let i = 0; i < n; i++) {
-			const a = ((i + 0.5) / n - 0.5) * 2 * span, w = (2 * span * R) / n + 0.12;
-			put(Math.sin(a) * R, 0, R - 4.4 - Math.cos(a) * R + 0, -a, () => {
-				K.add(BX(w + 0.24, 8.6, 6), '#b5583c', { p: [0, 2.3, -3], m: 10 }).add(BX(w + 0.24, 0.5, 6.2), TRIM, { p: [0, 6.7, -3] }).add(BX(w + 0.24, 0.3, 6.1), TRIM, { p: [0, 2.6, -3] });
-				if (i === 4) return;
-				win(0, 1.5, 0.02, 0, TRIM, null, 0, 1.3, 1.5);
-				win(0, 4.6, 0.02, 0, TRIM, null, 0, 1.3, 2.2);
-				[-1, 1].forEach((s) => K.add(BX(0.62, 0.62, 0.05), '#7e3a2a', { p: [s * (w / 2), 4.7, 0.02], r: [0, 0, Math.PI / 4] }));
-			});
-		}
-		K.add(cloth(36, 4, (u, v) => { const a = (u - 0.5) * 2 * span, r = R + mix(-0.5, 6.6, v) , q = Math.sin(v * Math.PI); return [Math.sin(a) * r, 6.9 + q * 2.9, R - 4.4 - Math.cos(a) * r]; }, 22, 8), SLATE, { m: 3 });
-		// the portico in the middle
-		K.add(BX(4.4, 0.4, 2.4), '#d8d0c0', { p: [0, 0.2, -3.4], m: 5 }).add(BX(4.2, 0.6, 2.2), TRIM, { p: [0, 4, -3.4] }).add(BX(1.7, 2.8, 0.14), '#3f6f8e', { p: [0, 1.8, -4.34], m: 4 });
-		[-1.7, -0.6, 0.6, 1.7].forEach((q) => K.add(CY(0.18, 0.21, 3.4, 12), '#fdfaf2', { p: [q, 2.1, -2.6] }));
-		win(0, 5.4, -4.36, 0, TRIM, null, 0, 1.6, 1.2);
-		[-1, 1].forEach((s) => put(s * 14.2, 0, -2.4, -s * 0.24, () => {
-			K.add(BX(8.6, 10, 10), '#b5583c', { p: [0, 3, 0], m: 10 }).add(BX(9, 0.5, 10.4), TRIM, { p: [0, 8.1, 0] }).add(BX(8.7, 0.3, 10.1), TRIM, { p: [0, 2.7, 0] });
-			hip(9.4, 10.8, 3.4, 8.3);
-			// diamonds of darker brick
-			for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) K.add(BX(0.5, 0.5, 0.05), '#7e3a2a', { p: [(i - 2) * 1.7 + (j % 2 ? 0.85 : 0) - 0.4, 3.6 + j * 1.5, 5.02], r: [0, 0, Math.PI / 4] });
-			for (let i = 0; i < 3; i++) K.add(BX(1.5, 1.7, 0.1), '#2f3a44', { p: [(i - 1) * 2.5, 0.9, 5.0] }).add(new T.CircleGeometry(0.75, 20, 0, Math.PI), '#2f3a44', { p: [(i - 1) * 2.5, 1.75, 5.05] }).add(new T.TorusGeometry(0.78, 0.09, 6, 18, Math.PI), TRIM, { p: [(i - 1) * 2.5, 1.75, 5.06] });
-			[-1, 0, 1].forEach((i) => win(i * 1.5, 5.6, 5.0, 0, TRIM, null, 0, 1, 2));
-			// the round-headed dormer
-			K.add(BX(3.6, 1.2, 2.4), SLATE, { p: [0, 9.1, 3.6] }).add(CY(1.8, 1.8, 2.4, 28, false), SLATE, { p: [0, 9.7, 3.6], r: [Math.PI / 2, 0, 0] }).add(new T.CircleGeometry(1.45, 28, 0, Math.PI), '#3f6f8e', { p: [0, 9.2, 4.84], m: 4 }).add(new T.TorusGeometry(1.5, 0.13, 8, 28, Math.PI), TRIM, { p: [0, 9.2, 4.86] });
-			for (let i = 1; i < 4; i++) { const a = (i / 4) * Math.PI; K.add(BX(1.4, 0.08, 0.08), TRIM, { p: [Math.cos(a) * 0.72, 9.2 + Math.sin(a) * 0.72, 4.88], r: [0, 0, a] }); }
-			K.add(BX(1.3, 3.6, 1.3), '#b5583c', { p: [s * 2.4, 11.4, -1.4], m: 10 }).add(BX(1.6, 0.4, 1.6), '#8f4532', { p: [s * 2.4, 13.2, -1.4] });
-			put(0, 0, 0, (s * Math.PI) / 2, () => { [1.5, 5.4].forEach((h) => [-2.6, 0, 2.6].forEach((q) => win(q, h, 4.32, 0, TRIM, null, 0, 1, 1.5))); });
-			put(0, 0, 0, Math.PI, () => { [1.5, 5.4].forEach((h) => [-2, 0, 2].forEach((q) => win(q, h, 5.02, 0, TRIM, null, 0, 1, 1.5))); });
-		}));
-		sign('grainger', 4.1, 0.46, [0, 4, -2.27]);
-		done();
-		const c = Math.cos(ry), q = Math.sin(ry);
-		[-1, 1].forEach((s) => { solids.box(x, z, ry - s * 0.24, 9.4, 10.8, y - 3, y + 10, s * 14.2 * Math.cos(0.24) - 2.4 * -s * Math.sin(0.24) * -1, -2.4 * Math.cos(0.24) + 14.2 * Math.sin(0.24)); });
-		for (let i = 0; i < 5; i++) { const a = ((i + 0.5) / 5 - 0.5) * 2 * span, r = R + 3, lx = Math.sin(a) * r, lz = R - 4.4 - Math.cos(a) * r; solids.box(x + lx * c + lz * q, z - lx * q + lz * c, ry - a, 5.6, 6.8, y - 3, y + 10); }
-		[-1, 1].forEach((s) => solids.round(x + s * 14.6 * c - 3.4 * q, z - s * 14.6 * q - 3.4 * c, 4, y + 8, y + 13.6));
-		solids.box(x, z, ry, 4.6, 2.6, y - 2, y + 4.4, 0, -3.4);
-	};
-
 	/** McFarland Carillon: slim brick walls with a white slot cut down the middle, bells in a black cage. */
 	const carillon = (x, z, ry) => {
 		const y = at(x, z) - 0.1;
@@ -203,5 +159,5 @@ export function campus(K, at, B, solids, sign) {
 		solids.round(x, z, 9.6, y + 7, y + 10);
 		solids.round(x, z, 5.4, y + 9, y + 11.4);
 	};
-	return { union, grainger, carillon, stadium, stateFarm };
+	return { union, carillon, stadium, stateFarm };
 }

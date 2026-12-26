@@ -15,7 +15,7 @@ import { makeRoads } from './roads.js';
 import { Solids } from './solids.js';
 import { makeSpots } from './spots.js';
 import { buildTown } from './town.js';
-import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand, mix, noise, rnd, sm } from './terrain.js';
+import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand, mix, nearest, noise, rnd, sm } from './terrain.js';
 
 const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /**
@@ -134,7 +134,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			if (z < 2 && z > -96) lay(sm(2.2, 1.2, Math.abs(x - pathX(z)) + wob) * sm(-1, -6, z));
 			lay(sm(1.9, 1.1, roads.near(x, z) + wob * 0.7));
 			STOPS.forEach((q) => lay(sm(16.5, 14, Math.hypot(x - q.x, z - q.z) + wob * 1.5)));
-			PLOTS.forEach((q) => lay(sm(q[2] + 1, q[2] - 1.5, Math.hypot(x - q[0], z - q[1]) + wob * 1.5)));
+			PLOTS.forEach((q) => {
+				const far = Math.hypot(x - q[0], z - q[1]);
+				if (far > q[2] + 6) return;
+				if (q[3]) q[3].forEach((way) => way.forEach((p, i) => i && lay(sm(1.5, 0.95, nearest(way[i - 1], p, x, z)[0] + wob * 0.2))));
+				else lay(sm(q[2] + 1, q[2] - 1.5, far + wob * 1.5));
+			});
 			HOMES.forEach((q) => {
 				const d = Math.max(Math.abs(x - q[0]), Math.abs(z - q[1]));
 				if (d < 9) {

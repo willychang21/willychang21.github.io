@@ -17,7 +17,7 @@ const LINKS = [
 	// the West Coast
 	[1, 5], [5, 6], [6, 19], [19, 3], [3, 10], [3, 11], [3, 12],
 	// the campus, and the long road to it
-	[12, 23], [23, 24], [23, 22], [22, 9], [2, 22], [2, 20], [20, 7], [7, 8], [20, 21]
+	[12, 23], [23, 24], [23, 22], [22, 9], [2, 22], [2, 20], [20, 7], [7, 8], [20, 21], [21, 26]
 ];
 
 /** Returns the roads as lists of [x, z], and `near(x, z)`: how far the nearest one is, up to 9 metres. */
