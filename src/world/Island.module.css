@@ -77,10 +77,6 @@
 }
 
 /* The fight, written over the picture by the engine (engine/tags.js) */
-.island[data-busy] .notes {
-	visibility: hidden;
-}
-
 .notes {
 	position: absolute;
 	inset: 0;

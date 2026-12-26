@@ -15,7 +15,7 @@ export function makeTags() {
 		const put = (e, x, y, z) => {
 			at.set(x, y, z).project(cam);
 			const on = at.z < 1 && Math.abs(at.x) < 1.1 && Math.abs(at.y) < 1.2;
-			e.style.visibility = on ? 'visible' : 'hidden';
+			e.style.visibility = on ? '' : 'hidden';
 			if (on) e.style.transform = `translate(${((at.x / 2 + 0.5) * w).toFixed(1)}px,${((0.5 - at.y / 2) * h).toFixed(1)}px)`;
 		};
 		for (const hit of S.hits.splice(0)) {
