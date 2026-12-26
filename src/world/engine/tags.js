@@ -5,6 +5,9 @@ export function makeTags() {
 	const at = new T.Vector3(),
 		bars = new Map(),
 		notes = [];
+	/** The mark on the critter he has his eyes on. */
+	let ring = null,
+		ringed = null;
 	const make = (host, className) => {
 		const e = document.createElement('div');
 		e.className = className;
@@ -39,8 +42,15 @@ export function makeTags() {
 				notes.splice(i, 1);
 			}
 		}
+		const lock = S.shot ? null : S.lock;
+		if (lock !== ringed) {
+			ring?.remove();
+			ring = lock && make(host, 'lock');
+			ringed = lock;
+		}
+		if (ring) put(ring, lock.p.x, lock.p.y + lock.h + 0.7, lock.p.z);
 		for (const c of critters) {
-			const on = c.gone <= 0 && !S.shot && (c.shown > 0 || c === S.foe || c === S.over);
+			const on = c.gone <= 0 && !S.shot && (c.shown > 0 || c === S.foe || c === S.lock || c === S.over);
 			let e = bars.get(c);
 			if (!on) {
 				if (e) {
@@ -58,7 +68,7 @@ export function makeTags() {
 			}
 			e.style.setProperty('--hp', String(Math.max(0, c.hp / c.max)));
 			e.dataset.said = c.said > 0 ? '!' : '';
-			e.toggleAttribute('data-aim', c === S.foe);
+			e.toggleAttribute('data-aim', c === S.foe || c === S.lock);
 			put(e, c.p.x, c.p.y + c.h + c.tall, c.p.z);
 		}
 	};

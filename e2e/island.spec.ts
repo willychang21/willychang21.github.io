@@ -173,6 +173,36 @@ test('an arrow key runs without a click first, and Pause holds the island still'
 	expect(problems).toEqual([]);
 });
 
+test('Tab aims at a critter while he is played, and the sound is fetched after a press and can be turned off', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const heard: string[] = [];
+	page.on('request', (r) => r.url().endsWith('.mp3') && heard.push(r.url()));
+	const problems = await open(page);
+	const island = await start(page);
+	await page.keyboard.press('ArrowUp');
+	// The critters' models may still be on their way.
+	await expect(async () => {
+		await page.keyboard.press('Tab');
+		await expect(page.locator('.lock')).toBeAttached({ timeout: 1000 });
+	}).toPass({ timeout: 40_000 });
+	expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+	await page.keyboard.press('Shift+Tab');
+	expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+	await expect.poll(() => heard.length, { timeout: 20_000 }).toBe(3);
+
+	const sound = island.getByRole('button', { name: 'Sound' });
+	await expect(sound).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('KeyN');
+	await expect(sound).toHaveAttribute('aria-pressed', 'false');
+	heard.length = 0;
+	await page.reload();
+	await start(page);
+	await page.keyboard.press('ArrowUp');
+	await expect(sound).toHaveAttribute('aria-pressed', 'false');
+	expect(heard).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
 test('a click on the ground makes Willy walk there', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const problems = await open(page);

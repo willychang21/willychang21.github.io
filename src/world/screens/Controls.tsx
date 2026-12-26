@@ -13,7 +13,7 @@ const GROUPS: [string, [string[], string][]][] = [
 			[['1', '2', '3', '4'], 'Fly to a city']
 		]
 	],
-	['Fight', [[['Click'], 'On a critter: go after it and attack'], [['A', 'Enter'], 'Attack'], ...powers.map(({ key, name }): [string[], string] => [[key], name])]],
+	['Fight', [[['Tab'], 'Find the next critter, go up to it and keep it in sight'], [['Click'], 'On a critter: go after it and attack'], [['A', 'Enter'], 'Attack'], ...powers.map(({ key, name }): [string[], string] => [[key], name])]],
 	[
 		'Look and open',
 		[
@@ -23,6 +23,7 @@ const GROUPS: [string, [string[], string][]][] = [
 			[['M'], 'Map: choose a place to teleport to'],
 			[['C', 'J', 'K', 'L', 'O'], 'Character, quests, talents, achievements, contact'],
 			[['P'], 'Pause'],
+			[['N'], 'Sound on or off'],
 			[['Esc'], 'Menu, or close a screen']
 		]
 	]
@@ -50,7 +51,7 @@ export function Controls({ onClose }: { onClose: () => void }) {
 						</dl>
 					</section>
 				))}
-				<p>On a phone: the stick moves Willy, a tap walks or attacks, a drag looks around, two fingers zoom.</p>
+				<p>Every shot and skill goes to the critter with the mark on it first. When a button is focused, Tab moves the focus as usual, and Shift and Tab always do. On a phone: the stick moves Willy, the round sight finds a critter, a tap walks or attacks, a drag looks around, two fingers zoom.</p>
 			</div>
 		</Panel>
 	);

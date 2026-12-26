@@ -5,6 +5,7 @@ import { makeArcher } from './archer.js';
 import { KINDS } from './beasts.js';
 import { rgb } from './fx.js';
 import { hex } from './kit.js';
+import { makeSeek } from './seek.js';
 
 /** Seconds before each skill can be used again. */
 export const COOLDOWN = [8, 10, 12, 20];
@@ -14,7 +15,7 @@ const WHITE = [1, 1, 1],
 	STEEL = '#3fd6cf';
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still, lite }) {
+export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still, lite, ground }) {
 	const { R, spark, burst, circle, ribbon, pillar, ripple, orb, flare } = fx;
 	S.ready = [0, 0, 0, 0];
 	S.tally = 0;
@@ -23,6 +24,9 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 	/** Numbers for the page to show where a blow lands. */
 	S.hits = [];
 	const plan = [];
+	/** A sound, by its name, from a place on the island. The page sets S.sound; without it the island is silent. */
+	const cry = (name, x, y, z, loud) => S.sound?.(name, x, y, z, loud);
+	const mine = (name, loud) => cry(name, S.p.x, S.p.y + 1, S.p.z, loud);
 	const after = (secs, f) => plan.push([secs, f]);
 	const shake = (n) => (S.shake = Math.max(S.shake ?? 0, still ? 0 : n));
 
@@ -43,6 +47,8 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 	};
 	const shed = (c, tone) => {
 		const y = c.p.y + c.h + 0.7;
+		cry('burst', c.p.x, y, c.p.z);
+		after(0.55, () => mine('gain'));
 		burst(c.p.x, y, c.p.z, 30, KINDS[c.code].bits.map(hex), 4.6, 0.18, 1, 2, 11);
 		burst(c.p.x, y, c.p.z, 12, [rgb(GOLD), WHITE], 2.8, 0.42, 0.8, 1);
 		orb(c.p.x, y, c.p.z, 1.8, 0.4, tone, '#ffffff');
@@ -80,8 +86,27 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		S.busy = Math.max(S.busy ?? 0, feet);
 		S.stun = Math.max(S.stun, stun);
 	};
-	const archer = makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still, lite, hit, area, after, shake, play });
-	const { attack, skills } = archer;
+	const archer = makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, still, lite, hit, area, after, shake, play });
+	const { skills } = archer,
+		seek = makeSeek({ S, list: critters.list, clear: (c) => archer.clear([S.p.x, S.p.y + 1.4, S.p.z], [c.p.x, c.p.y + 0.62, c.p.z]) });
+	/** One shot. If the critter he has his eyes on is out of range, he goes after it first. */
+	const attack = () => {
+		if (S.lock && !S.foe && S.goal == null && !S.air && !seek.ready(S.lock)) {
+			seek.chase(S.lock, 'shot');
+			return true;
+		}
+		// shooting while he walks up to it: he goes on walking
+		if (S.foe && S.only === 'look' && !seek.ready(S.foe)) S.only = 'shot';
+		return archer.attack();
+	};
+	/** Tab: the next critter. False if nobody is about. */
+	const next = () => {
+		if (S.out > 0 || S.lift) return false;
+		const c = seek.seek();
+		if (c) mine('lock', 0.8);
+		else S.hits.push({ x: S.p.x, y: S.p.y + 2, z: S.p.z, word: 'No critters nearby', soft: true });
+		return Boolean(c);
+	};
 	/** Whether his hands are free for something that does not matter. */
 	const idle = () => !archer.busy() && !S.busy && !S.stun && S.cast <= 0.1 && !S.air && !S.lift;
 	/** A ghost of light where he was, for what is too quick to see. */
@@ -95,6 +120,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		S.safe = 6;
 		S.out = 3.2;
 		S.to = S.foe = null;
+		mine('faint');
 		S.hits.push({ x: S.p.x, y: S.p.y + 2, z: S.p.z, word: 'Out of energy' });
 	};
 	/** Somebody's attack, from (x, z), has reached him. A `heavy` one takes him off his feet. */
@@ -109,6 +135,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 			// at the last moment: a turn on one foot, and time slows for the others
 			S.hits.push({ x: S.p.x, y: S.p.y + 1.9, z: S.p.z, word: 'Dodged' });
 			S.safe = 0.7;
+			mine('dodge');
 			ghost(STEEL, '#ffffff');
 			play('evade', 0.5, 0.2);
 			S.freeze = still ? 0 : 0.35;
@@ -130,6 +157,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 			y = S.p.y + 1.05;
 		S.hp = Math.max(0, S.hp - n);
 		S.hurt = heavy ? 0.9 : 0.65;
+		mine(heavy ? 'struck-hard' : 'struck');
 		S.pain = 1;
 		S.calm = 0;
 		S.hits.push({ x: S.p.x, y: S.p.y + 1.9, z: S.p.z, n, mine: true });
@@ -155,6 +183,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 			S.to = null;
 			shake(0.42);
 			after(0.46, () => {
+				mine('fall');
 				ripple(S.p.x + ax * 0.8, S.p.z + az * 0.8, 1.9, 0.45, 0.45, '#d8c8a0', CREAM);
 				burst(S.p.x + ax * 0.8, S.p.y + 0.15, S.p.z + az * 0.8, 14, [[0.6, 0.56, 0.44], [0.75, 0.7, 0.55]], 2.6, 0.3, 0.6, 0, 3);
 				shake(0.16);
@@ -179,9 +208,11 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		const { x, y, z } = S.p;
 		if (what === 'jump') {
 			// a push off the ground, and no more
+			mine('jump', 0.7);
 			for (let i = 0; i < 8; i++) spark(x, y + 0.08, z, Math.sin(i * 0.785) * 1.5, 0.4, Math.cos(i * 0.785) * 1.5, 0.34, 0.35, [0.55, 0.53, 0.42]);
 		} else if (what === 'open') {
 			play('open', 0.55);
+			mine('open');
 			ghost('#ffffff', '#9fdcff');
 			circle(x, z, 1.5, 0.7, '#7fd0ff', '#ffffff', { n: 5, y: y + 0.1, spin: 5 });
 			[-1, 1].forEach((e) =>
@@ -189,6 +220,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 			);
 		} else if (what === 'launch') {
 			play('launch', 1.25);
+			mine('launch');
 			circle(x, z, 3, 1.5, STEEL, '#ffffff', { n: 8, spin: 4 });
 			// the wind comes in to him from all round
 			for (let i = 0; i < 5; i++) {
@@ -197,6 +229,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 			}
 		} else if (what === 'soar') {
 			play('soar', 1.05);
+			mine('soar');
 			pillar(x, y, z, 1.3, 12, 0.8, STEEL, '#ffffff');
 			ripple(x, z, 5.5, 1.8, 0.8, '#bfe6ff', '#ffffff');
 			burst(x, y + 0.2, z, 26, [[0.6, 0.57, 0.45], [0.8, 0.9, 1]], 5, 0.42, 0.8, 0, 3);
@@ -205,13 +238,20 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		} else if (what === 'land') {
 			if (hard > 13) {
 				play('landHard', 0.75, 0.5);
+				mine('fall');
 				ripple(x, z, 3.2, 0.7, 0.55, '#e6d9b0', '#ffffff');
 				shake(0.22);
-			} else if (hard > 4) play('land', 0.28);
-		} else if (what === 'touch') play('touch', 0.45);
-		else if (what === 'dash') {
+			} else {
+				if (hard > 4) play('land', 0.28);
+				mine('land', Math.min(1, 0.4 + hard * 0.06));
+			}
+		} else if (what === 'touch') {
+			play('touch', 0.45);
+			mine('land', 0.6);
+		}		else if (what === 'dash') {
 			archer.drop();
 			play('dash', 0.4);
+			mine('dash');
 			ghost(STEEL, '#ffffff');
 			ripple(x, z, 1.7, 0.35, 0.3, STEEL, '#ffffff');
 		}
@@ -247,6 +287,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 	};
 	const arrive = () => {
 		const { x, y, z } = S.p;
+		mine('arrive');
 		circle(x, z, 3.2, 1.6, STEEL, '#ffffff', { n: 8, spin: 2 });
 		pillar(x, y, z, 1.1, 9, 0.9, STEEL, '#ffffff');
 		ripple(x, z, 4, 2.2, 0.9, STEEL, '#ffffff');
@@ -261,6 +302,7 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		aloft = 0,
 		bored = 0,
 		fought = false,
+		foot = 0,
 		mark = null;
 	const step = (dt) => {
 		for (let i = 0; i < 4; i++) S.ready[i] = Math.max(0, S.ready[i] - dt);
@@ -277,7 +319,10 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		// the last of them is beaten: a fist in the air
 		if (S.fight) fought = true;
 		else if (fought && idle() && S.sp < 1 && S.goal == null) {
-			if (S.won > 0) play('cheer', 1.5);
+			if (S.won > 0) {
+				play('cheer', 1.5);
+				mine('won');
+			}
 			fought = false;
 		}
 		S.won = Math.max(0, (S.won ?? 0) - dt);
@@ -294,15 +339,17 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		if (S.calm > 3) S.hp = Math.min(S.max, S.hp + S.max * 0.22 * dt);
 		// one click on a critter, and he sees it through
 		if (S.foe) {
-			if (S.foe.gone > 0) S.foe = null;
+			if (S.foe.gone > 0) S.foe = S.only = null;
 			else {
 				const c = S.foe,
 					sees = Math.hypot(c.p.x - S.p.x, c.p.z - S.p.z) < 13 && archer.clear([S.p.x, S.p.y + 1.4, S.p.z], [c.p.x, c.p.y + 0.62, c.p.z]);
 				// near enough to shoot from; or, with something between them, he goes on
 				S.reach = sees ? 11 : 2.2;
-				if (sees && !S.busy && !S.load) attack();
+				if (sees && S.only === 'look') S.foe = S.only = null;
+				else if (sees && !S.busy && !S.load && archer.attack() && S.only) S.foe = S.only = null;
 			}
 		}
+		seek.step(dt);
 		// where he was sent
 		if (S.to && !S.foe && mark?.to !== S.to) {
 			mark = circle(S.to.x, S.to.z, 0.75, 60, GOLD, CREAM, { n: 4, spin: 2.4 });
@@ -312,6 +359,10 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 			mark.secs = Math.min(mark.secs, mark.t + 0.25);
 			mark = null;
 		}
+		// a sound for each foot, twice round of his legs
+		const pace = Math.floor(S.ph * 2 + 0.25);
+		if (pace !== foot && !S.air && S.sp > 1.2) mine(`step-${ground(S.p.x, S.p.z)}`, 0.45 + Math.min(1, S.sp / 10) * 0.4);
+		foot = pace;
 		// dust from running feet, and from a landing
 		dust += S.air ? 0 : S.sp * dt;
 		if (dust > 1.7) {
@@ -328,5 +379,5 @@ export function makePowers({ SM, at, solids, scene, S, critters, fx, hero, still
 		fx.draw(px);
 		archer.draw();
 	};
-	return { cast, attack, step, draw, arrive, meet, pat };
+	return { cast, attack, seek: next, chase: seek.chase, step, draw, arrive, meet, pat };
 }

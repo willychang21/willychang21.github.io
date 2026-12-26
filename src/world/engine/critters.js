@@ -47,9 +47,12 @@ const HOMES = [
 	[0, -5, -34],
 	...[0, 1, 2, 3].flatMap((i) => [0, 1, 2, 3, 4].map((k) => [i, STOPS[i].x + STOPS[i].ox + Math.sin(k * 1.25 + i) * (7 + k * 1.6), STOPS[i].z + STOPS[i].oz + Math.cos(k * 1.25 + i) * (7 + k * 1.6)]))
 ];
-/** Metres: how near he is noticed, and how far from home they follow him. */
-const SEES = 9.5,
-	LEASH = 24;
+/** Metres: how far they see ahead of them and hear all round, and how far from home they follow him. */
+const SEES = 16,
+	HEARS = 9,
+	LEASH = 32,
+	/** Seconds they leave him to look round a city he has just flown to. */
+	GRACE = 7;
 const spin = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 /**
@@ -198,6 +201,11 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 		return { t: secs, x, z, r, land, S };
 	};
 	const due = [];
+	/** Whoever plays the sounds. Set at each step, as the page may come to it late. */
+	let ear = null;
+	const cry = (name, x, z, loud) => ear?.(name, x, at(x, z) + 0.8, z, loud);
+	const says = (c, what, loud) => cry(`${c.code}-${what}`, c.p.x, c.p.z, loud);
+	let looks = 0;
 	const blow = (S, x, z, r, hurts, heavy) => {
 		if (Math.hypot(S.p.x - x, S.p.z - z) < r + 0.25 && S.p.y - at(x, z) < 1.3) S.struck?.(hurts, x, z, heavy);
 	};
@@ -215,7 +223,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 		return shots.at(-1);
 	};
 	/** Throws something from the critter to (x, z), where it bursts. */
-	const lob = (c, S, x, z, { up = 0.9, r = 0.95, secs = 0.85, high = 2.6, wide = 0.16, a, b, bits, hurts, heavy, wet }) => {
+	const lob = (c, S, x, z, { up = 0.9, r = 0.95, secs = 0.85, high = 2.6, wide = 0.16, a, b, bits, hurts, heavy, wet, sound = 'splat' }) => {
 		const y = at(x, z) + 0.2,
 			from = [c.p.x + Math.sin(c.yaw) * c.r, c.p.y + up, c.p.z + Math.cos(c.yaw) * c.r];
 		due.push(strike(S, x, z, r, secs, () => {
@@ -223,6 +231,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			fx.orb(x, y, z, r, 0.3, a, b);
 			fx.ripple(x, z, r * 1.5, 0.4, 0.4, a, b);
 			if (wet) fx.splat(x, z, r * 1.25, 2.6, a, b);
+			cry(sound, x, z, r > 1.4 ? 1.3 : 0.8);
 			blow(S, x, z, r, hurts, heavy);
 		}));
 		fx.ribbon(wide, a, b, (t) => (t > secs ? null : [from[0] + ((x - from[0]) * t) / secs, from[1] + ((y - from[1]) * t) / secs + Math.sin((t / secs) * Math.PI) * high, from[2] + ((z - from[2]) * t) / secs]), secs + 0.3);
@@ -262,6 +271,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			due.push(strike(S, x, z, 3.6, 0.45, () => {
 				fx.ripple(x, z, 4.2, 1, 0.6, '#4aa6ff', '#ffffff');
 				fx.slash(x, y + 0.7, z, c.yaw, 3.5, 0, 6.28, 0.05, 0.5, '#4aa6ff', '#ffffff', { width: 0.35 });
+				cry('water', x, z, 1.2);
 				fx.splat(x, z, 3, 1.8, '#4aa6ff', '#dff3ff');
 				fx.burst(x, y + 0.9, z, 34, [[0.4, 0.75, 1], WHITE], 7, 0.2, 0.7, 0, 8);
 				blow(S, x, z, 3.6, 120);
@@ -276,6 +286,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 				fx.ripple(x, z, 2.6, 0.8, 0.5, '#4aa6ff', '#ffffff');
 				fx.burst(x, y + 0.2, z, 22, [[0.4, 0.75, 1], WHITE], 4, 0.22, 0.6, 0, 9);
 				fx.flare(x, y + 0.6, z, 2.4, 0.3, '#4aa6ff', '#ffffff', 0.8);
+				cry('water', x, z, 1.3);
 				fx.splat(x, z, 1.9, 2.2, '#4aa6ff', '#dff3ff');
 				blow(S, x, z, 2, 130, true);
 			}));
@@ -287,7 +298,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (!acting(c)) return;
 					const { x, z } = c.p,
 						d = Math.hypot(S.p.x - x, S.p.z - z) || 1;
-					lob(c, S, S.p.x + ((S.p.z - z) / d) * k * 0.9, S.p.z - ((S.p.x - x) / d) * k * 0.9, { up: 1.1, r: 1.3, secs: 0.8, high: 2, wide: 0.2, a: '#ffc93c', b: '#fffbe0', bits: [[1, 0.97, 0.85], [1, 0.85, 0.3]], hurts: 110 });
+					lob(c, S, S.p.x + ((S.p.z - z) / d) * k * 0.9, S.p.z - ((S.p.x - x) / d) * k * 0.9, { up: 1.1, r: 1.3, secs: 0.8, high: 2, wide: 0.2, a: '#ffc93c', b: '#fffbe0', bits: [[1, 0.97, 0.85], [1, 0.85, 0.3]], hurts: 110, sound: 'pop' });
 				} });
 		},
 		/** curls up and rolls; a wall leaves it dizzy */
@@ -307,6 +318,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (c.gone > 0) return;
 					fx.pillar(X, at(X, Z), Z, 0.6, 2.4, 0.35, '#ff8a2a', '#fff1c4');
 					fx.burst(X, at(X, Z) + 0.2, Z, 8, [[1, 0.65, 0.25], WHITE], 3, 0.18, 0.45, 1);
+					cry('blast', X, Z, 0.8);
 					fx.splat(X, Z, 0.85, 1.6, '#5a2a14', '#ff8a2a');
 					blow(S, X, Z, 0.95, 130);
 				}));
@@ -322,6 +334,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			fx.ribbon(0.3, '#d9a877', '#fff4e0', () => (acting(c) ? V(c, c.h + 0.9) : null), 1.3);
 			due.push(strike(S, x, z, 2.1, 0.95, () => {
 				const y = at(x, z);
+				cry('flop', x, z, 1.3);
 				fx.splat(x, z, 2.5, 3, '#7a4a2a', '#f5d3a8');
 				fx.ripple(x, z, 3, 1, 0.5, '#d9a877', '#fff4e0');
 				fx.burst(x, y + 0.3, z, 30, [[0.85, 0.66, 0.47], [1, 0.95, 0.86], [0.23, 0.14, 0.12]], 5, 0.24, 0.8, 0, 11);
@@ -346,6 +359,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 				due.push({ t: 0.12 + i * 0.26, land: () => {
 					if (!acting(c)) return;
 					const q = shoot(c, S, 11, 12, 0.85, 85, null);
+					cry('crescent', q.x, q.z);
 					fx.slash(q.x, q.y, q.z, q.a, 1.15, -1.05, 2.1, i % 2 ? 0.35 : -0.35, 12 / 11, '#4aa6ff', '#eaf8ff', { width: 0.5, hold: true, at: (m) => m.m.position.set(q.x - Math.sin(q.a) * 0.6, q.y, q.z - Math.cos(q.a) * 0.6) });
 					fx.burst(q.x, q.y, q.z, 6, [[0.6, 0.85, 1], WHITE], 2, 0.2, 0.35);
 				} });
@@ -357,7 +371,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 				for (let i = 0; i < n; i++)
 					due.push({ t: wait, land: () => {
 						const a = (i / n) * 6.283 + wait;
-						if (acting(c)) lob(c, S, x + Math.sin(a) * r, z + Math.cos(a) * r, { up: 1.2, r: 0.95, secs: 0.6, high: 2.2, wide: 0.11, a: '#ffc93c', b: '#fffbe0', bits: [[1, 0.97, 0.85], [1, 0.85, 0.3]], hurts: 95 });
+						if (acting(c)) lob(c, S, x + Math.sin(a) * r, z + Math.cos(a) * r, { up: 1.2, r: 0.95, secs: 0.6, high: 2.2, wide: 0.11, a: '#ffc93c', b: '#fffbe0', bits: [[1, 0.97, 0.85], [1, 0.85, 0.3]], hurts: 95, sound: 'pop' });
 					} });
 		}],
 		/** beats the ground with its tail: two rings run out */
@@ -366,6 +380,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			for (const wait of [0.3, 0.75])
 				due.push({ t: wait, land: () => {
 					if (!acting(c)) return;
+					cry('slam', x, z, 1.2);
 					wave(S, x, z, 7, 0.85, 110, '#ffb52e', '#fffbe0', 0.8);
 					fx.burst(x, at(x, z) + 0.2, z, 16, [[1, 0.8, 0.3], [0.5, 0.42, 0.3]], 5, 0.2, 0.6, 2, 12);
 					fx.splat(x, z, 1.8, 1.6, '#6a4a1c', '#ffb52e');
@@ -382,6 +397,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 						fx.pillar(x, y, z, 0.55, 7, 0.35, '#a86be8', '#f8eaff');
 						fx.flare(x, y + 0.5, z, 1.8, 0.25, '#a86be8', '#ffffff');
 						fx.burst(x, y + 0.3, z, 14, [[0.75, 0.5, 1], WHITE], 5, 0.18, 0.45, 1);
+						cry('zap', x, z);
 						fx.splat(x, z, 1.1, 1.4, '#3a1c5a', '#c79bff');
 						// the spark's way there, in jags
 						const p = V(c, 0.8);
@@ -397,6 +413,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			for (const wait of [0.2, 0.62, 1.04])
 				due.push({ t: wait, land: () => {
 					if (!acting(c)) return;
+					cry('ring', x, z);
 					wave(S, x, z, 8, 1, 95, '#ff8a2a', '#fff1c4', 0.55);
 					fx.orb(x, at(x, z) + 0.8, z, 1.5, 0.35, '#ff8a2a', '#fff1c4');
 				} });
@@ -407,6 +424,8 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 	const tones = Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v.map(rgb)]));
 
 	const step = (dt, S) => {
+		ear = S.sound;
+		looks = S.see == null ? 0 : looks + dt;
 		for (let i = rings.length - 1; i >= 0; i--) {
 			const q = rings[i];
 			q.t += dt;
@@ -437,7 +456,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			}
 		}
 		for (let i = due.length - 1; i >= 0; i--) if ((due[i].t -= dt) <= 0) due.splice(i, 1)[0].land();
-		const calm = S.auto || S.see != null || S.goal != null || S.out > 0 || S.air > 0 && S.fly > 0;
+		const calm = S.auto || (S.see != null && (looks < GRACE || S.wait === Infinity)) || S.goal != null || S.out > 0 || S.air > 0 && S.fly > 0;
 		let busy = 0;
 		for (const c of list) if (c.gone <= 0 && (c.st === 'tell' || c.st === 'act')) busy++;
 		S.fight = false;
@@ -487,7 +506,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			let pace = 0;
 			switch (c.st) {
 				case 'idle': {
-					const sees = !calm && !still && d < SEES && Math.abs(S.p.y - c.p.y) < 3.5 && (d < 3.5 || Math.cos(spin(face, c.yaw)) > -0.2 || S.sp > 8);
+					const sees = !calm && d < SEES && Math.abs(S.p.y - c.p.y) < 5 && (d < HEARS || Math.cos(spin(face, c.yaw)) > -0.2 || S.sp > 8);
 					// one that dozes is only woken by a noise
 					if (sees && !(c.mood === 3 && (d > 4 || (S.sp < 8 && !(S.busy > 0 || S.load > 0))))) {
 						to(c, 'wary');
@@ -496,7 +515,8 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (c.t > c.until || c.until === undefined) {
 						// something new: a stroll, a look round, a visit to a friend, or a nap
 						c.t = 0;
-						c.mood = Math.floor(rnd(c.seed * 7 + Math.floor(S.t)) * 4);
+						// (a nap one time in seven)
+						c.mood = [0, 0, 1, 1, 2, 2, 3][Math.floor(rnd(c.seed * 7 + Math.floor(S.t)) * 7)];
 						c.until = [3.2, 2.6, 3.5, 11][c.mood];
 						c.trick = c.mood === 1 ? 0.001 : 0;
 						const pal = c.mood === 2 && list.find((o) => o !== c && o.gone <= 0 && o.city === c.city && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 14),
@@ -506,6 +526,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (c.trick) c.trick = Math.min(1, c.trick + dt / 1.9) % 1;
 					if (c.mood === 3 && (c.snore = (c.snore ?? 0) + dt) > 1.5) {
 						c.snore = 0;
+						if (d < 14) cry('snore', c.p.x, c.p.z, 0.5);
 						if (d < 26) S.hits?.push({ x: c.p.x + 0.35, y: c.p.y + c.tall - 0.35, z: c.p.z, word: 'z', soft: true });
 					}
 					if (calm && d < 9) c.face = face;
@@ -518,7 +539,10 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (c.t < dt * 1.5) {
 						c.vh = 4.2;
 						c.said = 0.9;
-						list.forEach((o) => o !== c && o.st === 'idle' && o.gone <= 0 && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 8 && due.push({ t: 0.26, land: () => o.st === 'idle' && to(o, 'wary') }));
+						// it does not wait long for its first blow
+						c.cool = Math.min(c.cool, 0.5 + rnd(c.seed + S.t) * 0.8);
+						says(c, 'call');
+						list.forEach((o) => o !== c && o.st === 'idle' && o.gone <= 0 && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 10 && due.push({ t: 0.26, land: () => o.st === 'idle' && to(o, 'wary') }));
 					}
 					if (c.t > 0.75) to(c, 'hunt');
 					break;
@@ -527,7 +551,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 						// each its own place on the ring round him
 						a = face + Math.PI + spin(c.seed * 2.1 + S.t * 0.12 * (c.seed % 2 ? 1 : -1), face + Math.PI) * 0.35;
 					pace = 1;
-					if (walk(c, S.p.x + Math.sin(a) * want, S.p.z + Math.cos(a) * want, d > want + 3 ? 4.6 : 2.4, dt) < 0.6) pace = 0;
+					if (walk(c, S.p.x + Math.sin(a) * want, S.p.z + Math.cos(a) * want, d > want + 6 ? 6.8 : d > want + 3 ? 4.8 : 2.4, dt) < 0.6) pace = 0;
 					if (d < want + 2) c.face = face;
 					if (c.hp < c.max * 0.25 && !c.fled) {
 						c.fled = true;
@@ -541,6 +565,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 						c.two = c.turns % 2;
 						c.lasts = c.two ? others[c.code][0] : c.kind.lasts;
 						to(c, 'tell');
+						says(c, 'tell');
 					}
 					break;
 				}
@@ -556,6 +581,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (c.t > 0.7) {
 						to(c, 'act');
 						fx.flare(c.p.x, c.p.y + 1, c.p.z, 1.5, 0.22, ...TONES[c.code], 0.7);
+						says(c, c.two ? 'b' : 'a');
 						(c.two ? others[c.code][1] : moves[c.code])(c, S);
 					}
 					break;
@@ -575,6 +601,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 						c.t = 0;
 						c.vh = 3.4;
 						c.trick = 0.001;
+						says(c, 'call', 0.6);
 						S.hits?.push({ x: c.p.x, y: c.p.y + c.tall, z: c.p.z, word: '♥', soft: true });
 					}
 					if (c.trick) c.trick = Math.min(1, c.trick + dt / 1.6) % 1;
@@ -601,6 +628,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 						if (solids.at(c.p.x + ox * (c.r + 0.2), c.p.y + 0.4, c.p.z + oz * (c.r + 0.2), 0.1)) {
 							// into a wall: it sees stars
 							fx.burst(c.p.x + ox * c.r, c.p.y + 0.8, c.p.z + oz * c.r, 12, [[1, 0.9, 0.5], WHITE], 3, 0.24, 0.7, 1);
+							cry('bonk', c.p.x, c.p.z, 1.2);
 							c.dizzy = 1.6;
 							c.t = 99;
 						} else move(c, c.p.x + ox * c.speed * dt, c.p.z + oz * c.speed * dt);
@@ -612,7 +640,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 					if (f >= 1) {
 						c.leap = c.dash = c.spins = null;
 						c.h = 0;
-						c.cool = 2.2 + rnd(c.seed + S.t) * 2.2;
+						c.cool = 1.5 + rnd(c.seed + S.t) * 1.7;
 						to(c, 'rest');
 					}
 					break;
@@ -675,6 +703,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 		c.leap = c.dash = c.spins = null;
 		c.reel = up ? 0.6 : 0.38;
 		to(c, 'hurt');
+		says(c, c.hp > 0 ? 'hurt' : 'die');
 		if (c.hp > 0) return false;
 		c.gone = 20 + (c.seed % 8);
 		c.dying = 0.5;
@@ -689,6 +718,8 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 	const befriend = (c) => {
 		if (c.st !== 'idle') return;
 		to(c, 'pal');
+		says(c, 'call');
+		cry('friend', c.p.x, c.p.z);
 		Object.assign(c, { love: 50, mood: 0, until: undefined, vh: 3.6, trick: 0.001 });
 		for (let i = 0; i < 10; i++) fx.spark(c.p.x, c.p.y + c.tall - 0.5, c.p.z, Math.sin(i * 0.63) * 1.4, 1.6, Math.cos(i * 0.63) * 1.4, 0.24, 0.8, i % 2 ? [1, 0.6, 0.72] : [1, 0.92, 0.7], 1);
 	};

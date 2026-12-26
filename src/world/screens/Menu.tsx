@@ -6,10 +6,10 @@ import { Icon, type IconName } from '../Icons';
 import { Panel } from '../Panel';
 import styles from './Menu.module.css';
 
-export type Screen = 'menu' | 'character' | 'talents' | 'quests' | 'feats' | 'map' | 'talk' | 'controls';
+export type Screen = 'menu' | 'character' | 'talents' | 'quests' | 'feats' | 'map' | 'talk' | 'controls' | 'sound';
 
 /** The main menu: who this is, and the way to every screen. */
-export function Menu({ seen, found, map, onOpen, onClose }: { seen: number; found: number; /** The map is drawn by the engine, so it needs one. */ map: boolean; onOpen: (screen: Screen) => void; onClose: () => void }) {
+export function Menu({ seen, found, map, sound, onOpen, onClose }: { seen: number; found: number; /** The map is drawn by the engine, so it needs one. */ map: boolean; /** Whether sound is on. */ sound: boolean; onOpen: (screen: Screen) => void; onClose: () => void }) {
 	const tiles: { icon: IconName; label: string; note: string; screen?: Screen; href?: string; download?: string }[] = [
 		{ icon: 'character', label: 'Character', note: 'About Willy', screen: 'character' },
 		{ icon: 'quests', label: 'Quests', note: `${quests.length + sideQuests.length} done or under way`, screen: 'quests' },
@@ -18,6 +18,7 @@ export function Menu({ seen, found, map, onOpen, onClose }: { seen: number; foun
 		{ icon: 'map', label: 'Map', note: `${found} of ${spots.length} projects`, screen: 'map' },
 		{ icon: 'chat', label: 'Contact', note: 'Talk to Bit', screen: 'talk' },
 		{ icon: 'controls', label: 'Controls', note: 'Keys and mouse', screen: 'controls' },
+		{ icon: sound ? 'sound' : 'muted', label: 'Sound', note: sound ? 'On' : 'Off', screen: 'sound' },
 		{ icon: 'save', label: 'PDF', note: 'Download', href: profile.resume.href, download: profile.resume.filename },
 		{ icon: 'code', label: 'GitHub', note: profile.github.handle, href: profile.github.url }
 	];

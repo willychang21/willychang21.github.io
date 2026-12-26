@@ -96,6 +96,11 @@
 	padding: 1.25rem 1.75rem 1.5rem;
 }
 
+/* The last one alone in its row fills it */
+.tiles li:last-child:nth-child(3n + 1) {
+	grid-column: 1 / -1;
+}
+
 .tiles :is(button, a) {
 	display: flex;
 	flex-direction: column;
