@@ -34,7 +34,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
 	},
 	wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still, lite, hit, area, after, shake, play }) {
+export function makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, still, lite, hit, area, after, shake, play }) {
 	const { R, spark, burst, circle, plume, ribbon, pillar, ripple, orb, flare } = fx,
 		wind = makeWind({ SM, scene, lite }),
 		{ feather, streak, swirl } = wind,
@@ -73,7 +73,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		for (const c of critters.within(S.p.x, S.p.z, reach)) {
 			const off = Math.abs(wrap(Math.atan2(c.p.x - S.p.x, c.p.z - S.p.z) - S.yaw)),
 				from = [S.p.x, S.p.y + 1.4, S.p.z],
-				far = Math.hypot(c.p.x - S.p.x, c.p.z - S.p.z) + off * 2.4 - (c === S.foe ? 40 : 0) - (c === S.mark ? 3 : 0) + (clear(from, chest(c)) ? 0 : 30);
+				far = Math.hypot(c.p.x - S.p.x, c.p.z - S.p.z) + off * 2.4 - (c === S.foe ? 40 : 0) - (c === S.lock ? 60 : 0) - (c === S.mark ? 3 : 0) + (clear(from, chest(c)) ? 0 : 30);
 			if (far < least) {
 				least = far;
 				best = c;
@@ -140,6 +140,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 				c = critters.within(x, z, 0.75).find((n) => Math.abs(n.p.y + n.h + 0.6 - y) < 1);
 			if (c) {
 				q.on = false;
+				cry('hit', x, y, z);
 				hit(c, q.much, q.colour, q.d[0] * q.push, q.d[2] * q.push, q.up);
 				swirl(c.p.x, y, c.p.z, 0.45 * q.big, 0.34, q.colour, PALE, { tall: 0.3, turns: 0.9, spin: 15, grow: 1.3, tilt: [Math.PI / 2, Math.atan2(q.d[0], q.d[2]), 0] });
 				down(x, y, z, 4, 0.4, 1.6);
@@ -149,11 +150,13 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 				stick(c.p.x + q.d[0] * k + q.d[2] * w, c.p.z + q.d[2] * k - q.d[0] * w, q.d[0], q.d[2]);
 			} else if (y <= at(x, z) + 0.03) {
 				q.on = false;
+				cry('stick', x, y, z);
 				stick(x, z, q.d[0], q.d[2]);
 				plume(x, z, 0.65, 0.6, SEA, PALE, { n: 5, spin: 3 });
 				burst(x, at(x, z) + 0.1, z, 6, [tone, WHITE], 1.8, 0.14, 0.35, 1);
 			} else if (solids.at(x, y, z, 0.02)) {
 				q.on = false;
+				cry('clack', x, y, z);
 				flare(x, y, z, 0.6, 0.2, SEA, '#ffffff', 0.5);
 				down(x - q.d[0] * 0.2, y, z - q.d[2] * 0.2, 5, 0.2, 0.8);
 			}
@@ -193,6 +196,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		sight(target());
 		again = false;
 		play(name, LOOSE[name] + 1.3);
+		cry('draw', S.p.x, S.p.y + 1.3, S.p.z, 0.7);
 		S.load = LASTS[n];
 		stroke = (n + 1) % 4;
 		rest = LASTS[n] + 0.6;
@@ -202,12 +206,14 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 			const from = hand(),
 				d = hand('dir');
 			twang(from, d, n === 3 ? 1.6 : 1);
+			cry(n === 3 ? 'loose-great' : n === 2 ? 'loose-pair' : 'loose', ...from);
 			SHOTS[n].forEach(([off, much], i) => loose(from, S.mark, S.aim, much, { off, big: n === 3 ? 1.3 : 1, colour: n > 1 && i !== 1 ? BLUE : SEA, push: n === 3 ? 5.5 : 2.6, up: n === 3 ? 2.4 : 0 }));
 			if (n === 3) shake(0.07);
 		};
 		after(LOOSE[name], go);
 		if (n === 3) {
 			after(0.07, () => {
+				cry('leap', S.p.x, S.p.y + 1, S.p.z);
 				swirl(S.p.x, S.p.y + 0.15, S.p.z, 0.75, 0.55, SEA, PALE, { tall: 0.5, turns: 1.5, rise: 1.2, spin: 13, open: 0.7, at: (m) => m.position.set(S.p.x, S.p.y + 0.15, S.p.z) });
 				down(S.p.x, S.p.y + 0.6, S.p.z, 7, 1.1, 1.4);
 			});
@@ -248,6 +254,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		const mine = ++token;
 		sight(target(15));
 		play('twin', LOOSE.twin + 0.9);
+		cry('swallows-call', S.p.x, S.p.y + 1, S.p.z);
 		S.load = LOOSE.twin + 0.3;
 		plume(S.p.x, S.p.z, 1.7, 1.2, SEA, PALE, { n: 9, spin: 3 });
 		swirl(S.p.x, S.p.y + 0.1, S.p.z, 1.15, 0.8, SEA, PALE, { tall: 0.45, turns: 1.2, rise: 1.5, spin: 9, open: 0.35, at: (m) => m.position.set(S.p.x, S.p.y + 0.1, S.p.z) });
@@ -256,6 +263,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 			const from = hand(),
 				d = hand('dir');
 			twang(from, d, 2.2);
+			cry('swallows', ...from);
 			down(...from, 12, 0.5, 1.8);
 			shake(0.08);
 			for (const b of pair) {
@@ -306,11 +314,13 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		if (!b.back && u > 0.5) {
 			b.back = true;
 			b.struck.clear();
+			if (b.e > 0) cry('swallows-turn', ...b.p);
 			swirl(...b.p, 0.6, 0.45, SEA, PALE, { tall: 0.3, turns: 1.1, spin: 12, grow: 1, tilt: [0.4, b.yaw, 0] });
 		}
 		for (const c of critters.within(b.p[0], b.p[2], 0.9))
 			if (!b.struck.has(c) && Math.abs(c.p.y + 0.7 - b.p[1]) < 3) {
 				b.struck.add(c);
+				cry('cut', ...b.p);
 				hit(c, b.back ? 620 : 540, b.e > 0 ? SEA : BLUE, (dx / l) * (b.back ? 3.5 : 4), (dz / l) * (b.back ? 3.5 : 4), 1.5);
 				swirl(c.p.x, c.p.y + 0.6, c.p.z, 0.5, 0.4, SEA, PALE, { tall: 0.45, turns: 1, spin: 14, grow: 1 });
 				stick(c.p.x + (R() - 0.5) * 1.6, c.p.z + (R() - 0.5) * 1.6, dx, dz);
@@ -345,6 +355,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		S.tired = 0.5;
 		S.sp = 17;
 		play('dash', 0.36);
+		cry('doubles', S.p.x, S.p.y + 1, S.p.z);
 		S.load = 0.34;
 		plume(x, z, 1.5, 0.9, SEA, PALE, { n: 7, spin: 5 });
 		down(x, y + 0.9, z, 14, 1, 1.6);
@@ -384,11 +395,13 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		if (was < at0 && d.actT >= at0 && d.foe && d.left > 0.3) {
 			const from = hand('grip', d.bow, d.m);
 			twang(from, hand('dir', d.bow, d.m), 0.8);
+			cry('loose-light', ...from);
 			loose(from, d.foe, d.aim, 270, { big: 0.8, colour: BLUE, push: 1.6 });
 		}
 		if (R() > 0.75) spark(d.x + (R() - 0.5) * 0.6, d.y + R() * 1.7, d.z + (R() - 0.5) * 0.6, 0, 0.7, 0, 0.12, 0.6, R() > 0.5 ? tone : WHITE, 1);
 		if (d.left <= 0.4 && !d.gone) {
 			d.gone = true;
+			cry('fade', d.x, d.y + 1, d.z);
 			down(d.x, d.y + 1, d.z, 16, 1.1, 1.5);
 			swirl(d.x, d.y + 0.2, d.z, 0.5, 0.5, SEA, PALE, { tall: 0.5, turns: 1.4, rise: 1.6, spin: 12, open: 1.3 });
 		}
@@ -405,6 +418,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		const foes = critters.within(S.p.x, S.p.z, 15);
 		if (foes.length) S.yaw = Math.atan2(foes.reduce((n, c) => n + c.p.x, 0) / foes.length - S.p.x, foes.reduce((n, c) => n + c.p.z, 0) / foes.length - S.p.z);
 		play('recall', 2, 0.95);
+		cry('recall', S.p.x, S.p.y + 1, S.p.z);
 		bound.clear();
 		pulled = 0;
 		let n = beds.filter((b) => b.on > 0.5 && b.home < 0 && Math.hypot(b.x - S.p.x, b.z - S.p.z) < 32).length;
@@ -435,6 +449,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		// they are here: a wheel of wind about him
 		after(1.1, () => {
 			S.warded = 9;
+			cry('ward', S.p.x, S.p.y + 1, S.p.z);
 			ripple(S.p.x, S.p.z, 3.4, 0.7, 0.6, SEA, PALE);
 			for (let k = 0; k < 2; k++) swirl(S.p.x, S.p.y + 0.2 + k * 0.4, S.p.z, 1.05, 0.9, k ? CORAL : SEA, PALE, { tall: 0.4, turns: 1.5, rise: 1.3, spin: k ? -9 : 10, open: 1.2, from: k * 2 });
 			flare(S.p.x, S.p.y + 2.25, S.p.z, 0.8, 0.35, SEA, '#ffffff', 0.7);
@@ -466,6 +481,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		for (const c of critters.within(b.p[0], b.p[2], 0.95))
 			if (!bound.has(c) && Math.abs(c.p.y + 0.7 - b.p[1]) < 2) {
 				bound.add(c);
+				cry('cut', ...b.p);
 				hit(c, 980, SEA, (dx / l) * 4.5, (dz / l) * 4.5, 1.2);
 				bind(c, 2.4);
 			}
@@ -507,7 +523,11 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 			{ x, y, z } = S.p;
 		let X = x + Math.sin(S.yaw) * 9,
 			Z = z + Math.cos(S.yaw) * 9;
-		if (foes.length) {
+		// where the one he has his eyes on stands, or in the middle of them all
+		if (S.lock && foes.includes(S.lock)) {
+			X = S.lock.p.x;
+			Z = S.lock.p.z;
+		} else if (foes.length) {
 			X = foes.reduce((n, c) => n + c.p.x, 0) / foes.length;
 			Z = foes.reduce((n, c) => n + c.p.z, 0) / foes.length;
 		}
@@ -522,6 +542,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		// without motion he begins with the aim, and the gathering of the wind is left out
 		if (still) done.add(0.05);
 		play('sky', 5.2 - from, DOWN + 0.2 - from);
+		if (!still) cry('sky-gather', x, y + 1, z);
 		S.actT = from;
 		S.load = DOWN - from;
 		S.safe = 6;
@@ -598,6 +619,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		}
 		once(UP, () => {
 			S.flash = 0.4;
+			cry('sky-rise', x, y + 1, z);
 			shake(0.32);
 			pillar(x, y, z, 1.5, 11, 0.9, SEA, PALE);
 			ripple(x, z, 6.5, 1.9, 0.9, SEA, PALE);
@@ -608,6 +630,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		});
 		once(1.5, () => {
 			// they are open
+			cry('sky-wings', x, y + 3, z);
 			S.flash = 0.22;
 			flare(x - f * 0.6, y + high + 1.4, z - g * 0.6, 2.6, 0.5, SEA, '#ffffff', 0.7);
 			circle(x - f * 0.9, z - g * 0.9, 2.5, 1.5, SEA, PALE, { n: -11, y: y + 6.4 * S.loft + 0.3, tilt: [Math.PI / 2, S.yaw, 0, 'YXZ'], spin: 1.6 });
@@ -616,6 +639,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		});
 		if (t > 1.5 && t < 4 && R() > 0.4) down(x + (R() - 0.5) * 4, y + high + 1.8, z + (R() - 0.5) * 2, 1, 1, 0.2);
 		once(AIM + 0.1, () => {
+			cry('sky-draw', x, y + 3, z);
 			plume(X, Z, 6.6, 2.6, SEA, PALE, { n: 15, spin: 1.2 });
 			// one behind the other along the arrow
 			const from = [x, y + high + 1.4, z],
@@ -633,6 +657,8 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 			S.freeze = 0;
 			shake(0.4);
 			twang(from, hand('dir'), 2.6);
+			cry('sky-loose', ...from);
+			after(0.35, () => cry('sky-rain', X, Y + 1, Z));
 			flare(...from, 1.5, 0.3, SEA, '#ffffff', 1.2);
 			s.from = from;
 			const foes = critters.within(X, Z, 7.5);
@@ -662,6 +688,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 			for (const [k, much] of [[0.4, 760], [0.6, 760], [0.8, 760], [1, 760]]) once(LET + k, () => area(X, Z, 7.2, much, k === 0.6 ? BLUE : SEA, 0.6, 1.6));
 			once(LET + 1.26, () => {
 				S.flash = 0.25;
+				cry('sky-end', X, Y + 1, Z);
 				shake(0.5);
 				pillar(X, Y, Z, 4.4, 15, 1, SEA, PALE);
 				ripple(X, Z, 8.5, 1.3, 0.8, SEA, PALE);
@@ -690,6 +717,7 @@ export function makeArcher({ SM, scene, at, solids, S, critters, fx, hero, still
 		S.wards = Math.max(0, S.wards - 2);
 		const from = [S.p.x - ax * 1.1, S.p.y + 1.1, S.p.z - az * 1.1],
 			c = critters.within(S.p.x - ax * 2, S.p.z - az * 2, 4)[0];
+		cry('block', ...from);
 		flare(...from, 1.1, 0.28, SEA, '#ffffff', 0.8);
 		swirl(...from, 0.5, 0.4, SEA, PALE, { tall: 0.35, turns: 1, spin: 14, grow: 1, tilt: [Math.PI / 2, Math.atan2(ax, az), 0] });
 		down(...from, 6, 0.4, 1.4);

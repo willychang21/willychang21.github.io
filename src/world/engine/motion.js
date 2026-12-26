@@ -202,7 +202,7 @@ export function makeMotion({ at, solids, still = false }) {
 			// his feet stay where they are while he uses a skill
 			S.see = null;
 		} else if (ix || iz) {
-			S.to = S.foe = null;
+			S.to = S.foe = S.only = null;
 			S.see = null;
 			S.gaze = 0;
 			want = S.cy + Math.atan2(-ix, -iz);

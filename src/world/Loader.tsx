@@ -42,6 +42,8 @@ const TIPS: [string, string, string?][] = [
 	['Gold stars', 'Each gold star on the island is something Willy has built. Stand beside one and press F to open it.', 'Each gold star on the island is something Willy has built. Tap one to walk there and open it.'],
 	['Four cities', 'Taipei, Champaign, Seattle and San Jose: study and work happened there. Keys 1 to 4 fly straight to them.', 'Taipei, Champaign, Seattle and San Jose: study and work happened there. Tap one at the right edge to fly to it.'],
 	['Sky lanterns', 'In Pingxi, near Taipei, people write a wish on a paper lantern and let it rise.'],
+	['Take aim', 'Tab finds the nearest critter and keeps it in sight; Tab again finds the next. A shoots.', 'The round sight finds the nearest critter and keeps it in view. Tap it again for the next.'],
+	['Music', 'Each city has music of its own. N turns the sound off and on.', 'Each city has music of its own. The sound can be turned off in the menu.'],
 	['Critters', 'Some critters doze when nobody bothers them. Come close slowly, press F, and you have made a friend.', 'Some critters doze when nobody bothers them. Come close slowly, say hello, and you have made a friend.'],
 	['The paper glider', 'Press Space to jump, and Space again in the air to open the glider. High places take you far.', 'Tap the wings to jump, and again in the air to open the glider. High places take you far.'],
 	['The map', 'M opens the map of the whole island. Choose a place on it to teleport there.', 'Tap the round map to see the whole island. Choose a place on it to teleport there.'],

@@ -20,7 +20,9 @@ import { Menu, type Screen } from './screens/Menu';
 import { Quests } from './screens/Quests';
 import { SpotPanel } from './screens/SpotPanel';
 import { Talk } from './screens/Talk';
+import { Sound } from './screens/Sound';
 import { powers } from './skills';
+import { makeSound, readSettings, saveSettings, type Sound as Player, type SoundSettings } from './sound';
 import { detectSupport, type Support } from './support';
 import { useProgress } from './useProgress';
 
@@ -29,10 +31,11 @@ const KEYS: Record<string, Key> = {
 	ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
 };
 const LABEL =
-	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Shift sprints, Space jumps, Space again opens a paper glider, A attacks, Q, W, E and R use his skills, F talks to what is close, M opens the map and Escape the menu.';
+	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Shift sprints, Space jumps, Space again opens a paper glider, Tab finds a critter, A attacks, Q, W, E and R use his skills, F talks to what is close, M opens the map and Escape the menu.';
 /** Shown until a visitor takes over. The rest is in the Controls screen. */
 const HINTS = [
 	['← ↑ ↓ →', 'or click the ground: move'],
+	['Tab', 'aim at a critter'],
 	['A', 'or click a critter: attack'],
 	['Q W E R', 'skills'],
 	['Drag', 'look'],
@@ -137,6 +140,31 @@ function Stage({ support }: { support: Support }) {
 		if (world.current) world.current.S.show = spot ? null : screen === 'character' ? (tab === 'talents' ? 'stars' : 'hero') : null;
 	}, [phase, screen, tab, spot]);
 
+	const [settings, setSettings] = useState(readSettings);
+	const player = useRef<Player | null>(null);
+	useEffect(() => {
+		const made = makeSound(readSettings());
+		player.current = made;
+		const wake = () => made.wake();
+		const hide = () => made.hide(document.hidden);
+		// Browsers allow sound only once the visitor has pressed something.
+		addEventListener('pointerup', wake, true);
+		addEventListener('keydown', wake, true);
+		document.addEventListener('visibilitychange', hide);
+		return () => {
+			removeEventListener('pointerup', wake, true);
+			removeEventListener('keydown', wake, true);
+			document.removeEventListener('visibilitychange', hide);
+			made.end();
+			player.current = null;
+		};
+	}, []);
+	const tune = (next: SoundSettings) => {
+		setSettings(next);
+		saveSettings(next);
+		player.current?.set(next);
+	};
+
 	/** The visitor takes over: the tour ends, and a paused island moves again. */
 	const take = () => {
 		const w = world.current;
@@ -176,6 +204,8 @@ function Stage({ support }: { support: Support }) {
 		w.S.to = null;
 		w.attack();
 	};
+	/** Tab, or the round sight on a phone: the next critter. */
+	const seek = () => take()?.seek();
 	const sprint = (on: boolean) => {
 		const w = world.current;
 		if (!w) return;
@@ -189,7 +219,7 @@ function Stage({ support }: { support: Support }) {
 		const hit = world.current?.pick(...spotOn(x, y));
 		const w = take();
 		if (!w) return;
-		if (hit?.foe) Object.assign(w.S, { foe: hit.foe, to: null });
+		if (hit?.foe) w.chase(hit.foe);
 		else if (hit?.spot) {
 			w.walk(hit.spot.x, hit.spot.z, 2.8);
 			bound.current = hit.spot.id ?? 'guide';
@@ -208,7 +238,10 @@ function Stage({ support }: { support: Support }) {
 		const w = take()!;
 		if (w.cast(skill)) setUsed((last) => ({ skill, times: (last?.times ?? 0) + 1 }));
 		// The first three do not keep him from going on to a city, and a card stays open.
-		else Object.assign(w.S, { goal, see, auto });
+		else {
+			Object.assign(w.S, { goal, see, auto });
+			player.current?.ui('ui-no');
+		}
 		if (skill < 3) Object.assign(w.S, { goal, see });
 	};
 	const show = (next: Screen) => {
@@ -216,10 +249,12 @@ function Stage({ support }: { support: Support }) {
 		if (world.current) Object.assign(world.current.S, { k: {}, turn: 0, run: false });
 		setJob(undefined);
 		running.current = false;
+		player.current?.ui('ui-open');
 		setTab(next === 'talents' ? 'talents' : 'attributes');
 		setScreen(next === 'talents' ? 'character' : next);
 	};
 	const hide = () => {
+		player.current?.ui('ui-close');
 		running.current = !paused;
 		setScreen(null);
 		setSpot(null);
@@ -227,6 +262,7 @@ function Stage({ support }: { support: Support }) {
 	const visit = (to: Spot) => {
 		if (world.current) Object.assign(world.current.S, { k: {}, run: false });
 		running.current = false;
+		player.current?.ui(progress.found.includes(to.id) ? 'ui-open' : 'star');
 		add('found', to.id);
 		setSpot(to);
 	};
@@ -296,6 +332,7 @@ function Stage({ support }: { support: Support }) {
 		canvas.tabIndex = 0;
 		canvas.setAttribute('role', 'img');
 		canvas.setAttribute('aria-label', LABEL);
+		const charging: boolean[] = [];
 		let frame = 0,
 			frames = 0;
 
@@ -312,6 +349,7 @@ function Stage({ support }: { support: Support }) {
 			try {
 				const made = await loadWorld({ canvas, map: minimap.current, still, lite: matchMedia('(pointer: coarse)').matches, signal, progress: setBuilt });
 				if (signal.aborted) return made.end();
+				made.S.sound = (name, x, _y, z, loud) => player.current?.at(made.S, name, x, z, loud);
 				world.current = made;
 				setEngine(made);
 			} catch (error) {
@@ -325,15 +363,20 @@ function Stage({ support }: { support: Support }) {
 				last = now;
 				const w = world.current;
 				if (!w) return;
+				player.current?.hold(shown && !running.current);
 				// The character screen is drawn while the island stands still.
 				if (shown && w.S.show) return w.draw(dt);
 				if (shown && !running.current) return;
 				w.step(dt);
+				player.current?.frame(w.S, dt);
 				w.draw(dt, labels.current, notes.current);
 				if (!shown) setPhase('ready');
 				shown = true;
 				const at = w.standing(held.current);
-				if (at !== held.current) setOpen((held.current = at));
+				if (at !== held.current) {
+					setOpen((held.current = at));
+					if (at >= 0) player.current?.ui('city');
+				}
 				setTally(w.S.tally);
 				const { p, hp, max } = w.S;
 				if (energy.current) {
@@ -361,6 +404,8 @@ function Stage({ support }: { support: Support }) {
 				});
 				// The dark part of each skill's button shrinks as it recharges.
 				w.S.ready.forEach((secs, i) => {
+					if (charging[i] && !secs) player.current?.ui('ready');
+					charging[i] = secs > 0;
 					const slot = slots.current?.children[i]?.firstElementChild as HTMLElement | undefined;
 					if (!slot) return;
 					slot.style.setProperty('--wait', String(secs / powers[i]!.secs));
@@ -405,6 +450,8 @@ function Stage({ support }: { support: Support }) {
 		else if (code === 'KeyM') show('map');
 		else if (code === 'Escape') show('menu');
 		else if (code === 'KeyF') meet();
+		else if (code === 'KeyN') tune({ ...settings, on: !settings.on });
+		else if (code === 'Tab') seek();
 		else if (code === 'Space') jump();
 		else if (code === 'Enter' || code === 'KeyA') attack();
 		else if (code.startsWith('Shift')) sprint(true);
@@ -423,6 +470,11 @@ function Stage({ support }: { support: Support }) {
 			// A screen that is open handles its own keys, and a focused button its own Space and Enter.
 			if (e.ctrlKey || e.metaKey || e.altKey || on.closest('dialog')) return;
 			if (/^(Space|Enter)$/.test(e.code) && on.closest('button, a')) return;
+			if (e.code === 'Tab') {
+				// Tab aims while he is being played. Otherwise, from a button, and with Shift, it moves the focus as on any page.
+				if (e.shiftKey || !running.current || !world.current || world.current.S.auto || !(on === document.body || on instanceof HTMLCanvasElement)) return;
+				e.preventDefault();
+			}
 			// Escape would close the menu it has just opened, and the arrows and Space would scroll.
 			if (KEYS[e.code] || /^(Space|Escape)$/.test(e.code)) e.preventDefault();
 			if (!e.repeat || KEYS[e.code]) keys.current.act(e.code);
@@ -477,6 +529,7 @@ function Stage({ support }: { support: Support }) {
 		if (moved.current < 7) return;
 		w.S.auto = false;
 		w.S.see = null;
+		w.S.hand = 2.5;
 		w.S.cy -= dx * 0.005;
 		w.S.cp = Math.max(-0.12, Math.min(1.1, w.S.cp + dy * 0.004));
 	};
@@ -582,6 +635,17 @@ function Stage({ support }: { support: Support }) {
 						<kbd aria-hidden="true">{key}</kbd>
 					</button>
 				))}
+				<button
+					type="button"
+					className={styles.icon}
+					onClick={() => tune({ ...settings, on: !settings.on })}
+					aria-pressed={settings.on}
+					aria-label="Sound"
+					title={settings.on ? 'Sound off (N)' : 'Sound on (N)'}
+				>
+					<Icon name={settings.on ? 'sound' : 'muted'} />
+					<kbd aria-hidden="true">N</kbd>
+				</button>
 				{ready && (
 					<button type="button" className={styles.icon} onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (P)' : 'Pause (P)'}>
 						<Icon name={paused ? 'play' : 'pause'} />
@@ -743,13 +807,16 @@ function Stage({ support }: { support: Support }) {
 						<button type="button" aria-label="Jump, and again to glide" onClick={jump}>
 							<Wings />
 						</button>
+						<button type="button" className={styles.aim} aria-label="Aim at the next critter" onClick={seek}>
+							<Icon name="aim" />
+						</button>
 						<button type="button" aria-label="Attack" onClick={attack}>
 							<Shot />
 						</button>
 					</div>
 				</>
 			)}
-			{screen === 'menu' && <Menu seen={progress.seen.length} found={progress.found.length} map={ready} onOpen={show} onClose={hide} />}
+			{screen === 'menu' && <Menu seen={progress.seen.length} found={progress.found.length} map={ready} sound={settings.on} onOpen={show} onClose={hide} />}
 			{screen === 'character' && (
 				<Character tab={tab} onTab={setTab} onTurn={(by) => world.current && (world.current.S.turn = (world.current.S.turn ?? 0) + by)} onSpot={visit} onRecord={openRecord} onClose={hide} />
 			)}
@@ -769,6 +836,7 @@ function Stage({ support }: { support: Support }) {
 			{screen === 'talk' && <Talk onClose={hide} />}
 			{screen === 'map' && engine && <MapView world={engine} progress={progress} onTeleport={teleport} onSpot={visit} onRecord={openRecord} onClose={hide} />}
 			{screen === 'controls' && <Controls onClose={hide} />}
+			{screen === 'sound' && <Sound settings={settings} onChange={tune} onClose={hide} />}
 			{/* Closing a project goes back to the screen it was opened from. */}
 			{spot && <SpotPanel spot={spot} onClose={() => (screen ? setSpot(null) : hide())} />}
 			<div className={styles.warp} data-on={warping || undefined} aria-hidden="true" />

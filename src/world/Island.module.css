@@ -149,6 +149,10 @@
 	justify-items: center;
 }
 
+.notes :global(.foe) p {
+	white-space: nowrap;
+}
+
 .notes :global(.foe) i {
 	position: relative;
 	width: 6.5rem;
@@ -180,6 +184,23 @@
 .notes :global(.foe)[data-aim] i {
 	outline: 2px solid var(--gold);
 	outline-offset: 2px;
+}
+
+/* The mark on the critter he has his eyes on: four corners that close in on it */
+.notes :global(.lock)::before {
+	content: '';
+	position: absolute;
+	inset: -2.25rem;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72' fill='none' stroke-linejoin='round'%3E%3Cg stroke='%23263044' stroke-width='6'%3E%3Cpath id='a' d='M36 4l7 9-7-3-7 3ZM36 68l7-9-7 3-7-3ZM4 36l9-7-3 7 3 7ZM68 36l-9-7 3 7-3 7Z'/%3E%3Cpath id='b' d='M20 13A28 28 0 0 0 13 20M52 13a28 28 0 0 1 7 7M59 52a28 28 0 0 1-7 7M20 59a28 28 0 0 1-7-7' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M36 4l7 9-7-3-7 3ZM36 68l7-9-7 3-7-3ZM4 36l9-7-3 7 3 7ZM68 36l-9-7 3 7-3 7Z' fill='%23ffcc4d' stroke='%23ffcc4d' stroke-width='1.5'/%3E%3Cpath d='M20 13A28 28 0 0 0 13 20M52 13a28 28 0 0 1 7 7M59 52a28 28 0 0 1-7 7M20 59a28 28 0 0 1-7-7' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+	animation: lock-on 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes lock-on {
+	from {
+		scale: 2.2;
+		rotate: 60deg;
+		opacity: 0;
+	}
 }
 
 .island[data-phase='ready'] .stage canvas {
@@ -1153,6 +1174,15 @@
 		margin-top: 0.3rem;
 	}
 
+	/* Above the stick, for the left thumb: the row on the right is full */
+	.thumb .aim {
+		position: fixed;
+		left: var(--edge);
+		bottom: 9.75rem;
+		width: 3.25rem;
+		height: 3.25rem;
+	}
+
 	/* The other screens are in the menu */
 	.menu .icon:not(:last-child) {
 		display: none;
@@ -1242,6 +1272,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.notes :global(.lock)::before,
 	.records,
 	.caption {
 		animation-name: none;

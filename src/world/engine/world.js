@@ -920,7 +920,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		tmp = V(0, 0, 0);
 	const fx = makeFx({ SM, at, scene: sc, cam }),
 		critters = makeCritters({ SM, at, solids, scene: sc, still, lite, fx, beast, signal }),
-		powers = makePowers({ SM, at, solids, scene: sc, S, critters, fx, hero, still, lite }),
+		powers = makePowers({ SM, at, solids, scene: sc, S, critters, fx, hero, still, lite, ground: (x, z) => (at(x, z) < 1.6 ? 'sand' : roads.near(x, z) < 1.7 ? 'stone' : 'grass') }),
 		tags = makeTags(),
 		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
 	// the night sky behind the character screen
@@ -1388,6 +1388,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		teleport,
 		cast: powers.cast,
 		attack: powers.attack,
+		seek: powers.seek,
+		chase: powers.chase,
 		meet: powers.meet,
 		pat: powers.pat,
 		tame: () => critters.tame(S)?.name ?? null,

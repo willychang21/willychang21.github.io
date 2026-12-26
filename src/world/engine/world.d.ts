@@ -27,6 +27,15 @@ export interface WorldState {
 	/** Where a click sent him, and the critter he is after. */
 	to: { x: number; z: number } | null;
 	foe: Critter | null;
+	/** The critter he has his eyes on: every shot and skill goes to it first. */
+	lock?: Critter | null;
+	/** Seconds in which the visitor turns the camera by hand. */
+	hand?: number;
+	/** Plays a sound from a place on the island, by its name in assets/sound/effects.json. */
+	sound?: (name: string, x: number, y: number, z: number, loud?: number) => void;
+	/** How fast he goes, in metres a second, and how far the wing is open, 0 to 1. */
+	sp: number;
+	fly: number;
 	/** The critter under the pointer: its life bar shows. */
 	over?: Critter | null;
 	/** Seconds left on his knees, once he has no energy. */
@@ -67,6 +76,10 @@ export interface World {
 	jump(): void;
 	/** One shot of the bow, at the nearest critter, also on the run. Four in a row make a combo. */
 	attack(): boolean;
+	/** Looks for the next critter, walks up to it and keeps it in sight. False if there is none about. */
+	seek(): boolean;
+	/** Goes after a critter and shoots until it is beaten. */
+	chase(foe: Critter): void;
 	/** Turns to somebody at (x, z) and greets them, or reaches for a star. */
 	meet(x: number, z: number, how: 'greet' | 'reach'): void;
 	/** The name of the dozing critter beside him, and a hand held out to it: it wakes a friend. */
