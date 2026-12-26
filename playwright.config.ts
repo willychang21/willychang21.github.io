@@ -12,7 +12,24 @@ export default defineConfig({
 		baseURL: 'http://localhost:4173',
 		trace: 'retain-on-failure'
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	projects: [
+		// Without 3D the page starts at the résumé, so these tests also cover that fallback.
+		{
+			name: 'chromium',
+			testMatch: 'site.spec.ts',
+			use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--disable-3d-apis'] } }
+		},
+		// The island, drawn by the processor: right in every detail but slow to start.
+		{
+			name: 'island',
+			testMatch: 'island.spec.ts',
+			timeout: 120_000,
+			use: {
+				...devices['Desktop Chrome'],
+				launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }
+			}
+		}
+	],
 	webServer: {
 		command: 'bunx vite preview --port 4173 --strictPort',
 		url: 'http://localhost:4173',

@@ -11,6 +11,12 @@ export default tseslint.config(
 		languageOptions: { globals: globals.browser }
 	},
 	{
+		// The island's engine is plain JavaScript, so ESLint is what catches a missing import.
+		files: ['src/world/engine/**/*.js'],
+		extends: [js.configs.recommended],
+		languageOptions: { globals: globals.browser }
+	},
+	{
 		files: ['scripts/**/*.mjs', '*.config.{js,ts}'],
 		extends: [js.configs.recommended],
 		languageOptions: { globals: globals.node }

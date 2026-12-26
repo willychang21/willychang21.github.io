@@ -14,6 +14,11 @@ describe('App', () => {
 		expect(screen.getByRole('region', { name: 'Willy Chang, software engineer at TikTok' })).toBeInTheDocument();
 	});
 
+	it('leaves the island out where it cannot be drawn', () => {
+		const { container } = render(<App />);
+		expect(container.querySelector('#island')).toBeNull();
+	});
+
 	it('links every navigation item to a section that exists', () => {
 		const { container } = render(<App />);
 		const nav = screen.getAllByRole('navigation', { name: 'Sections' })[0]!;
