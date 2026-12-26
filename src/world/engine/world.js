@@ -22,7 +22,7 @@ const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
  * Builds the island and everything on it. Building takes a second or more, so it hands the
  * page back to the browser between steps; aborting `signal` stops it and frees the GPU.
  */
-export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, signal }) {
+export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, beast, signal }) {
 	let rest = performance.now();
 	const breathe = async () => {
 		if (performance.now() - rest < 12) return;
@@ -380,6 +380,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		return g;
 	};
 	const who = { value: V(0, 0, 0) },
+		// the four nearest critters, and how wide each one treads the grass down
+		trod = { value: [0, 1, 2, 3].map(() => V(0, 0, 1e-3)) },
 		ring = (box, n, sd) => {
 			const a = [];
 			for (let i = 0; i < n; i++) a.push(rnd(i + sd) * box, rnd(i + sd + 0.5) * box, rnd(i + sd + 0.25), rnd(i + sd + 0.75));
@@ -387,7 +389,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		};
 	const GV = (box, hgt, wide = '1.', extra = '') =>
 		FIELD +
-		`uniform vec2 uF; uniform vec3 uP; in vec4 of; out vec3 w, c, nn; out float tip, sh, k; void main(){ vec2 p = ${box ? `mod(of.xy - uF, ${box}.) - ${box / 2}. + uF` : 'of.xy'}; vec4 t = textureLod(tC, fuv(p), 0.), f = gf(p); float r = ${box ? `length(p - uF) / ${box / 2}.` : '0.'}; float s = ${box ? 'smoothstep(.35,.8,t.a) * smoothstep(1., .6, r) * smoothstep(.74,.84,f.z)' : '1.'} * (${hgt}); s *= smoothstep(.9, 2.6, length(vec3(p.x, f.x, p.y) - uEye)); float a = of.z * 6.28; vec3 q = position; q.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * q.xz * (${wide}); q.y *= s; q.xz *= min(1., s*2.4); tip = position.y; float g = vn(p*.085 + vec2(uT*.85, uT*.35)), g2 = vn(p*.6 + uT*1.3); vec2 b = p + q.xz; b += (vec2(.42,.18) * (g - .2) + vec2(.10,.05)*(g2 - .5) + .02*sin(uT*3.5 + of.w*20.)) * tip * tip * s * 1.7; vec2 e = b - uP.xz; float ne = smoothstep(.95, .1, length(e)) * smoothstep(1.2, 0., abs(uP.y - f.x)); b += normalize(e + .001) * ne * tip * .3; q.y *= 1. - ne*.6; w = vec3(b.x, f.x + q.y - .03, b.y); c = t.rgb; k = g; nn = normalize(f.yzw); sh = sunFar(vec3(p.x, f.x + .15, p.y), nn) * cloudShade(p); ${extra} gl_Position = s < .03 ? vec4(2.,2.,2.,1.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+		`uniform vec2 uF; uniform vec3 uP, uC[4]; in vec4 of; out vec3 w, c, nn; out float tip, sh, k; void main(){ vec2 p = ${box ? `mod(of.xy - uF, ${box}.) - ${box / 2}. + uF` : 'of.xy'}; vec4 t = textureLod(tC, fuv(p), 0.), f = gf(p); float r = ${box ? `length(p - uF) / ${box / 2}.` : '0.'}; float s = ${box ? 'smoothstep(.35,.8,t.a) * smoothstep(1., .6, r) * smoothstep(.74,.84,f.z)' : '1.'} * (${hgt}); s *= smoothstep(.9, 2.6, length(vec3(p.x, f.x, p.y) - uEye)); float a = of.z * 6.28; vec3 q = position; q.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * q.xz * (${wide}); q.y *= s; q.xz *= min(1., s*2.4); tip = position.y; float g = vn(p*.085 + vec2(uT*.85, uT*.35)), g2 = vn(p*.6 + uT*1.3); vec2 b = p + q.xz; b += (vec2(.42,.18) * (g - .2) + vec2(.10,.05)*(g2 - .5) + .02*sin(uT*3.5 + of.w*20.)) * tip * tip * s * 1.7; vec2 e = b - uP.xz; float ne = smoothstep(.95, .1, length(e)) * smoothstep(1.2, 0., abs(uP.y - f.x)); b += normalize(e + .001) * ne * tip * .3; q.y *= 1. - ne*.6; for (int i = 0; i < 4; i++) q.y *= mix(.22, 1., smoothstep(.55, 1.25, length(p - uC[i].xy) / uC[i].z)); w = vec3(b.x, f.x + q.y - .03, b.y); c = t.rgb; k = g; nn = normalize(f.yzw); sh = sunFar(vec3(p.x, f.x + .15, p.y), nn) * cloudShade(p); ${extra} gl_Position = s < .03 ? vec4(2.,2.,2.,1.) : projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 	const GF =
 		'in vec3 w, c, nn; in float tip, sh, k; void main(){ float t = clamp(tip, 0., 1.); vec3 q = c * mix(vec3(.66,.74,.70), vec3(1.13,1.11,1.0), t); float s = sh * mix(1., sunHero(w, nn), .9); q = light(q, nn, s); vec3 v = normalize(w - uEye); q += c * vec3(1.,.95,.5) * t * s * (.03 + .40*pow(max(dot(v, uSun), 0.), 3.)); q += vec3(.10,.10,.04) * smoothstep(.55,.9,k) * t * s; O = vec4(air(q, w), 1.); }';
 	const HG = '.20 + .20*of.w + .34*vn(p*.16 + 5.)*vn(p*.045 + 2.)',
@@ -396,11 +398,11 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		f3 = { value: new T.Vector2() };
 	const near = mesh(
 			inst(tuft(6, 0.34, 0.0155, 3), ring(40, 44000, 0)),
-			SM(GV(40, HG, '1. + .4*of.w'), GF, { side: T.DoubleSide, u: { uF: f1, uP: who } })
+			SM(GV(40, HG, '1. + .4*of.w'), GF, { side: T.DoubleSide, u: { uF: f1, uP: who, uC: trod } })
 		),
 		wide = mesh(
 			inst(tuft(5, 1.0, 0.05), ring(170, 60000, 9000)),
-			SM(GV(170, HG + ' + .05', '1. + .3*of.w', 's *= 1.;'), GF, { side: T.DoubleSide, u: { uF: f2, uP: who } })
+			SM(GV(170, HG + ' + .05', '1. + .3*of.w', 's *= 1.;'), GF, { side: T.DoubleSide, u: { uF: f2, uP: who, uC: trod } })
 		);
 	{
 		const p = [],
@@ -440,7 +442,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			SM(
 				'in float pt; out float part;' + GV(60, '(.34 + .2*of.w) * smoothstep(.55, 1.1, length(p - uP.xz))', '.8 + .7*of.w', 'k = of.z; part = pt;'),
 				'in float part; in vec3 w, c, nn; in float tip, sh, k; void main(){ vec3 q = part < .5 ? c*.8 : part > 1.5 ? vec3(1.,.78,.25) : k < .4 ? vec3(1.,.98,.94) : k < .62 ? vec3(1.,.80,.28) : k < .82 ? vec3(.55,.62,1.) : vec3(1.,.55,.50); q = light(q, vec3(0.,1.,0.), sh*sunHero(w, nn))*1.02; O = vec4(air(q, w), 1.); }',
-				{ side: T.DoubleSide, u: { uF: f3, uP: who } }
+				{ side: T.DoubleSide, u: { uF: f3, uP: who, uC: trod } }
 			)
 		);
 	}
@@ -458,7 +460,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			SM(
 				GV(0, '1.7 + .5*of.w', '1.4'),
 				'in vec3 w, c, nn; in float tip, sh, k; void main(){ vec3 q = mix(vec3(.36,.52,.20), vec3(.98,.80,.36), smoothstep(.25,.9,tip)); O = vec4(air(light(q, nn, sh*mix(.6,1.,tip)), w), 1.); }',
-				{ side: T.DoubleSide, u: { uF: f3, uP: who } }
+				{ side: T.DoubleSide, u: { uF: f3, uP: who, uC: trod } }
 			)
 		);
 	}
@@ -901,7 +903,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		look = V(0, 0, 0),
 		tmp = V(0, 0, 0);
 	const fx = makeFx({ SM, at, scene: sc, cam }),
-		critters = makeCritters({ SM, SURF, at, solids, scene: sc, still, fx }),
+		critters = makeCritters({ SM, at, solids, scene: sc, still, lite, fx, beast, signal }),
 		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters, fx, still }),
 		tags = makeTags(),
 		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
@@ -1225,7 +1227,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		pose();
 		view(dt);
 		who.value.copy(S.p);
-		critters.draw(S.t);
+		critters.draw(S.t, cam.position, trod.value);
 		spots.draw(S.t);
 		powers.draw(cv.height * cam.projectionMatrix.elements[5] * 0.5);
 		const fx = -Math.sin(S.cy),
@@ -1295,13 +1297,13 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			return t > 0.5 && t < far + 1.5 && Math.hypot(o.x + d.x * t - p.x, o.y + d.y * t - p.y - up, o.z + d.z * t - p.z) < r + t * 0.012 ? t : Infinity;
 		};
 		const best = (list, up, r) => list.map((c) => [near(c.p ?? c, up, r), c]).sort((a, b) => a[0] - b[0])[0];
-		const [a, foe] = best(critters.list.filter((c) => c.gone <= 0), 0.6, 0.85),
+		const [a, foe] = best(critters.list.filter((c) => c.gone <= 0), 0.7, 1),
 			[b, spot] = best(spots.list, 1.2, 0.95);
 		if (a < Infinity && a <= b) return { foe };
 		if (b < Infinity) return { spot: { id: spot.id, x: spot.x, z: spot.z } };
 		if (!ground) return null;
 		// They do not sit still to be clicked on: the ground at their feet will do.
-		const beside = critters.list.find((c) => c.gone <= 0 && Math.hypot(c.p.x - ground.x, c.p.z - ground.z) < 1.5);
+		const beside = critters.list.find((c) => c.gone <= 0 && Math.hypot(c.p.x - ground.x, c.p.z - ground.z) < c.r + 0.8);
 		if (beside) return { foe: beside };
 		return at(ground.x, ground.z) > 0.5 ? { ground } : null;
 	};

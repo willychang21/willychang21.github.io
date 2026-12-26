@@ -59,7 +59,7 @@ export function makeTags() {
 			e.style.setProperty('--hp', String(Math.max(0, c.hp / c.max)));
 			e.dataset.said = c.said > 0 ? '!' : '';
 			e.toggleAttribute('data-aim', c === S.foe);
-			put(e, c.p.x, c.p.y + c.h + 1.65, c.p.z);
+			put(e, c.p.x, c.p.y + c.h + c.tall, c.p.z);
 		}
 	};
 }

@@ -9,12 +9,13 @@ lib.meshopt_simplifyWithAttributes.argtypes=[p,p,z,p,z,z,p,z,p,z,p,z,f,u,p]; lib
 ALL={m.__name__:m for m in (tpe.jelly,tpe.crab,sea.lizard,sea.bat,cmi.flower,cmi.pango,sjc.beetle,sjc.ruin)}
 OUT=pathlib.Path(__file__).resolve().parents[2]/'src/world/assets/critters'
 NEAR,FAR=26000,5000   # triangles, close up and from a distance
-def fewer(F,P,X,wt,n,err):
-    D=np.zeros(len(F),np.uint32); k=mo.simplify_with_attributes(D,F,P,X,wt,target_index_count=n*3,target_error=err,options=mo.SIMPLIFY_PRUNE); return D[:k].copy()
+def fewer(F,P,X,wt,n,err,opt=mo.SIMPLIFY_PRUNE):
+    D=np.zeros(len(F),np.uint32); k=mo.simplify_with_attributes(D,F,P,X,wt,target_index_count=n*3,target_error=err,options=opt); return D[:k].copy()
 def bake(name):
     M=ALL[name](); V,N,F,Q,J,W,ao=M.join(); P=V.astype(np.float32); F=F.astype(np.uint32).ravel()
     X=np.c_[Q[:,:3],Q[:,3],N,ao,J*.5].astype(np.float32); wt=np.array([.9,.9,.9,.7,.25,.25,.25,.25,1],np.float32)
     F=fewer(F,P,X,wt,NEAR,.2); G=fewer(F,P,X,wt*.4,FAR,.5)
+    if len(G)<FAR*2: G=fewer(F,P,X,wt*.4,FAR,1.,0)   # many small parts: keep them all rather than lose the skin
     F=mo_cache(F,len(P)); G=mo_cache(G,len(P))
     used,first=np.unique(F,return_index=True); order=used[np.argsort(first)]; to=np.zeros(len(P),np.uint32); to[order]=np.arange(len(order)); assert len(order)<65536 and np.isin(G,used).all()
     F,G=to[F],to[G]; V,N,Q,J,W,ao=[a[order] for a in (V,N,Q,J,W,ao)]; lo,hi=V.min(0),V.max(0); u8=lambda a:np.round(np.clip(a,0,1)*255).astype(np.uint8)

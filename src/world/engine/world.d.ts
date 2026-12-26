@@ -96,5 +96,7 @@ export function makeWorld(options: {
 	model: ArrayBuffer;
 	skin: HTMLImageElement;
 	signs: HTMLImageElement;
+	/** The model of a kind of critter, by name. Asked for when Willy first comes near one. */
+	beast: (name: string) => Promise<ArrayBuffer>;
 	signal?: AbortSignal;
 }): Promise<World>;

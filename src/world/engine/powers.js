@@ -1,7 +1,8 @@
 // How Willy fights: a four-stroke sword combo, three skills and a burst. Which part of the résumé
 // each skill stands for is content: src/world/skills.ts, in the same order.
 import * as T from 'three';
-import { KINDS, brush, robot } from './critters.js';
+import { KINDS } from './beasts.js';
+import { brush, robot } from './critters.js';
 import { rgb } from './fx.js';
 import { Kit, hex } from './kit.js';
 
@@ -117,7 +118,7 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		S.cast = S.busy + 0.12;
 		stroke = (n + 1) % 4;
 		rest = S.busy + 0.55;
-		const gap = foe ? Math.hypot(foe.p.x - S.p.x, foe.p.z - S.p.z) - 1.5 : 0.7;
+		const gap = foe ? Math.hypot(foe.p.x - S.p.x, foe.p.z - S.p.z) - foe.r - 0.9 : 0.7;
 		const push = clamp(gap, 0, 3.2) * 4.6;
 		S.px += fx1 * push;
 		S.pz += fz1 * push;
@@ -753,7 +754,7 @@ export function makePowers({ SM, SURF, at, solids, scene, S, critters, fx, still
 		// one click on a critter, and he sees it through
 		if (S.foe) {
 			if (S.foe.gone > 0) S.foe = null;
-			else if (!S.busy && Math.hypot(S.foe.p.x - S.p.x, S.foe.p.z - S.p.z) < 3) attack();
+			else if (!S.busy && Math.hypot(S.foe.p.x - S.p.x, S.foe.p.z - S.p.z) < S.foe.r + 2.3) attack();
 		}
 		// where he was sent
 		if (S.to && !S.foe && mark?.to !== S.to) {
