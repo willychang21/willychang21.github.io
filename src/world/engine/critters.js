@@ -116,6 +116,47 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 		c.st = st;
 		c.t = 0;
 	};
+	/**
+	 * Nobody shares a place: not two critters, nor one and Willy, for whom it gives way. Moving clear of one can
+	 * bring it up against another, so this goes round until nothing has to move.
+	 */
+	const settle = (S) => {
+		for (let round = 0; round < 5; round++) {
+			let moved = false;
+			for (const c of list) {
+				if (c.gone > 0) continue;
+				for (const o of list) {
+					if (o === c || o.gone > 0) continue;
+					const x = c.p.x - o.p.x,
+						z = c.p.z - o.p.z,
+						l = Math.hypot(x, z),
+						r = c.r + o.r;
+					if (l > r - 0.005 || l < 0.001) continue;
+					const by = (r - l) / 2 / l;
+					c.p.x += x * by;
+					c.p.z += z * by;
+					o.p.x -= x * by;
+					o.p.z -= z * by;
+					moved = true;
+				}
+				const x = c.p.x - S.p.x,
+					z = c.p.z - S.p.z,
+					l = Math.hypot(x, z),
+					r = c.r + 0.36;
+				if (l < r - 0.005 && l > 0.001 && S.p.y - c.p.y < c.tall - 0.4 && c.p.y - S.p.y < 0.9) {
+					c.p.x += (x / l) * (r - l);
+					c.p.z += (z / l) * (r - l);
+					moved = true;
+				}
+			}
+			if (!moved) return;
+			for (const c of list) {
+				if (c.gone > 0) continue;
+				solids.clear(c.p, at(c.p.x, c.p.z), 0.9, c.r);
+				c.p.y = at(c.p.x, c.p.z);
+			}
+		}
+	};
 	const move = (c, x, z) => {
 		const h = at(x, z);
 		if (h > 0.6 && (c.h > 0.3 || Math.abs(h - c.p.y) < 0.12 + Math.hypot(x - c.p.x, z - c.p.z) * 1.5)) {
@@ -604,16 +645,6 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 				if (c.h <= 0) c.h = c.vh = 0;
 			}
 			solids.clear(c.p, at(c.p.x, c.p.z), 0.9, c.r);
-			for (const o of list) {
-				if (o === c || o.gone > 0) continue;
-				const ox = c.p.x - o.p.x,
-					oz = c.p.z - o.p.z,
-					l = Math.hypot(ox, oz);
-				if (l > 0.001 && l < c.r + o.r) {
-					c.p.x += (ox / l) * (c.r + o.r - l) * 0.5;
-					c.p.z += (oz / l) * (c.r + o.r - l) * 0.5;
-				}
-			}
 			if (pace || (c.kind.hops && Math.sin(c.ph) > 0.05)) c.ph = (c.ph + dt * (c.st === 'hunt' || c.st === 'home' ? 11 : 7.5)) % 6.2832;
 			c.hop = c.kind.hops ? Math.max(0, Math.sin(c.ph)) * (c.st === 'idle' ? 0.24 : 0.34) : 0;
 			const quiet = c.st === 'idle' || c.st === 'home';
@@ -623,17 +654,8 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			c.p.y = at(c.p.x, c.p.z);
 			c.yaw += spin(c.face ?? c.yaw, c.yaw) * Math.min(1, dt * 8);
 			c.said = Math.max(0, (c.said ?? 0) - dt);
-			// Willy and a critter never share a place: whoever comes, it is the critter that gives way
-			const r = c.r + 0.36,
-				nx = S.p.x - c.p.x,
-				nz = S.p.z - c.p.z,
-				l = Math.hypot(nx, nz);
-			if (l < r && l > 0.001 && S.p.y - c.p.y < c.tall - 0.4 && c.p.y - S.p.y < 0.9) {
-				c.p.x -= (nx / l) * (r - l);
-				c.p.z -= (nz / l) * (r - l);
-				solids.clear(c.p, c.p.y, 0.9, c.r);
-			}
 		}
+		settle(S);
 	};
 	/** Takes `much` off it and throws it along (dx, dz), and `up`. True if that was the end of it. */
 	const hurt = (c, much, dx, dz, up = 0) => {

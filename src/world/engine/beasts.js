@@ -49,7 +49,7 @@ export const KINDS = {
 					out = 0.1 + 0.1 * sin(q.t * 2.6 - 0.9 + i * 0.4) + q.tell * 0.25;
 				b[`r${i}`].r.set(-cos(a) * out + q.w * 0.35, 0, sin(a) * out);
 			}
-			SIDES.forEach(([s, k]) => (b[`arm${s}`].r.z = k * (0.12 * sin(q.t * 2.6 + 0.6) + q.act * 0.35 * sin(q.t * 18))));
+			SIDES.forEach(([s, k]) => (b[`arm${s}`].r.z = k * (0.12 * sin(q.t * 2.6 + 0.6) + q.act * (0.24 * sin(q.t * 18) - 0.12))));
 			blink(b, q);
 			// the cap goes round; struck, or falling on somebody, its skirt flies out
 			b.cap.r.y = q.trick * 6.28;
@@ -59,7 +59,8 @@ export const KINDS = {
 				b[`r${i}`].r.x -= cos(a) * out;
 				b[`r${i}`].r.z += sin(a) * out;
 			}
-			SIDES.forEach(([s, k]) => (b[`arm${s}`].r.z += k * (0.5 * q.glad * (0.6 + 0.4 * sin(q.t * 12)) + 0.35 * q.hurt - 0.25 * q.afraid + 0.3 * q.trick)));
+			// (its arms swing out freely, but meet each other when they swing in by more than 0.25)
+			SIDES.forEach(([s, k]) => (b[`arm${s}`].r.z -= k * (0.5 * q.glad * (0.6 + 0.4 * sin(q.t * 12)) + 0.35 * q.hurt - 0.1 * q.afraid + 0.3 * q.trick)));
 		}
 	},
 	crab: {
@@ -101,7 +102,7 @@ export const KINDS = {
 			b.t3.r.y = 0.14 * sin(q.t * 1.5 - 1.6);
 			blink(b, q);
 			// shakes itself dry; under a blow the umbrella claps shut and the head goes back
-			b.frill.r.z += 0.35 * q.trick * sin(q.t * 16) + (q.two && q.act ? 0.12 * sin(q.t * 40) : 0);
+			b.frill.r.z += 0.15 * q.trick * sin(q.t * 16) + (q.two && q.act ? 0.12 * sin(q.t * 40) : 0);
 			const shut = 1 - 0.22 * max(q.hurt, q.afraid);
 			b.frill.s.x *= shut;
 			b.frill.s.y *= shut;
@@ -156,7 +157,7 @@ export const KINDS = {
 			b.stem.r.x -= 0.2 * q.hurt - 0.08 * q.afraid;
 			b.stem.r.z += 0.13 * max(q.trick, q.glad) * sin(q.t * 8) + 0.1 * q.dizzy * sin(q.t * 7);
 			SIDES.forEach(([s, k]) => {
-				b[`leaf${s}`].r.z += k * (0.18 * max(q.trick, q.glad) * sin(q.t * 8 + k) + 0.22 * q.hurt + (q.two ? 0.24 * sin(q.act * PI * 2) : 0));
+				b[`leaf${s}`].r.z -= k * (0.14 * max(q.trick, q.glad) * (1 + sin(q.t * 8 + k)) + 0.22 * q.hurt + (q.two ? 0.24 * sin(q.act * PI) : 0));
 			});
 		}
 	},
