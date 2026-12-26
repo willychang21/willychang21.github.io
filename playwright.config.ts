@@ -13,7 +13,7 @@ export default defineConfig({
 		trace: 'retain-on-failure'
 	},
 	projects: [
-		// Without 3D the page starts at the résumé, so these tests also cover that fallback.
+		// Without 3D the game's screens open over a still picture; these tests cover that too.
 		{
 			name: 'chromium',
 			testMatch: 'site.spec.ts',

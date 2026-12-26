@@ -6,10 +6,10 @@ import { Icon, type IconName } from '../Icons';
 import { Panel } from '../Panel';
 import styles from './Menu.module.css';
 
-export type Screen = 'menu' | 'character' | 'talents' | 'quests' | 'feats' | 'map' | 'talk';
+export type Screen = 'menu' | 'character' | 'talents' | 'quests' | 'feats' | 'map' | 'talk' | 'controls';
 
 /** The main menu: who this is, and the way to every screen. */
-export function Menu({ seen, found, onOpen, onClose }: { seen: number; found: number; onOpen: (screen: Screen) => void; onClose: () => void }) {
+export function Menu({ seen, found, map, onOpen, onClose }: { seen: number; found: number; /** The map is drawn by the engine, so it needs one. */ map: boolean; onOpen: (screen: Screen) => void; onClose: () => void }) {
 	const tiles: { icon: IconName; label: string; note: string; screen?: Screen; href?: string; download?: string }[] = [
 		{ icon: 'character', label: 'Character', note: 'About Willy', screen: 'character' },
 		{ icon: 'quests', label: 'Quests', note: `${quests.length + sideQuests.length} done or under way`, screen: 'quests' },
@@ -17,7 +17,7 @@ export function Menu({ seen, found, onOpen, onClose }: { seen: number; found: nu
 		{ icon: 'feats', label: 'Achievements', note: `${feats.length} earned`, screen: 'feats' },
 		{ icon: 'map', label: 'Map', note: `${found} of ${spots.length} projects`, screen: 'map' },
 		{ icon: 'chat', label: 'Contact', note: 'Talk to Bit', screen: 'talk' },
-		{ icon: 'book', label: 'Résumé', note: 'On one page', href: '#top' },
+		{ icon: 'controls', label: 'Controls', note: 'Keys and mouse', screen: 'controls' },
 		{ icon: 'save', label: 'PDF', note: 'Download', href: profile.resume.href, download: profile.resume.filename },
 		{ icon: 'code', label: 'GitHub', note: profile.github.handle, href: profile.github.url }
 	];
@@ -45,7 +45,7 @@ export function Menu({ seen, found, onOpen, onClose }: { seen: number; found: nu
 					</div>
 				</div>
 				<ul className={styles.tiles}>
-					{tiles.map(({ icon, label, note, screen, href, download }) => {
+					{tiles.filter(({ screen }) => map || screen !== 'map').map(({ icon, label, note, screen, href, download }) => {
 						const inside = (
 							<>
 								<Icon name={icon} />

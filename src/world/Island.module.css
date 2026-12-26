@@ -12,11 +12,10 @@
 
 	position: relative;
 	height: 100svh;
-	min-height: 30rem;
 	overflow: hidden;
 	background: linear-gradient(#3f9be0, #cfeaf5);
 	color: #fff;
-	font-family: 'Alegreya Sans', var(--font-display);
+	font-family: var(--font-display);
 	font-size: 1.125rem;
 	font-weight: 500;
 	font-variant-numeric: lining-nums;
@@ -51,14 +50,18 @@
 	object-fit: cover;
 }
 
-/* A sideways drag looks around; an upward swipe still scrolls the page. */
+/* A drag looks around, a click acts. The cursor says on what. */
 .stage {
-	touch-action: pan-y;
-	cursor: grab;
+	touch-action: none;
 }
 
-.stage:active {
-	cursor: grabbing;
+.stage[data-over='spot'] {
+	cursor: pointer;
+}
+
+/* A small sword */
+.stage[data-over='foe'] {
+	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg stroke='%23263044' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 2l8 2 14 14-5 5L4 10Z' fill='%23fff'/%3E%3Cpath d='M26 16l2 2-10 10-2-2Z' fill='%23ffcc4d'/%3E%3Cpath d='M25 23l5 5-2 2-5-5Z' fill='%23d3bc8e'/%3E%3C/g%3E%3C/svg%3E") 2 2, crosshair;
 }
 
 .stage canvas {
@@ -67,9 +70,114 @@
 	transition: opacity 900ms ease;
 }
 
+/* The picture is the whole window: a frame round it would tell nothing. */
 .stage canvas:focus-visible {
-	outline-offset: -5px;
+	outline: 0;
 	box-shadow: none;
+}
+
+/* The fight, written over the picture by the engine (engine/tags.js) */
+.island[data-busy] .notes {
+	visibility: hidden;
+}
+
+.notes {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.notes > div {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	display: grid;
+	justify-content: center;
+}
+
+.notes :global(.hit) b {
+	display: block;
+	color: #fff;
+	font-size: 1.5rem;
+	line-height: 1;
+	white-space: nowrap;
+	-webkit-text-stroke: 3px rgb(34 30 48 / 0.75);
+	paint-order: stroke fill;
+	text-shadow: none;
+	animation: hit 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.notes :global(.hit) b[data-crit] {
+	font-size: 2.375rem;
+}
+
+.notes :global(.hit) b[data-word] {
+	font-size: 1.375rem;
+}
+
+.notes :global(.hit) b[data-mine] {
+	color: #ff8f7d;
+}
+
+@keyframes hit {
+	from {
+		opacity: 0;
+		scale: 2.1;
+	}
+	16%,
+	65% {
+		opacity: 1;
+		scale: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+.notes :global(.foe) {
+	font-size: 0.9375rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.notes :global(.foe) {
+	justify-items: center;
+}
+
+.notes :global(.foe) i {
+	position: relative;
+	width: 6.5rem;
+	height: 0.4rem;
+	border-radius: 1rem;
+	background:
+		linear-gradient(#ff8a6b, #e2493a) 0 / calc(var(--hp) * 100%) no-repeat,
+		rgb(20 26 40 / 0.7);
+	box-shadow: 0 0 0 1px rgb(20 26 40 / 0.6);
+	transition: background-size 180ms;
+}
+
+.notes :global(.foe) em {
+	position: absolute;
+	bottom: 100%;
+	margin-bottom: 1.6rem;
+	color: #ff5a3c;
+	font-size: 2.25rem;
+	font-style: normal;
+	line-height: 1;
+	-webkit-text-stroke: 5px #fff;
+	paint-order: stroke fill;
+}
+
+.notes :global(.foe)[data-said='!'] em::before {
+	content: '!';
+}
+
+.notes :global(.foe)[data-aim] i {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
 }
 
 .island[data-phase='ready'] .stage canvas {
@@ -87,12 +195,12 @@
 	pointer-events: none;
 }
 
-.island > :is(.corner, .menu, .party, .banner, .records, .message, .enter, .keys, .stick, .jump, .skills, .caption, .prompt, .level) {
+.island > :is(.corner, .menu, .party, .banner, .records, .message, .enter, .keys, .stick, .thumb, .skills, .caption, .prompt, .energy) {
 	z-index: 1;
 }
 
 /* A screen is open: the controls make way for it. */
-.island[data-busy] > :is(.corner, .menu, .party, .banner, .records, .keys, .stick, .jump, .skills, .caption, .level) {
+.island[data-busy] > :is(.corner, .menu, .party, .banner, .records, .keys, .stick, .thumb, .skills, .caption, .energy, .notes, .message, .enter) {
 	visibility: hidden;
 }
 
@@ -240,7 +348,19 @@
 	margin-top: 1rem;
 }
 
-.name {
+.quest h1 {
+	font-weight: 500;
+}
+
+.quest h1 span {
+	display: block;
+}
+
+.quest h1 span:last-child::first-letter {
+	text-transform: uppercase;
+}
+
+.quest .name {
 	font-size: 2.125rem;
 	font-weight: 700;
 	line-height: 1.05;
@@ -290,10 +410,11 @@
 	top: 1.25rem;
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 1rem;
 }
 
 .icon {
+	position: relative;
 	display: grid;
 	place-items: center;
 	width: 2.75rem;
@@ -303,6 +424,14 @@
 
 .icon {
 	font-size: 1.9rem;
+}
+
+.icon kbd {
+	position: absolute;
+	top: calc(100% - 0.2rem);
+	min-width: 1.25rem;
+	height: 1.25rem;
+	opacity: 0.8;
 }
 
 .icon svg {
@@ -403,8 +532,7 @@
 }
 
 /* How much of the city has been explored */
-.who > span,
-.level::after {
+.who > span {
 	width: 5.5rem;
 	height: 0.3rem;
 	border-radius: 1rem;
@@ -413,26 +541,27 @@
 		rgb(24 34 48 / 0.6);
 }
 
-.level {
+/* Bottom, in the middle: Willy's energy */
+.energy {
 	position: absolute;
 	left: 50%;
-	bottom: 1.25rem;
+	bottom: 1.75rem;
 	translate: -50%;
 	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 0.3rem;
-	width: 17rem;
+	place-items: center;
+	width: 19rem;
+	height: 1.15rem;
+	border-radius: 1rem;
+	background:
+		linear-gradient(#c9ec6c, #8bc93b) 0 / calc(var(--full) * 100%) no-repeat,
+		rgb(24 34 48 / 0.65);
+	box-shadow: 0 0 0 2px rgb(20 32 52 / 0.45);
 	font-size: 1rem;
 	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: lining-nums tabular-nums;
 	pointer-events: none;
-}
-
-.level::after {
-	content: '';
-	grid-column: 1 / -1;
-	width: auto;
-	height: 0.5rem;
-	box-shadow: 0 0 0 1px rgb(20 32 52 / 0.5);
+	transition: background-size 220ms;
 }
 
 /* What can be opened here, beside Willy */
@@ -591,7 +720,9 @@
 	scrollbar-color: rgb(255 255 255 / 0.6) transparent;
 }
 
-.records a {
+.records li button {
+	width: 100%;
+	text-align: left;
 	display: flex;
 	align-items: center;
 	gap: 0.8rem;
@@ -606,19 +737,19 @@
 	text-shadow: none;
 }
 
-.records a > svg {
+.records li button > svg {
 	flex: none;
 	font-size: 1.6rem;
 	color: #fff;
 }
 
-.records a:hover,
-.records a:focus-visible {
+.records li button:hover,
+.records li button:focus-visible {
 	border-color: var(--cream);
 	background: rgb(62 71 92 / 0.92);
 }
 
-.records a:focus-visible {
+.records li button:focus-visible {
 	outline-offset: -3px;
 	box-shadow: none;
 }
@@ -741,56 +872,66 @@
 	border-color: #fff;
 }
 
-.jump {
+/* For the right thumb: sprint, jump, and the sword, which is the largest */
+.thumb {
+	display: none;
 	position: absolute;
-	right: calc(var(--edge) + 0.5rem);
-	bottom: 2.25rem;
+	right: var(--edge);
+	bottom: 1.5rem;
+	align-items: flex-end;
+	gap: 1rem;
+}
+
+.thumb button {
 	display: grid;
 	place-items: center;
-	width: 5.5rem;
-	height: 5.5rem;
+	width: 3.375rem;
+	height: 3.375rem;
 	border: 2px solid rgb(255 255 255 / 0.8);
 	border-radius: 50%;
 	background: var(--glass);
-	font-size: 3rem;
+	font-size: 1.75rem;
 	box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.12);
 	touch-action: manipulation;
 }
 
-/* The skills, on an arc round the jump button. Each darkens when used and fills again as it recharges. */
-.skills {
-	--r: 6.3rem;
-	--size: 3.6rem;
+.thumb button:last-child {
+	width: 5rem;
+	height: 5rem;
+	font-size: 2.75rem;
+}
 
+.thumb button:active {
+	scale: 0.94;
+	background: rgb(255 255 255 / 0.35);
+}
+
+/* The skills, in the order of their keys, well apart, and the great one last. Each darkens
+   when used and fills again as it recharges. */
+.skills {
 	position: absolute;
-	right: calc(var(--edge) + 3.25rem);
-	bottom: 5rem;
-	width: 0;
-	height: 0;
+	right: calc(var(--edge) + 0.5rem);
+	bottom: 2.25rem;
+	display: flex;
+	align-items: flex-end;
+	gap: 1.9rem;
 }
 
 .skills li {
-	position: absolute;
-	left: calc(-1 * cos(var(--a)) * var(--r) - var(--size) / 2);
-	top: calc(-1 * sin(var(--a)) * var(--r) - var(--size) / 2);
-}
+	--size: 4.25rem;
 
-.skills li:nth-child(1) {
-	--a: -12deg;
-}
-
-.skills li:nth-child(2) {
-	--a: 23deg;
-}
-
-.skills li:nth-child(3) {
-	--a: 58deg;
+	position: relative;
 }
 
 .skills li:nth-child(4) {
-	--a: 95deg;
-	--size: 4.25rem;
+	--size: 6rem;
 	--tone: radial-gradient(circle at 50% 35%, #f7c65a, #b8641d);
+
+	margin-left: 0.4rem;
+}
+
+.skills li:nth-child(4) button {
+	box-shadow: 0 0 0 4px rgb(255 214 120 / 0.28), 0 0 22px rgb(255 190 80 / 0.5);
 }
 
 .skills button {
@@ -833,7 +974,10 @@
 
 .skills kbd {
 	position: absolute;
-	bottom: -0.6rem;
+	bottom: -0.95rem;
+	min-width: 1.75rem;
+	height: 1.6rem;
+	font-size: 1rem;
 }
 
 .tip {
@@ -921,30 +1065,48 @@
 	opacity: 1;
 }
 
-.jump:hover {
-	background: rgb(62 71 92 / 0.75);
-}
-
-.jump:active {
-	scale: 0.94;
-	background: rgb(255 255 255 / 0.35);
-}
-
-.jump kbd {
+/* Out of energy */
+.down {
 	position: absolute;
-	bottom: -0.8rem;
+	inset: 0;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	padding: 2rem;
+	background: radial-gradient(rgb(20 26 48 / 0.7), rgb(10 14 30 / 0.96));
+	font-size: 1.75rem;
+	text-align: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 500ms ease;
+}
+
+.down[data-on] {
+	opacity: 1;
 }
 
 /* No room for the key list beside the skills */
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
 	.keys {
 		display: none;
 	}
+
+	.energy {
+		width: 12rem;
+	}
 }
 
-@media (pointer: coarse) {
+@media (max-width: 64rem) {
+	.energy {
+		left: var(--edge);
+		translate: none;
+	}
+}
+
+@media (pointer: coarse), (max-width: 47.99rem) {
 	.keys,
-	.island :is(.party, .jump, .skills, .prompt) kbd {
+	.tip,
+	.island :is(.menu, .party, .skills, .prompt) kbd {
 		display: none;
 	}
 
@@ -952,12 +1114,31 @@
 		display: grid;
 	}
 
-	.tip {
-		display: none;
+	.thumb {
+		display: flex;
 	}
 
-	.jump {
-		bottom: 1.75rem;
+	.skills {
+		right: var(--edge);
+		bottom: 8rem;
+		gap: 0.9rem;
+	}
+
+	.skills li {
+		--size: 3.25rem;
+	}
+
+	.skills li:nth-child(4) {
+		--size: 4rem;
+
+		margin-left: 0;
+	}
+
+	.energy {
+		left: var(--edge);
+		bottom: 10rem;
+		translate: none;
+		width: 9rem;
 	}
 }
 
@@ -974,9 +1155,7 @@
 		top: 4.9rem;
 	}
 
-	.map > b,
-	.more,
-	.level {
+	.map > b {
 		display: none;
 	}
 
@@ -988,7 +1167,7 @@
 	}
 
 	.quest {
-		max-width: calc(100vw - 14.4rem);
+		max-width: calc(100vw - 7.5rem);
 		margin: 0;
 		font-size: 0.875rem;
 	}
@@ -1001,29 +1180,13 @@
 		margin-top: 0.3rem;
 	}
 
-	.menu {
-		top: 0.75rem;
-		flex-direction: row-reverse;
-		gap: 0;
-	}
-
-	.long {
+	/* The other screens are in the menu */
+	.menu .icon:not(:last-child) {
 		display: none;
 	}
 
-	.menu .pill {
-		gap: 0.4rem;
-		padding-right: 0.9rem;
-	}
-
-	.menu .pill span {
-		text-transform: capitalize;
-	}
-
-	.menu .icon {
-		position: absolute;
-		right: 0;
-		top: 3rem;
+	.menu {
+		top: 0.75rem;
 	}
 
 	.party {
@@ -1048,35 +1211,11 @@
 		inset-inline-end: 1.5rem;
 	}
 
-	.party kbd,
-	.keys {
-		display: none;
-	}
-
-	.jump {
-		right: var(--edge);
-		width: 4.75rem;
-		height: 4.75rem;
-		font-size: 2.5rem;
-	}
-
-	.skills {
-		--r: 5.2rem;
-		--size: 3rem;
-
-		right: calc(var(--edge) + 2.375rem);
-		bottom: 4.125rem;
-	}
-
-	.skills li:nth-child(4) {
-		--size: 3.5rem;
-	}
-
 	.prompt {
 		left: auto;
 		right: var(--edge);
 		top: auto;
-		bottom: 13.5rem;
+		bottom: 13.25rem;
 		max-width: calc(100% - 2 * var(--edge));
 		line-height: 1.1;
 	}
@@ -1085,6 +1224,12 @@
 		right: var(--edge);
 		bottom: auto;
 		top: 20.75rem;
+	}
+
+	.energy {
+		left: calc(var(--edge) + 3.75rem);
+		top: 6.6rem;
+		bottom: auto;
 	}
 
 	/* Under his name, clear of the records */
@@ -1111,10 +1256,10 @@
 
 	/* A sheet above the controls. The camera lifts Willy clear of it. */
 	.records {
-		inset: auto var(--edge) 11.75rem;
+		inset: auto var(--edge) 13rem;
 		translate: none;
 		width: auto;
-		max-height: min(16rem, calc(100% - 22rem));
+		max-height: min(16rem, calc(100% - 23rem));
 	}
 
 	.records ul {

@@ -3,7 +3,7 @@ import { legs, stations } from './profile';
 import type { Project, Station } from './types';
 import { featured, projects } from './work';
 
-/** Something on the page that happened at a stop, and where on the page it lives. */
+/** Something that happened at a stop. `href` names it: opened as a link, it opens that record in the game. */
 export interface StopRecord {
 	kind: 'Role' | 'Degree' | 'Project';
 	title: string;
@@ -21,7 +21,7 @@ export interface Stop {
 }
 
 /**
- * The route, stop by stop, with everything on the page that names each station: roles,
+ * The route, stop by stop, with everything that names each station: roles,
  * degrees and projects. The relationship is each record's own `station` field, so a new
  * role or project joins its stop without touching this file or the map.
  */
@@ -49,11 +49,3 @@ export const route: Stop[] = legs.map(({ station: id, years, note }) => ({
 			}))
 	]
 }));
-
-/** The URL fragment that selects a stop on the map. */
-export const stopHash = (id: Station['id']) => `#stop-${id}`;
-
-export function stopFromHash(hash: string): Station['id'] | null {
-	const id = hash.startsWith('#stop-') ? hash.slice(6) : '';
-	return route.some((s) => s.station.id === id) ? (id as Station['id']) : null;
-}

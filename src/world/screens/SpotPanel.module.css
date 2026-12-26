@@ -4,7 +4,7 @@
 	inset: 0 0 0 auto;
 	display: flex;
 	flex-direction: column;
-	width: min(29rem, 100%);
+	width: min(46rem, 100%);
 	background: #ece5d8;
 	color: #3b4255;
 	box-shadow: 0 0 40px rgb(10 16 32 / 0.5);
@@ -91,22 +91,91 @@
 }
 
 .body h3 {
-	margin: 1rem 0 0.5rem;
+	margin: 1.6rem 0 0.7rem;
+	padding-bottom: 0.3rem;
+	border-bottom: 2px solid #d3bc8e;
+	font-size: 1.375rem;
+	font-weight: 700;
+}
+
+.body h4 {
+	margin: 0.9rem 0 0.35rem;
+	color: #8a5a1e;
 	font-size: 1.125rem;
 	font-weight: 700;
 }
 
-.body ul {
+.body p + p {
+	margin-top: 0.6rem;
+}
+
+.body:focus-visible {
+	outline-offset: -4px;
+	box-shadow: none;
+}
+
+.flow {
+	display: grid;
+	gap: 0.6rem;
+	margin-bottom: 1rem;
+}
+
+.flow li {
+	display: flex;
+	gap: 0.7rem;
+}
+
+.flow li > span {
+	flex: none;
+	margin-top: 0.1rem;
+}
+
+.points {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.points li {
+	position: relative;
+	padding-left: 1.4rem;
+}
+
+.points li::before {
+	content: '';
+	position: absolute;
+	left: 0.2rem;
+	top: 0.5em;
+	width: 0.45rem;
+	height: 0.45rem;
+	rotate: 45deg;
+	background: #c79a4b;
+}
+
+.stack ul {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.4rem;
 }
 
-.body li {
+.stack li {
 	padding: 0.15rem 0.8rem;
 	border-radius: 1rem;
 	background: #4a5268;
 	color: #ece5d8;
+}
+
+.shot {
+	margin-top: 1.75rem;
+}
+
+.shot img {
+	border: 1px solid #b99b63;
+}
+
+.shot figcaption {
+	margin-top: 0.4rem;
+	color: #6b6a6c;
+	font-size: 1rem;
 }
 
 .spot footer {
@@ -136,5 +205,12 @@
 @media (prefers-reduced-motion: reduce) {
 	.spot {
 		animation: none;
+	}
+}
+
+/* The diagrams need every pixel here */
+@media (max-width: 22.49rem) {
+	.body {
+		padding-inline: 1rem;
 	}
 }

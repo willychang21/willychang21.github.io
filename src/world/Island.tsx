@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
@@ -13,23 +13,29 @@ import { Joystick } from './Joystick';
 import { loadWorld } from './load';
 import { MapView } from './MapView';
 import { Character, type Tab } from './screens/Character';
+import { Controls } from './screens/Controls';
 import { Feats } from './screens/Feats';
 import { Menu, type Screen } from './screens/Menu';
 import { Quests } from './screens/Quests';
 import { SpotPanel } from './screens/SpotPanel';
 import { Talk } from './screens/Talk';
 import { powers } from './skills';
-import { detectSupport } from './support';
+import { detectSupport, type Support } from './support';
 import { useProgress } from './useProgress';
 
-/** Seconds each skill takes to recharge, as in engine/powers.js, which is only downloaded with the island. */
-const COOLDOWN = [8, 5, 10, 15];
 type Key = keyof WorldState['k'];
 const KEYS: Record<string, Key> = {
 	KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd', ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
 };
 const LABEL =
-	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Space jumps, Space again opens a paper glider, E, R, T and Q use his skills, F talks to what is close, M opens the map and Escape the menu.';
+	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Shift sprints, Space jumps, Space again opens a paper glider, Enter swings his sword, E, R, T and Q use his skills, F talks to what is close, M opens the map and Escape the menu.';
+/** Shown until a visitor takes over. The rest is in the Controls screen. */
+const HINTS = [
+	['W A S D', 'or click the ground: move'],
+	['Click', 'a critter: fight'],
+	['Drag', 'look'],
+	['M', 'map']
+];
 /** How close Willy has to be, in metres, to open a star or talk, and to have reached a place. */
 const REACH = 4.5,
 	ARRIVED = 26;
@@ -42,19 +48,31 @@ const ROW: [Screen, IconName, string, string][] = [
 	['talk', 'chat', 'Contact', 'O']
 ];
 
+/** What a link's fragment opens: a project, a job, the degrees, or a whole screen. */
+function named(hash: string): { screen?: Screen; spot?: Spot; job?: string } {
+	const [, kind, id] = /^#(role|degree|project)-(.+)$/.exec(hash) ?? [];
+	if (kind === 'project') return { spot: spots.find((spot) => spot.id === id) };
+	if (kind === 'role') return { screen: 'quests', job: id };
+	if (kind === 'degree') return { screen: 'feats' };
+	const screens: Record<string, Screen> = { '#work': 'quests', '#experience': 'quests', '#toolkit': 'talents', '#contact': 'talk' };
+	return { screen: screens[hash] };
+}
+
 /**
- * The first screen: an island with a landmark for each city Willy has lived in. He tours it
- * by himself until a visitor takes the controls. Reaching a city shows what happened there,
- * with links into the résumé, which is the rest of the page. Nothing is said only here.
+ * The whole site: an island with a landmark for each city Willy has lived in. He tours it by
+ * himself until a visitor takes the controls. Everything about him is in the game's screens,
+ * which also open over a still picture where the island cannot be drawn.
  */
 export function Island() {
 	const [support] = useState(detectSupport);
-	return support === 'none' ? null : <Stage asks={support === 'ask'} />;
+	return <Stage support={support} />;
 }
 
-function Stage({ asks }: { asks: boolean }) {
-	const [wanted, setWanted] = useState(!asks);
-	const [phase, setPhase] = useState<'poster' | 'loading' | 'ready' | 'failed'>('poster');
+function Stage({ support }: { support: Support }) {
+	const [wanted, setWanted] = useState(support === 'play');
+	const [phase, setPhase] = useState<'poster' | 'loading' | 'ready' | 'failed'>(support === 'none' ? 'failed' : 'poster');
+	/** A link to a job or a project opens it. */
+	const [link] = useState(() => named(location.hash));
 	const [paused, setPaused] = useState(false);
 	const [open, setOpen] = useState(-1);
 	/** Where Willy is, or is heading: the lit slot. And whether he is still on the way there. */
@@ -62,9 +80,10 @@ function Stage({ asks }: { asks: boolean }) {
 	const [flying, setFlying] = useState(false);
 	const [played, setPlayed] = useState(false);
 	/** The screen over the island, which stands still meanwhile, and a project opened on top of it. */
-	const [screen, setScreen] = useState<Screen | null>(null);
-	const [spot, setSpot] = useState<Spot | null>(null);
-	const [tab, setTab] = useState<Tab>('attributes');
+	const [screen, setScreen] = useState<Screen | null>(link.screen === 'talents' ? 'character' : (link.screen ?? null));
+	const [job, setJob] = useState(link.job);
+	const [spot, setSpot] = useState<Spot | null>(link.spot ?? null);
+	const [tab, setTab] = useState<Tab>(link.screen === 'talents' ? 'talents' : 'attributes');
 	const [engine, setEngine] = useState<World | null>(null);
 	/** What Willy could open here: a project's id, the guide, or nothing. */
 	const [near, setNear] = useState<string | null>(null);
@@ -74,16 +93,26 @@ function Stage({ asks }: { asks: boolean }) {
 	/** The skill used last, and a count that makes its caption new each time. */
 	const [used, setUsed] = useState<{ skill: number; times: number } | null>(null);
 	const [tally, setTally] = useState(0);
+	/** Out of energy: he wakes up at the nearest city. */
+	const [down, setDown] = useState(false);
 
-	const section = useRef<HTMLElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	const minimap = useRef<HTMLCanvasElement>(null);
 	const slots = useRef<HTMLUListElement>(null);
 	const labels = useRef<HTMLDivElement>(null);
+	const notes = useRef<HTMLDivElement>(null);
+	const energy = useRef<HTMLParagraphElement>(null);
 	const distance = useRef<HTMLElement>(null);
 	const world = useRef<World | null>(null);
-	const drag = useRef<[number, number] | null>(null);
-	const running = useRef(true);
+	/** Fingers, or the mouse button, on the picture. */
+	const fingers = useRef(new Map<number, [number, number]>());
+	/** How far the pointer has gone since it was pressed: a short way is a click. */
+	const moved = useRef(0);
+	/** Where the mouse rests, for the cursor and the life bar of what is under it. */
+	const hover = useRef<[number, number] | null>(null);
+	/** What a click sent him to, to be opened when he gets there. */
+	const bound = useRef<string | null>(null);
+	const running = useRef(!link.screen && !link.spot);
 	/** The stop whose card was shown last, so that a card closed by hand stays closed. */
 	const held = useRef(-1);
 	const seen = useRef(add);
@@ -91,7 +120,162 @@ function Stage({ asks }: { asks: boolean }) {
 		seen.current = add;
 	});
 
-	// Load when the island is first on screen: a link straight to a project never pays for it.
+	useEffect(() => {
+		if (world.current) world.current.S.card = open >= 0;
+	}, [open]);
+
+	useEffect(() => {
+		if (world.current) world.current.S.found = progress.found;
+	}, [phase, progress.found]);
+	useEffect(() => {
+		if (world.current) world.current.S.show = spot ? null : screen === 'character' ? (tab === 'talents' ? 'stars' : 'hero') : null;
+	}, [phase, screen, tab, spot]);
+
+	/** The visitor takes over: the tour ends, and a paused island moves again. */
+	const take = () => {
+		const w = world.current;
+		if (!w) return null;
+		Object.assign(w.S, { auto: false, goal: null, see: null, launch: 0 });
+		bound.current = null;
+		running.current = true;
+		setPaused(false);
+		setPlayed(true);
+		return w;
+	};
+	const press = (key: Key, down: boolean) => {
+		if (down) take();
+		if (world.current) world.current.S.k[key] = down ? 1 : 0;
+	};
+	const jump = () => {
+		const w = world.current;
+		if (!w) return;
+		// Jumping on the way to a city does not cancel the flight.
+		const { goal } = w.S;
+		take();
+		w.S.goal = goal;
+		w.jump();
+	};
+	const fly = (stop: number) => {
+		const w = take();
+		// Without the island, the city's card is all there is to show.
+		if (!w) return setOpen(stop);
+		if (held.current === stop) held.current = -1;
+		setOpen(-1);
+		w.go(stop);
+	};
+
+	const attack = () => {
+		const w = take();
+		if (!w) return;
+		w.S.to = null;
+		w.attack();
+	};
+	const sprint = (on: boolean) => {
+		const w = world.current;
+		if (!w) return;
+		w.S.run = on;
+		if (!on || w.S.goal !== null || w.S.air) return;
+		take();
+		w.dash();
+	};
+	/** A click on the picture: at a critter, at something to open, or at the ground to walk to. */
+	const click = (x: number, y: number) => {
+		const hit = world.current?.pick(...spotOn(x, y));
+		const w = take();
+		if (!w) return;
+		if (hit?.foe) Object.assign(w.S, { foe: hit.foe, to: null });
+		else if (hit?.spot) {
+			w.walk(hit.spot.x, hit.spot.z, 2.8);
+			bound.current = hit.spot.id ?? 'guide';
+		} else if (hit?.ground) w.walk(hit.ground.x, hit.ground.z);
+		else attack();
+	};
+	/** A point of the window as the engine counts them: -1 to 1, y up. */
+	const spotOn = (x: number, y: number): [number, number] => {
+		const box = stage.current!.getBoundingClientRect();
+		return [((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2];
+	};
+
+	const cast = (skill: number) => {
+		if (!world.current) return;
+		const { goal, see, auto } = world.current.S;
+		const w = take()!;
+		if (w.cast(skill)) setUsed((last) => ({ skill, times: (last?.times ?? 0) + 1 }));
+		// Agents and the shield work on the way to a city too, and a card stays open.
+		else Object.assign(w.S, { goal, see, auto });
+		if (skill < 3) Object.assign(w.S, { goal, see });
+	};
+	const show = (next: Screen) => {
+		if (next === 'map' && !world.current) return;
+		if (world.current) Object.assign(world.current.S, { k: {}, turn: 0, run: false });
+		setJob(undefined);
+		running.current = false;
+		setTab(next === 'talents' ? 'talents' : 'attributes');
+		setScreen(next === 'talents' ? 'character' : next);
+	};
+	const hide = () => {
+		running.current = !paused;
+		setScreen(null);
+		setSpot(null);
+	};
+	const visit = (to: Spot) => {
+		if (world.current) Object.assign(world.current.S, { k: {}, run: false });
+		running.current = false;
+		add('found', to.id);
+		setSpot(to);
+	};
+	/** Opens what Willy stands beside. */
+	const meet = (what = near) => {
+		if (what === 'guide') show('talk');
+		else if (what) visit(spotOf(what));
+	};
+	/** Opens a job, a degree or a project by its record's href, which is also a link to it. */
+	const openRecord = (href: string) => {
+		const to = named(href);
+		if (to.spot) return visit(to.spot);
+		if (to.screen) show(to.screen);
+		setJob(to.job);
+	};
+	const teleport = (place: number) => {
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		setScreen(null);
+		setSpot(null);
+		setOpen(-1);
+		setWarping(!still);
+		setTimeout(
+			() => {
+				const w = take();
+				held.current = -1;
+				w?.teleport(place);
+				setTimeout(() => setWarping(false), 350);
+			},
+			still ? 0 : 320
+		);
+	};
+
+	const revive = () => {
+		if (down) return;
+		setDown(true);
+		running.current = false;
+		setTimeout(() => {
+			const w = world.current;
+			if (!w) return;
+			const { p } = w.S;
+			const from = PLACES.slice(0, 4).map(({ to }) => Math.hypot(to[0] - p.x, to[1] - p.z));
+			held.current = -1;
+			take();
+			w.teleport(from.indexOf(Math.min(...from)));
+			Object.assign(w.S, { hp: w.S.max, safe: 3 });
+			setDown(false);
+		}, 1900);
+	};
+	const fallen = useRef(revive);
+	const meeting = useRef(meet);
+	useEffect(() => {
+		fallen.current = revive;
+		meeting.current = meet;
+	});
+
 	useEffect(() => {
 		if (!wanted) return;
 		const host = stage.current!;
@@ -103,9 +287,8 @@ function Stage({ asks }: { asks: boolean }) {
 		canvas.tabIndex = 0;
 		canvas.setAttribute('role', 'img');
 		canvas.setAttribute('aria-label', LABEL);
-		let started = false;
-		let visible = false;
-		let frame = 0;
+		let frame = 0,
+			frames = 0;
 
 		const fail = (error: unknown) => {
 			if (signal.aborted) return;
@@ -132,20 +315,36 @@ function Stage({ asks }: { asks: boolean }) {
 				const dt = Math.min(0.05, (now - last) / 1000);
 				last = now;
 				const w = world.current;
-				if (!w || !visible) return;
+				if (!w) return;
 				// The character screen is drawn while the island stands still.
 				if (shown && w.S.show) return w.draw(dt);
 				if (shown && !running.current) return;
 				w.step(dt);
-				w.draw(dt, labels.current);
+				w.draw(dt, labels.current, notes.current);
 				if (!shown) setPhase('ready');
 				shown = true;
 				const at = w.standing(held.current);
 				if (at !== held.current) setOpen((held.current = at));
 				setTally(w.S.tally);
-				const { p } = w.S;
+				const { p, hp, max } = w.S;
+				if (energy.current) {
+					energy.current.style.setProperty('--full', String(hp / max));
+					energy.current.lastElementChild!.textContent = `${Math.round(hp)} / ${max}`;
+				}
+				if (hp <= 0) fallen.current();
 				const close = w.S.air ? undefined : w.spots.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < REACH);
-				setNear(close ? (close.id ?? 'guide') : null);
+				const beside = close ? (close.id ?? 'guide') : null;
+				setNear(beside);
+				if (bound.current && !w.S.to) {
+					if (bound.current === beside) meeting.current(beside);
+					bound.current = null;
+				}
+				// What the mouse is over: looked up a few times a second.
+				if (frames++ % 6 === 0) {
+					const under = hover.current && !fingers.current.size ? w.pick(...hover.current) : null;
+					w.S.over = under?.foe ?? null;
+					host.dataset.over = under ? Object.keys(under)[0] : '';
+				}
 				PLACES.forEach(({ name, at, to }) => {
 					if (Math.hypot(at[0] - p.x, at[1] - p.z) < ARRIVED || Math.hypot(to[0] - p.x, to[1] - p.z) < ARRIVED / 2) seen.current('seen', name);
 				});
@@ -153,7 +352,7 @@ function Stage({ asks }: { asks: boolean }) {
 				w.S.ready.forEach((secs, i) => {
 					const slot = slots.current?.children[i]?.firstElementChild as HTMLElement | undefined;
 					if (!slot) return;
-					slot.style.setProperty('--wait', String(secs / COOLDOWN[i]!));
+					slot.style.setProperty('--wait', String(secs / powers[i]!.secs));
 					slot.querySelector('i')!.textContent = secs > 0 ? secs.toFixed(1) : '';
 				});
 				const { goal } = w.S;
@@ -165,19 +364,16 @@ function Stage({ asks }: { asks: boolean }) {
 			};
 			frame = requestAnimationFrame(loop);
 		};
-		const observer = new IntersectionObserver(([entry]) => {
-			visible = entry!.isIntersecting;
-			if (!visible && world.current) world.current.S.k = {};
-			if (visible && !started) {
-				started = true;
-				void start();
-			}
-		});
-		observer.observe(host);
+		const onWheel = (e: WheelEvent) => {
+			e.preventDefault();
+			const { S } = world.current ?? {};
+			if (S) S.near = Math.max(0.55, Math.min(2.4, (S.near ?? 1) * Math.exp(e.deltaY * 0.0012)));
+		};
+		host.addEventListener('wheel', onWheel, { passive: false, signal });
+		void start();
 
 		function end() {
 			stop.abort();
-			observer.disconnect();
 			cancelAnimationFrame(frame);
 			world.current?.end();
 			world.current = null;
@@ -187,177 +383,97 @@ function Stage({ asks }: { asks: boolean }) {
 		return end;
 	}, [wanted]);
 
-	useEffect(() => {
-		if (world.current) world.current.S.card = open >= 0;
-	}, [open]);
-
-	useEffect(() => {
-		if (world.current) world.current.S.found = progress.found;
-	}, [phase, progress.found]);
-	useEffect(() => {
-		if (world.current) world.current.S.show = spot ? null : screen === 'character' ? (tab === 'talents' ? 'stars' : 'hero') : null;
-	}, [phase, screen, tab, spot]);
-
-	/** The visitor takes over: the tour ends, and a paused island moves again. */
-	const take = () => {
-		const w = world.current;
-		if (!w) return null;
-		Object.assign(w.S, { auto: false, goal: null, see: null, launch: 0 });
-		running.current = true;
-		setPaused(false);
-		setPlayed(true);
-		return w;
-	};
-	const press = (key: Key, down: boolean) => {
-		if (down) take();
-		if (world.current) world.current.S.k[key] = down ? 1 : 0;
-	};
-	const jump = () => {
-		const w = world.current;
-		if (!w) return;
-		// Jumping on the way to a city does not cancel the flight.
-		const { goal } = w.S;
-		take();
-		w.S.goal = goal;
-		w.jump();
-	};
-	const fly = (stop: number) => {
-		const w = take();
-		if (!w) return;
-		if (held.current === stop) held.current = -1;
-		setOpen(-1);
-		w.go(stop);
-	};
-
-	const cast = (skill: number) => {
-		if (!world.current) return;
-		const { goal, see, auto } = world.current.S;
-		const w = take()!;
-		if (w.cast(skill)) setUsed((last) => ({ skill, times: (last?.times ?? 0) + 1 }));
-		// Agents and the shield work on the way to a city too, and a card stays open.
-		else Object.assign(w.S, { goal, see, auto });
-		if (skill < 3) Object.assign(w.S, { goal, see });
-	};
-	const show = (next: Screen) => {
-		if (!world.current) return;
-		Object.assign(world.current.S, { k: {}, turn: 0 });
-		running.current = false;
-		setTab(next === 'talents' ? 'talents' : 'attributes');
-		setScreen(next === 'talents' ? 'character' : next);
-	};
-	const hide = () => {
-		running.current = !paused;
-		setScreen(null);
-		setSpot(null);
-	};
-	const visit = (to: Spot) => {
-		if (!world.current) return;
-		world.current.S.k = {};
-		running.current = false;
-		add('found', to.id);
-		setSpot(to);
-	};
-	/** Opens what Willy stands beside. */
-	const meet = () => {
-		if (near === 'guide') show('talk');
-		else if (near) visit(spotOf(near));
-	};
-	const teleport = (place: number) => {
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		setScreen(null);
-		setSpot(null);
-		setOpen(-1);
-		setWarping(!still);
-		setTimeout(
-			() => {
-				const w = take();
-				held.current = -1;
-				w?.teleport(place);
-				setTimeout(() => setWarping(false), 350);
-			},
-			still ? 0 : 320
-		);
-	};
-
 	const toggle = () => {
+		if (!world.current) return;
 		running.current = paused;
 		setPaused(!paused);
 	};
 
-	// W, A, S, D, P and the numbers work without clicking on the island first. Arrows and Space scroll the
-	// page as usual until the island has focus.
 	const act = (code: string) => {
 		if (code === 'KeyP') toggle();
 		else if (code === 'KeyM') show('map');
 		else if (code === 'Escape') show('menu');
 		else if (code === 'KeyF') meet();
+		else if (code === 'Space') jump();
+		else if (code === 'Enter' || code === 'KeyX') attack();
+		else if (code.startsWith('Shift')) sprint(true);
 		else if (/^Digit[1-4]$/.test(code)) fly(Number(code.at(-1)) - 1);
 		else if (/^Key[ERTQ]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
 		else if (ROW.some(([, , , key]) => code === `Key${key}`)) show(ROW.find(([, , , key]) => code === `Key${key}`)![0]);
 		else if (KEYS[code]) press(KEYS[code], true);
 	};
-	const keys = useRef({ act, press });
+	const keys = useRef({ act, press, sprint, openRecord });
 	useEffect(() => {
-		keys.current = { act, press };
+		keys.current = { act, press, sprint, openRecord };
 	});
 	useEffect(() => {
-		/** Nothing has the focus, or a control that was clicked last. The stage and the screens handle their own keys. */
-		const idle = (on: Element) => on === document.body || (section.current?.contains(on) && !stage.current?.contains(on) && !on.closest('dialog'));
-		const free = (e: globalThis.KeyboardEvent) => idle(e.target as Element) && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Key|Digit|Escape)/.test(e.code);
-		const inView = () => (section.current?.getBoundingClientRect().bottom ?? 0) > innerHeight / 2;
 		const down = (e: globalThis.KeyboardEvent) => {
-			if (!free(e) || (e.repeat && !KEYS[e.code]) || !inView()) return;
-			// Escape would close the menu it has just opened.
-			if (e.code === 'Escape') e.preventDefault();
-			keys.current.act(e.code);
+			const on = e.target as Element;
+			// A screen that is open handles its own keys, and a focused button its own Space and Enter.
+			if (e.ctrlKey || e.metaKey || e.altKey || on.closest('dialog')) return;
+			if (/^(Space|Enter)$/.test(e.code) && on.closest('button, a')) return;
+			// Escape would close the menu it has just opened, and the arrows and Space would scroll.
+			if (KEYS[e.code] || /^(Space|Escape)$/.test(e.code)) e.preventDefault();
+			if (!e.repeat || KEYS[e.code]) keys.current.act(e.code);
 		};
 		const up = (e: globalThis.KeyboardEvent) => {
 			if (KEYS[e.code]) keys.current.press(KEYS[e.code]!, false);
+			else if (e.code.startsWith('Shift')) keys.current.sprint(false);
 		};
 		// A key let go in another window never reports it.
 		const release = () => {
-			if (world.current) world.current.S.k = {};
+			if (world.current) Object.assign(world.current.S, { k: {}, run: false });
 		};
+		const follow = () => keys.current.openRecord(location.hash);
 		addEventListener('keydown', down);
 		addEventListener('keyup', up);
 		addEventListener('blur', release);
+		addEventListener('hashchange', follow);
 		return () => {
 			removeEventListener('keydown', down);
 			removeEventListener('keyup', up);
 			removeEventListener('blur', release);
+			removeEventListener('hashchange', follow);
 		};
 	}, []);
 
-	const onKeyDown = (e: KeyboardEvent) => {
-		if (e.ctrlKey || e.metaKey || e.altKey) return;
-		if (KEYS[e.code]) {
-			e.preventDefault();
-			press(KEYS[e.code]!, true);
-		} else if (e.code === 'Space') {
-			e.preventDefault();
-			if (!e.repeat) jump();
-		} else if (!e.repeat) {
-			if (e.code === 'Escape') e.preventDefault();
-			act(e.code);
-		}
-	};
 	const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
 		const w = world.current;
-		if (!w) return;
-		drag.current = [e.clientX, e.clientY];
-		w.S.auto = false;
-		w.S.see = null;
+		if (!w || e.button === 1) return;
 		e.currentTarget.setPointerCapture(e.pointerId);
+		if (e.button === 2) return sprint(true);
+		fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
+		moved.current = fingers.current.size > 1 ? Infinity : 0;
 	};
 	const onPointerMove = (e: PointerEvent) => {
 		const w = world.current;
-		if (!w || !drag.current) return;
-		w.S.cy -= (e.clientX - drag.current[0]) * 0.005;
-		w.S.cp = Math.max(-0.12, Math.min(1.1, w.S.cp + (e.clientY - drag.current[1]) * 0.004));
-		drag.current = [e.clientX, e.clientY];
+		if (!w) return;
+		if (e.pointerType === 'mouse') hover.current = spotOn(e.clientX, e.clientY);
+		const from = fingers.current.get(e.pointerId);
+		if (!from) return;
+		const spread = () => {
+			const [a, b] = [...fingers.current.values()];
+			return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
+		};
+		const apart = spread();
+		const [dx, dy] = [e.clientX - from[0], e.clientY - from[1]];
+		fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
+		// Two fingers zoom.
+		if (apart) {
+			w.S.near = Math.max(0.55, Math.min(2.4, ((w.S.near ?? 1) * apart) / Math.max(1, spread())));
+			return;
+		}
+		moved.current += Math.hypot(dx, dy);
+		if (moved.current < 7) return;
+		w.S.auto = false;
+		w.S.see = null;
+		w.S.cy -= dx * 0.005;
+		w.S.cp = Math.max(-0.12, Math.min(1.1, w.S.cp + dy * 0.004));
 	};
-	const onPointerEnd = () => {
-		drag.current = null;
+	const onPointerEnd = (e: PointerEvent) => {
+		if (e.button === 2) sprint(false);
+		if (!fingers.current.delete(e.pointerId)) return;
+		if (e.type === 'pointerup' && moved.current < 7) click(e.clientX, e.clientY);
 	};
 
 	const ready = phase === 'ready';
@@ -368,7 +484,18 @@ function Stage({ asks }: { asks: boolean }) {
 	};
 	const city = cities[open];
 	return (
-		<section ref={section} id="island" className={styles.island} aria-label="Willy’s island" data-phase={phase} data-busy={busy || undefined} data-print="hide">
+		<section
+			id="island"
+			className={styles.island}
+			aria-label="Willy’s island"
+			data-phase={phase}
+			data-busy={busy || undefined}
+			// A click on a button leaves the keyboard with the game, so that Space goes on jumping.
+			onMouseDown={(e) => {
+				const on = e.target as Element;
+				if (on.closest('button') && !on.closest('dialog')) e.preventDefault();
+			}}
+		>
 			<picture>
 				<source media="(max-aspect-ratio: 1/1)" srcSet={posterTall} />
 				<img src={posterWide} alt="" className={styles.poster} fetchPriority="high" />
@@ -376,12 +503,14 @@ function Stage({ asks }: { asks: boolean }) {
 			<div
 				ref={stage}
 				className={styles.stage}
-				onKeyDown={onKeyDown}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerEnd}
 				onPointerCancel={onPointerEnd}
+				onPointerLeave={() => (hover.current = null)}
+				onContextMenu={(e) => e.preventDefault()}
 			/>
+			<div ref={notes} className={styles.notes} aria-hidden="true" />
 
 			{/* Waypoints over the landmarks, placed by the engine. The slots do the same and never
 			    move, so these are for the pointer only. */}
@@ -397,7 +526,7 @@ function Stage({ asks }: { asks: boolean }) {
 			</div>
 
 			<div className={styles.corner}>
-				<button type="button" className={styles.bit} aria-label="Open the menu" title="Menu (Esc)" onClick={() => show('menu')} hidden={!ready}>
+				<button type="button" className={styles.bit} aria-label="Open the menu" title="Menu (Esc)" onClick={() => show('menu')}>
 					<Icon name="bit" />
 				</button>
 				<button type="button" className={styles.map} aria-label="Open the map" title="Map (M)" onClick={() => show('map')} hidden={!ready}>
@@ -405,8 +534,13 @@ function Stage({ asks }: { asks: boolean }) {
 					<b aria-hidden="true">N</b>
 				</button>
 				<div className={styles.quest}>
-					<p className={styles.name}>{profile.name}</p>
-					<p>Software engineer at {profile.employer}</p>
+					<h1>
+						<span className={styles.name}>{profile.name}</span>
+						<span className="sr-only">, </span>
+						<span>
+							{profile.role} at {profile.employer}
+						</span>
+					</h1>
 					{ready &&
 						(flying && cities[target] ? (
 							<p className={styles.objective}>
@@ -422,39 +556,28 @@ function Stage({ asks }: { asks: boolean }) {
 						))}
 					{tally > 0 && (
 						<p className={styles.tally}>
-							Critters popped <b>{tally}</b>
+							Critters beaten <b>{tally}</b>
 						</p>
 					)}
 				</div>
 			</div>
 
-			<div className={styles.menu}>
+			<nav className={styles.menu} aria-label="Screens">
+				{ROW.map(([name, icon, label, key]) => (
+					<button key={name} type="button" className={styles.icon} onClick={() => show(name)} aria-label={label} title={`${label} (${key})`}>
+						<Icon name={icon} />
+						<kbd aria-hidden="true">{key}</kbd>
+					</button>
+				))}
 				{ready && (
-					<>
-						{ROW.map(([name, icon, label, key]) => (
-							<button key={name} type="button" className={`${styles.icon} ${styles.more}`} onClick={() => show(name)} aria-label={label} title={`${label} (${key})`}>
-								<Icon name={icon} />
-							</button>
-						))}
-						<button type="button" className={styles.icon} onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (P)' : 'Pause (P)'}>
-							<Icon name={paused ? 'play' : 'pause'} />
-						</button>
-					</>
+					<button type="button" className={styles.icon} onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (P)' : 'Pause (P)'}>
+						<Icon name={paused ? 'play' : 'pause'} />
+					</button>
 				)}
-				<a href="#top" className={styles.pill} aria-label="Skip to the résumé">
-					<span className={styles.disc} aria-hidden="true">
-						<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-							<path d="M8 3v9.5M3.8 8.5 8 12.7l4.2-4.2" />
-						</svg>
-					</span>
-					<span>
-						<span className={styles.long}>Skip to the </span>résumé
-					</span>
-				</a>
-			</div>
+			</nav>
 
-			{ready && (
-				<ul className={styles.party} aria-label="Fly to a city">
+			{(ready || phase === 'failed') && (
+				<ul className={styles.party} aria-label={ready ? 'Fly to a city' : 'Cities'}>
 					{cities.map(({ code, name }, i) => (
 						<li key={code}>
 							<button type="button" onClick={() => fly(i)} aria-current={i === target ? 'location' : undefined}>
@@ -507,14 +630,14 @@ function Stage({ asks }: { asks: boolean }) {
 						<ul>
 							{city.records.map((record) => (
 								<li key={record.href}>
-									<a href={record.href}>
+									<button type="button" onClick={() => openRecord(record.href)}>
 										<Kind kind={record.kind} />
 										<span>
 											<span className={styles.recordTitle}>{record.title}</span>
 											{record.figure && <b>{record.figure} </b>}
 											{record.detail}
 										</span>
-									</a>
+									</button>
 								</li>
 							))}
 						</ul>
@@ -533,8 +656,8 @@ function Stage({ asks }: { asks: boolean }) {
 					Building the island…
 				</div>
 			)}
-			{phase === 'failed' && <p className={styles.message}>The island can’t run in this browser. The résumé is below.</p>}
-			{phase === 'poster' && asks && !wanted && (
+			{phase === 'failed' && <p className={styles.message}>The 3D island can’t run in this browser, but every screen of the game does.</p>}
+			{phase === 'poster' && !wanted && (
 				<button type="button" className={`${styles.pill} ${styles.enter}`} onClick={() => setWanted(true)}>
 					<span className={styles.disc} aria-hidden="true">
 						<i />
@@ -547,36 +670,23 @@ function Stage({ asks }: { asks: boolean }) {
 				<>
 					{!played && (
 						<p className={styles.keys}>
-							<span>
-								<kbd>W</kbd>
-								<kbd>A</kbd>
-								<kbd>S</kbd>
-								<kbd>D</kbd> Move
-							</span>
-							<span>
-								<kbd>Drag</kbd> Look
-							</span>
-							<span>
-								<kbd>1</kbd>–<kbd>4</kbd> Fly to a city
-							</span>
-							<span>
-								<kbd>M</kbd> Map
-							</span>
+							{HINTS.map(([key, does]) => (
+								<span key={key}>
+									<kbd>{key}</kbd> {does}
+								</span>
+							))}
 						</p>
 					)}
 					{near && !busy && (
-						<button type="button" className={styles.prompt} data-card={open >= 0 || undefined} onClick={meet}>
+						<button type="button" className={styles.prompt} data-card={open >= 0 || undefined} onClick={() => meet()}>
 							<kbd aria-hidden="true">F</kbd>
 							<Icon name={near === 'guide' ? 'chat' : 'star'} />
 							{near === 'guide' ? `Talk to ${guide.name}` : spotOf(near).title}
 						</button>
 					)}
-					{played && (
-						<p className={styles.level} style={{ '--full': explored() } as CSSProperties} aria-hidden="true">
-							<b>Explored</b>
-							<span>{Math.round(explored() * 100)}%</span>
-						</p>
-					)}
+					<p ref={energy} className={styles.energy} hidden={!played} aria-hidden="true">
+						<span />
+					</p>
 					<Joystick
 						onPush={(x, y) => {
 							if (x || y) take();
@@ -606,19 +716,36 @@ function Stage({ asks }: { asks: boolean }) {
 							</li>
 						))}
 					</ul>
-					<button type="button" className={styles.jump} onClick={jump}>
-						<Wings />
-						<span className="sr-only">Jump, and again to glide</span>
-						<kbd aria-hidden="true">Space</kbd>
-					</button>
+					{/* Under the right thumb. A mouse and a keyboard have their own ways to do these. */}
+					<div className={styles.thumb}>
+						<button
+							type="button"
+							aria-label="Sprint"
+							onPointerDown={() => sprint(true)}
+							onPointerUp={() => sprint(false)}
+							onPointerCancel={() => sprint(false)}
+							onPointerLeave={() => sprint(false)}
+							onContextMenu={(e) => e.preventDefault()}
+						>
+							<Icon name="run" />
+						</button>
+						<button type="button" aria-label="Jump, and again to glide" onClick={jump}>
+							<Wings />
+						</button>
+						<button type="button" aria-label="Attack" onClick={attack}>
+							<Icon name="sword" />
+						</button>
+					</div>
 				</>
 			)}
-			{screen === 'menu' && <Menu seen={progress.seen.length} found={progress.found.length} onOpen={show} onClose={hide} />}
+			{screen === 'menu' && <Menu seen={progress.seen.length} found={progress.found.length} map={ready} onOpen={show} onClose={hide} />}
 			{screen === 'character' && (
-				<Character tab={tab} onTab={setTab} onTurn={(by) => world.current && (world.current.S.turn = (world.current.S.turn ?? 0) + by)} onSpot={visit} onClose={hide} />
+				<Character tab={tab} onTab={setTab} onTurn={(by) => world.current && (world.current.S.turn = (world.current.S.turn ?? 0) + by)} onSpot={visit} onRecord={openRecord} onClose={hide} />
 			)}
 			{screen === 'quests' && (
 				<Quests
+					key={job}
+					first={job}
 					onFly={(stop) => {
 						hide();
 						fly(stop);
@@ -627,12 +754,16 @@ function Stage({ asks }: { asks: boolean }) {
 					onClose={hide}
 				/>
 			)}
-			{screen === 'feats' && <Feats seen={progress.seen.length} found={progress.found.length} tally={tally} onClose={hide} />}
+			{screen === 'feats' && <Feats seen={progress.seen.length} found={progress.found.length} tally={tally} onSpot={visit} onClose={hide} />}
 			{screen === 'talk' && <Talk onClose={hide} />}
-			{screen === 'map' && engine && <MapView world={engine} progress={progress} onTeleport={teleport} onSpot={visit} onClose={hide} />}
+			{screen === 'map' && engine && <MapView world={engine} progress={progress} onTeleport={teleport} onSpot={visit} onRecord={openRecord} onClose={hide} />}
+			{screen === 'controls' && <Controls onClose={hide} />}
 			{/* Closing a project goes back to the screen it was opened from. */}
 			{spot && <SpotPanel spot={spot} onClose={() => (screen ? setSpot(null) : hide())} />}
 			<div className={styles.warp} data-on={warping || undefined} aria-hidden="true" />
+			<p className={styles.down} data-on={down || undefined} role="status">
+				{down && 'Out of energy. Back to the nearest city…'}
+			</p>
 		</section>
 	);
 }

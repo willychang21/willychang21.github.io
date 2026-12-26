@@ -3,6 +3,7 @@
 
 	position: absolute;
 	inset: 0;
+	display: grid;
 	overflow: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: none;
@@ -17,6 +18,7 @@
 
 .land {
 	position: relative;
+	margin: auto;
 	aspect-ratio: 1;
 }
 
@@ -139,6 +141,8 @@ button:hover > .mark,
 }
 
 .label {
+	/* It lies over other places when they are close together. */
+	pointer-events: none;
 	position: absolute;
 	top: calc(100% - 0.25rem);
 	left: 50%;
@@ -299,7 +303,9 @@ button:is(:hover, :focus-visible, [aria-pressed='true']) > .label {
 	gap: 0.35rem;
 }
 
-.records a {
+.records button {
+	width: 100%;
+	text-align: left;
 	display: flex;
 	align-items: center;
 	gap: 0.7rem;
@@ -311,7 +317,7 @@ button:is(:hover, :focus-visible, [aria-pressed='true']) > .label {
 	line-height: 1.15;
 }
 
-.records a:hover {
+.records button:hover {
 	border-color: var(--cream);
 }
 

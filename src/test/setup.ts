@@ -4,8 +4,7 @@ import { afterEach, vi } from 'vitest';
 
 afterEach(() => cleanup());
 
-// jsdom lacks these browser APIs; the app treats them as optional, but Motion and the
-// section tracker look for them.
+// jsdom lacks these browser APIs; the app only needs them to exist.
 class NoopObserver {
 	observe() {}
 	unobserve() {}
@@ -17,16 +16,8 @@ class NoopObserver {
 vi.stubGlobal('IntersectionObserver', NoopObserver);
 vi.stubGlobal('ResizeObserver', NoopObserver);
 
-/** Tests can flip media queries with setMediaQueries({ '(min-width: 64rem)': true }). */
-const matches = new Map<string, boolean>();
-export function setMediaQueries(values: Record<string, boolean>) {
-	matches.clear();
-	for (const [query, value] of Object.entries(values)) matches.set(query, value);
-}
-afterEach(() => matches.clear());
-
 vi.stubGlobal('matchMedia', (query: string) => ({
-	matches: matches.get(query) ?? false,
+	matches: false,
 	media: query,
 	onchange: null,
 	addEventListener: () => {},
@@ -46,6 +37,3 @@ if (!HTMLDialogElement.prototype.showModal) {
 		this.open = false;
 	};
 }
-
-// jsdom has no layout, so no scrolling; tests spy on this to check where the page goes.
-if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function () {};

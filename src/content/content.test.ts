@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { degrees, roles } from './experience';
 import { legs, profile, stations } from './profile';
-import { routeMap } from './route-map.generated';
 import { skills } from './skills';
 import { featured, projects } from './work';
 
@@ -148,26 +147,9 @@ describe('content', () => {
 		expect(diagram.key).toMatch(/critical path/i);
 	});
 
-	it('places each route stop on the map', () => {
-		const mapped = new Set(routeMap.stations.map((s) => s.id));
-		for (const leg of legs) {
-			expect(mapped).toContain(leg.station);
-			expect(stations[leg.station].code).toHaveLength(3);
-		}
-	});
-
-	it('draws the route as one leg per move, in the order the stops were lived in', () => {
+	it('names a station for every leg, in the order the stops were lived in', () => {
 		expect(legs.map((l) => l.station)).toEqual(['tpe', 'sea', 'cmi', 'sjc', 'sea2']);
-		expect(routeMap.stations.map((s) => s.id)).toEqual(legs.map((l) => l.station));
-		routeMap.legs.forEach((leg, i) => {
-			expect(leg.from).toBe(legs[i]!.station);
-			expect(leg.to).toBe(legs[i + 1]!.station);
-		});
-	});
-
-	it('has a land mask the size its header declares', () => {
-		expect(routeMap.mask).toHaveLength(Math.floor(routeMap.height / routeMap.step));
-		for (const row of routeMap.mask) expect(row).toHaveLength(Math.ceil(routeMap.cols / 4));
+		for (const leg of legs) expect(stations[leg.station].code).toHaveLength(3);
 	});
 
 	it('lists skills without duplicates', () => {

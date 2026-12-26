@@ -1,8 +1,4 @@
 /* A screen of the game: over the whole window, with the island still behind it. */
-html:has(.panel[open]) {
-	overflow: hidden;
-}
-
 .panel {
 	position: fixed;
 	inset: 0;
@@ -39,6 +35,13 @@ html:has(.panel[open]) {
 .panel[data-look='blur'] {
 	background: linear-gradient(rgb(38 48 72 / 0.72), rgb(24 32 52 / 0.62));
 	backdrop-filter: blur(14px) saturate(0.85);
+}
+
+/* Where the engine draws no sky, a painted one */
+:global(#island):not([data-phase='ready']) .panel[data-look='sky'] {
+	background:
+		radial-gradient(60rem 34rem at 60% 45%, rgb(74 96 200 / 0.45), transparent),
+		linear-gradient(#0c1a47, #1d2f6d 60%, #40569c);
 }
 
 @keyframes in {

@@ -38,6 +38,12 @@ export function makeMotion({ at, solids, still = false }) {
 		dash: 0,
 		cast: 0,
 		lift: 0,
+		// where a click sent him, the critter he is after, and whether he is sprinting
+		to: null,
+		foe: null,
+		run: false,
+		// seconds left of a stroke or a skill, in which his feet stay put
+		busy: 0,
 		// ids of the projects whose star has been opened
 		found: [],
 		// 1 after teleporting, while he takes in the view
@@ -70,14 +76,27 @@ export function makeMotion({ at, solids, still = false }) {
 			S.vy = Math.sqrt(34 * (Math.min(top - S.p.y, 24) + 2));
 		}
 	};
+	/** Sends him to a point on the ground, `near` metres short of it. */
+	const walk = (x, z, near = 0.4) => {
+		const p = { x, z };
+		solids.clear(p, at(x, z), TALL, WIDE + 0.1);
+		Object.assign(S, { to: { ...p, near }, foe: null, see: null, gaze: 0, stuck: 0, far: Infinity });
+	};
+	/** A quick step to the side or ahead, in which nothing can touch him. */
+	const dash = () => {
+		if (S.dash || S.busy > 0.2 || S.tired) return;
+		S.dash = 0.26;
+		S.tired = 0.55;
+	};
 	const go = (i) => {
+		S.to = S.foe = null;
 		S.goal = i;
 		S.stuck = 0;
 		S.far = Math.hypot(STOPS[i].x + STOPS[i].ox - S.p.x, STOPS[i].z + STOPS[i].oz - S.p.z);
 		if (S.far > 40) S.launch = 1.1;
 	};
 	const teleport = (x, z, toX, toZ, up = 0) => {
-		Object.assign(S, { goal: null, see: null, launch: 0, sink: 0, auto: false, vy: 0, air: 0, fly: 0, sp: 0, px: 0, pz: 0, lk: null, bank: 0, k: {} });
+		Object.assign(S, { goal: null, see: null, to: null, foe: null, launch: 0, sink: 0, auto: false, vy: 0, air: 0, fly: 0, sp: 0, px: 0, pz: 0, lk: null, bank: 0, k: {} });
 		S.p.x = x;
 		S.p.z = z;
 		solids.clear(S.p, at(x, z), TALL, WIDE);
@@ -93,7 +112,7 @@ export function makeMotion({ at, solids, still = false }) {
 		}
 	};
 	/** Bends a flight path around what stands in it. */
-	const around = (want, far) => {
+	const around = (want, far, reach = 16) => {
 		const fx = Math.sin(want),
 			fz = Math.cos(want);
 		let bend = 0;
@@ -101,9 +120,9 @@ export function makeMotion({ at, solids, still = false }) {
 			if (S.p.y > s.hi + 1 || S.p.y + TALL < s.lo - 1) continue;
 			const dx = s.x - S.p.x,
 				dz = s.z - S.p.z,
-				room = s.R + 1.8,
+				room = s.R + (reach > 9 ? 1.8 : 0.7),
 				ahead = dx * fx + dz * fz;
-			if (ahead < 0 || ahead > room + 16 || ahead - s.R > far) continue;
+			if (ahead < 0 || ahead > room + reach || ahead - s.R > far) continue;
 			const side = dx * fz - dz * fx;
 			if (Math.abs(side) >= room) continue;
 			const b = Math.atan2(room - Math.abs(side), Math.max(2, ahead - s.R * 0.5));
@@ -115,6 +134,7 @@ export function makeMotion({ at, solids, still = false }) {
 		S.t += dt;
 		S.wall += dt;
 		S.dash = Math.max(0, S.dash - dt);
+		S.tired = Math.max(0, (S.tired ?? 0) - dt);
 		S.cast = Math.max(0, S.cast - dt);
 		const k = S.k;
 		let want = null,
@@ -163,12 +183,35 @@ export function makeMotion({ at, solids, still = false }) {
 				sp = 0;
 				want = null;
 			}
+		} else if ((ix || iz) && S.busy > 0) {
+			// he turns, but does not walk, while he strikes
+			S.see = null;
 		} else if (ix || iz) {
+			S.to = S.foe = null;
 			S.see = null;
 			S.gaze = 0;
 			want = S.cy + Math.atan2(-ix, -iz);
-			sp = S.air ? 14 : 6.4 * Math.min(1, Math.hypot(ix, iz));
+			sp = S.air ? 14 : (S.run ? 10.5 : 6.4) * Math.min(1, Math.hypot(ix, iz));
 			if (iz >= 0) S.cy -= ix * dt * 0.75;
+		}
+		if (S.goal == null && (S.foe || S.to) && !(S.busy > 0)) {
+			const g = S.foe ? S.foe.p : S.to,
+				dx = g.x - S.p.x,
+				dz = g.z - S.p.z,
+				d = Math.hypot(dx, dz);
+			S.see = null;
+			if (d <= (S.foe ? 2.2 : S.to.near)) {
+				if (!S.foe) S.to = null;
+			} else {
+				want = around(Math.atan2(dx, dz), d, 5);
+				sp = Math.min(S.air ? 14 : d > 14 || S.run ? 10 : 6.4, 2 + d * 3);
+				// the camera swings round behind him on a long way, not on a short one
+				if (d > 9) S.cy += turn(want + Math.PI + 0.16 - S.cy) * Math.min(1, dt * 0.7);
+				S.stuck = d < S.far - 0.25 ? 0 : S.stuck + dt;
+				S.far = Math.min(S.far, d);
+				if (S.stuck > 0.45 && S.wall < 0.3 && !S.air) jump();
+				else if (S.stuck > 3) S.to = S.foe = null;
+			}
 		}
 		if (S.dash) {
 			sp = 19;
@@ -280,5 +323,5 @@ export function makeMotion({ at, solids, still = false }) {
 		}
 		S.ph += (dt * S.sp) / 3.7;
 	};
-	return { S, step, jump, go, teleport };
+	return { S, step, jump, go, walk, dash, teleport };
 }

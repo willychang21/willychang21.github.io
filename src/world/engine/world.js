@@ -8,7 +8,9 @@ import { SEA, drawChart } from './chart.js';
 import { makeCritters } from './critters.js';
 import { makeMotion } from './motion.js';
 import { built, inView, pathX, plant } from './nature.js';
+import { makeFx } from './fx.js';
 import { makePowers } from './powers.js';
+import { makeTags } from './tags.js';
 import { makeRoads } from './roads.js';
 import { Solids } from './solids.js';
 import { makeSpots } from './spots.js';
@@ -861,8 +863,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		{ transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }
 	);
 	const coM = PM(
-		'uniform sampler2D tM, tO, tB; uniform float sun; void main(){ vec3 c = texture(tM, q).rgb; float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; O = vec4(c, 1.); }',
-		{ tM: t2(), tO: t2(), tB: t2(), sun: { value: 0 } }
+		`uniform sampler2D tM, tO, tB, tD; uniform float sun, T; uniform vec4 mood; float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5); }
+			float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hh(i), hh(i + vec2(1.,0.)), f.x), mix(hh(i + vec2(0.,1.)), hh(i + 1.), f.x), f.y); }
+			void main(){ vec3 c = texture(tM, q).rgb;
+			// mood: how far the world has gone dark, a flash, a hurt, how wide the picture is
+			if (mood.x > .001) { float z = .15/max(1e-5, 1.0000375 - textureLod(tD, q, 0.).r), far = smoothstep(3.2, 5.5, z)*mood.x; vec2 p = (q - .5)*vec2(mood.w, 1.); float a = atan(p.y, p.x), r = length(p); float n = nn(p*3. + T*.05)*.6 + nn(p*7. - T*.08)*.4; vec3 night = mix(vec3(.02,.03,.12), vec3(.16,.08,.34), n) + vec3(.9,.5,.2)*.35*pow(max(0., 1. - r*1.5), 2.); vec2 g = p*26., i = floor(g); night += step(.93, hh(i))*smoothstep(.25, 0., length(fract(g) - .5))*(.6 + .4*sin(T*5. + hh(i + 3.)*30.)); float ray = smoothstep(.62, .9, nn(vec2(a*22., T*9.)))*smoothstep(.34, .8, r); night += vec3(1.,.82,.5)*ray*.55; c = mix(c, night + max(c - 1., 0.) + c*.10, far*.93); } float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; c = mix(c, vec3(1.,.97,.88), mood.y); c = mix(c, vec3(.75,.10,.08), mood.z*smoothstep(.12, .5, dot(v, v))*.8); O = vec4(c, 1.); }`,
+		{ tM: t2(), tO: t2(), tB: t2(), tD: t2(), sun: { value: 0 }, T: { value: 0 }, mood: { value: new T.Vector4() } }
 	);
 	const pass = (m, rt) => {
 		fsM.material = m;
@@ -894,8 +900,10 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		eye = V(0, 0, 0),
 		look = V(0, 0, 0),
 		tmp = V(0, 0, 0);
-	const critters = makeCritters({ SM, SURF, at, solids, scene: sc, still }),
-		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters }),
+	const fx = makeFx({ SM, at, scene: sc, cam }),
+		critters = makeCritters({ SM, SURF, at, solids, scene: sc, still, fx }),
+		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters, fx, still }),
+		tags = makeTags(),
 		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
 	// the night sky behind the character screen
 	const sky = mesh(
@@ -910,8 +918,14 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	);
 	sky.visible = false;
 	const step = (dt) => {
+		// a blow that lands stops everything for an instant; the burst holds the others still
+		if (S.hold > 0) {
+			S.hold -= dt;
+			dt *= 0.08;
+		}
+		S.freeze = Math.max(0, (S.freeze ?? 0) - dt);
 		move.step(dt);
-		critters.step(dt, S);
+		if (!S.freeze) critters.step(dt, S);
 		powers.step(dt);
 	};
 	const teleport = (i) => {
@@ -927,6 +941,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		me.position.copy(S.p);
 		me.rotation.set(0, S.yaw, 0);
 		me.rotateZ(-S.bank * 0.7 * S.f);
+		S.c = mix(S.c || 0, S.cast > 0.1 && !S.fly ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
+		S.arm = mix(S.arm || 0, S.armed > 0 && !S.fly ? 1 : 0, 0.2);
+		if (S.c > 0.05 && S.cast > 0.1) me.rotateY(hero.twist(S.act, S.actT));
 		hero.pose({
 			t,
 			ph: S.ph,
@@ -937,8 +954,10 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			look: (1 - sm(0, 1, S.sp)) * Math.sin(t * 0.45) * 0.6,
 			smile: 0.55,
 			wave: S.w,
-			cast: (S.c = mix(S.c || 0, S.cast > 0.15 ? 1 : 0, 0.2)),
-			gesture: S.pose
+			cast: S.c,
+			act: S.act,
+			actT: S.actT ?? 0,
+			armed: S.arm
 		});
 	};
 	/** What is see-through now, or on its way back. */
@@ -961,10 +980,10 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			h = cv.clientHeight,
 			nar = w < h,
 			wide = S.card && w < 768 ? 0 : S.see != null ? STOPS[S.see].tall : S.gaze && !S.fly ? 0.45 : 0,
-			d0 = (nar ? 5.8 : 4.5) + S.sp * 0.12 + S.fly * 3.2 + (S.wide = mix(S.wide || 0, wide, Math.min(1, dt * 1.6))) * 1.6;
+			d0 = (nar ? 5.8 : 4.5) * (S.near ?? 1) + (S.wideFor > 0 ? 2.8 : S.fight && !S.auto ? 1.7 : 0) + Math.min(S.sp, 12) * 0.12 + S.fly * 3.2 + (S.wide = mix(S.wide || 0, wide, Math.min(1, dt * 1.6))) * 1.6;
 		cam.fov = (nar ? 58 : 46) + S.wide * 16;
 		cam.updateProjectionMatrix();
-		S.d += (d0 - S.d) * Math.min(1, dt * 1.6);
+		S.d += (d0 - S.d) * Math.min(1, dt * (S.wideFor > 0 ? 5 : 1.6));
 		const cp = Math.min(1.1, S.cp + 0.3 * (S.f || 0));
 		const cx = S.p.x + Math.sin(S.cy) * Math.cos(cp) * S.d,
 			cz = S.p.z + Math.cos(S.cy) * Math.cos(cp) * S.d;
@@ -1018,6 +1037,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		}
 		// too close to see past him
 		me.visible = len * S.zoom > 0.75;
+		if (S.shake > 0.01) cam.position.set(cam.position.x + (Math.random() - 0.5) * S.shake * 0.5, cam.position.y + (Math.random() - 0.5) * S.shake * 0.5, cam.position.z + (Math.random() - 0.5) * S.shake * 0.5);
 		cam.lookAt(look);
 		cam.updateMatrixWorld();
 	};
@@ -1131,6 +1151,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		coM.uniforms.tM.value = R.main.texture;
 		coM.uniforms.tO.value = R.ab.texture;
 		coM.uniforms.tB.value = R.b[0].texture;
+		coM.uniforms.tD.value = D;
+		coM.uniforms.T.value = U.uT.value;
+		coM.uniforms.mood.value.set(S.show ? 0 : (S.dim ?? 0), S.show ? 0 : Math.min(0.9, S.flash ?? 0), S.show ? 0 : (S.hurt ?? 0), cam.aspect);
 		pass(coM, null);
 	};
 	/** The character screen: Willy, or nobody, under the night sky. The island is left as it was. */
@@ -1144,7 +1167,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S.shown = (S.shown || 0) + dt;
 		// above every shadow, facing the sun, with a wave to begin with
 		S.p.y += 300;
-		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
+		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, arm: 0, armed: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
 		pose();
 		me.visible = S.show === 'hero';
 		const a = Math.atan2(sun.x, sun.z) - 0.35,
@@ -1164,7 +1187,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		me.visible = true;
 		S.lk = null;
 	};
-	const draw = (dt, marks) => {
+	const draw = (dt, marks, notes) => {
 		const w = cv.clientWidth,
 			h = cv.clientHeight;
 		if (!w || !h) return;
@@ -1228,6 +1251,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		render();
 		drawn++;
 		if (ctx) map();
+		if (notes) tags({ host: notes, S, critters: critters.list, cam, w, h, dt });
 		if (marks)
 			STOPS.forEach((s, i) => {
 				const e = marks.children[i];
@@ -1248,6 +1272,39 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		wide.geometry.instanceCount = 30000;
 		near.geometry.instanceCount = 24000;
 	}
+	/** What is under a point of the picture, x and y from -1 to 1: a critter, a star or the guide, or a place on the ground. */
+	const ray = new T.Raycaster(),
+		point = new T.Vector2();
+	const pick = (x, y) => {
+		ray.setFromCamera(point.set(x, y), cam);
+		const { origin: o, direction: d } = ray.ray;
+		let far = 320,
+			ground = null;
+		for (let t = 0.6; t < far; t += 0.12 + t * 0.02) {
+			const X = o.x + d.x * t,
+				Y = o.y + d.y * t,
+				Z = o.z + d.z * t;
+			if (Y <= at(X, Z) || (t > 2 && solids.at(X, Y, Z, 0, true))) {
+				far = t;
+				ground = { x: X, z: Z };
+				break;
+			}
+		}
+		const near = (p, up, r) => {
+			const t = (p.x - o.x) * d.x + (p.y + up - o.y) * d.y + (p.z - o.z) * d.z;
+			return t > 0.5 && t < far + 1.5 && Math.hypot(o.x + d.x * t - p.x, o.y + d.y * t - p.y - up, o.z + d.z * t - p.z) < r + t * 0.012 ? t : Infinity;
+		};
+		const best = (list, up, r) => list.map((c) => [near(c.p ?? c, up, r), c]).sort((a, b) => a[0] - b[0])[0];
+		const [a, foe] = best(critters.list.filter((c) => c.gone <= 0), 0.6, 0.85),
+			[b, spot] = best(spots.list, 1.2, 0.95);
+		if (a < Infinity && a <= b) return { foe };
+		if (b < Infinity) return { spot: { id: spot.id, x: spot.x, z: spot.z } };
+		if (!ground) return null;
+		// They do not sit still to be clicked on: the ground at their feet will do.
+		const beside = critters.list.find((c) => c.gone <= 0 && Math.hypot(c.p.x - ground.x, c.p.z - ground.z) < 1.5);
+		if (beside) return { foe: beside };
+		return at(ground.x, ground.z) > 0.5 ? { ground } : null;
+	};
 	/** The stop Willy is standing at, or -1. `held` is the stop shown now: it lets go a little later than it takes hold. */
 	const standing = (held) => {
 		const out = (s, a, b) => Math.hypot(S.p.x - s.x, S.p.z - s.z) > a && Math.hypot(S.p.x - s.x - s.ox, S.p.z - s.z - s.oz) > b;
@@ -1268,6 +1325,10 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		go,
 		teleport,
 		cast: powers.cast,
+		attack: powers.attack,
+		walk: move.walk,
+		dash: move.dash,
+		pick,
 		chart,
 		spots: spots.list.map(({ id, x, y, z }) => ({ id, x, y, z })),
 		solids,

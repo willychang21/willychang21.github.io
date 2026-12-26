@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { profile } from '../content/profile';
 import { cities } from './cities';
 import { CX, CZ, HALF, PLACES, STOPS } from './engine/terrain.js';
@@ -12,8 +12,21 @@ import type { Progress } from './useProgress';
 
 const share = (x: number, z: number) => ({ left: `${((x - CX + HALF) / (2 * HALF)) * 100}%`, top: `${((z - CZ + HALF) / (2 * HALF)) * 100}%` });
 /** Where each city's name is written, clear of its landmarks: metres from the landmark. */
-const NAMES: Record<string, [number, number]> = { TPE: [62, -14], SEA: [2, -44], CMI: [6, -48], SJC: [2, -44] };
-const MOST = 3.2;
+const NAMES: Record<string, [number, number]> = { TPE: [150, 4], SEA: [-140, -8], CMI: [20, -158], SJC: [-160, 16] };
+/** The map's size, as a share of what fills the window: from all of it in sight to a single town. */
+const LEAST = 0.54,
+	MOST = 3.2;
+
+/** The buttons are larger than the marks and overlap, so a click counts for the mark nearest to it. */
+const nearest = (e: MouseEvent, own: number) => {
+	// A press of Enter has no position.
+	if (!e.detail) return own;
+	const from = [...e.currentTarget.closest('ul')!.children].map((li) => {
+		const { left, top } = li.getBoundingClientRect();
+		return Math.hypot(left - e.clientX, top - e.clientY);
+	});
+	return from.indexOf(Math.min(...from));
+};
 
 /** The whole island from above. Choose a place to read about it, then teleport there. */
 export function MapView({
@@ -21,12 +34,15 @@ export function MapView({
 	progress,
 	onTeleport,
 	onSpot,
+	onRecord,
 	onClose
 }: {
 	world: World;
 	progress: Progress;
 	onTeleport: (place: number) => void;
 	onSpot: (spot: Spot) => void;
+	/** Opens a job or a degree, by its record's href. */
+	onRecord: (href: string) => void;
 	onClose: () => void;
 }) {
 	const sea = useRef<HTMLDivElement>(null);
@@ -34,7 +50,7 @@ export function MapView({
 	const paper = useRef<HTMLDivElement>(null);
 	const drag = useRef<[number, number] | null>(null);
 	const [chosen, setChosen] = useState(-1);
-	const [zoom, setZoom] = useState(() => (innerWidth < 768 ? 1 : 1.06));
+	const [zoom, setZoom] = useState(() => (innerWidth < 768 ? 0.8 : 0.56));
 	/** What must stay where it is while the map grows: a point of the land (0 to 1), and where it is on the screen. */
 	const pin = useRef<{ u: number; v: number; x: number; y: number } | null>(null);
 	const [here] = useState(() => ({ ...share(world.S.p.x, world.S.p.z), rotate: `${Math.PI - world.S.yaw}rad` }));
@@ -66,7 +82,7 @@ export function MapView({
 	}, [zoom, world]);
 	const zoomTo = (to: number, x = sea.current!.clientWidth / 2, y = sea.current!.clientHeight / 2) => {
 		hold(x, y);
-		setZoom(Math.max(1, Math.min(MOST, to)));
+		setZoom(Math.max(LEAST, Math.min(MOST, to)));
 	};
 	const wheel = useRef(zoomTo);
 	useEffect(() => {
@@ -81,13 +97,15 @@ export function MapView({
 		// The page's own wheel events are passive; this one has to stop the scroll.
 		const onWheel = (e: WheelEvent) => {
 			e.preventDefault();
-			now.current = Math.max(1, Math.min(MOST, now.current * Math.exp(-e.deltaY * 0.0016)));
+			now.current = Math.max(LEAST, Math.min(MOST, now.current * Math.exp(-e.deltaY * 0.0016)));
 			wheel.current(now.current, e.clientX, e.clientY);
 		};
 		view.addEventListener('wheel', onWheel, { passive: false });
 		return () => view.removeEventListener('wheel', onWheel);
 	}, []);
 
+	// The names are smaller on a phone, so they stand closer.
+	const [closer] = useState(() => (innerWidth < 768 ? 0.74 : 1));
 	const place = PLACES[chosen];
 	const city = place && cities.find((c) => c.code === place.city)!;
 	const told = spots.filter((spot) => spot.place === chosen);
@@ -118,7 +136,7 @@ export function MapView({
 				<div ref={land} className={styles.land} style={{ width: `calc(var(--size) * ${zoom})` }} data-near={zoom > 1.6 || undefined}>
 					<div ref={paper} className={styles.paper} aria-hidden="true" />
 					{cities.map(({ code, name }, i) => (
-						<p key={code} className={styles.region} style={share(STOPS[i]!.x + NAMES[code]![0], STOPS[i]!.z + NAMES[code]![1])}>
+						<p key={code} className={styles.region} style={share(STOPS[i]!.x + NAMES[code]![0] * closer, STOPS[i]!.z + NAMES[code]![1])}>
 							{name}
 							<span>Explored: {explored(code)}%</span>
 						</p>
@@ -133,8 +151,8 @@ export function MapView({
 										className={i < 4 ? styles.city : styles.spot}
 										data-seen={progress.seen.includes(name) || undefined}
 										aria-pressed={i === chosen}
-										onClick={() => setChosen(i)}
-										onDoubleClick={() => onTeleport(i)}
+										onClick={(e) => setChosen(nearest(e, i))}
+										onDoubleClick={(e) => onTeleport(nearest(e, i))}
 									>
 										<span className={styles.mark}>{i < 4 && <Landmark code={code} />}</span>
 										{spot && (
@@ -159,7 +177,7 @@ export function MapView({
 				<button type="button" aria-label="Closer" onClick={() => zoomTo(zoom * 1.35)}>
 					+
 				</button>
-				<input type="range" aria-label="Zoom" min={1} max={MOST} step={0.05} value={zoom} onChange={(e) => zoomTo(Number(e.target.value))} />
+				<input type="range" aria-label="Zoom" min={LEAST} max={MOST} step={0.05} value={zoom} onChange={(e) => zoomTo(Number(e.target.value))} />
 				<button type="button" aria-label="Farther" onClick={() => zoomTo(zoom / 1.35)}>
 					−
 				</button>
@@ -194,10 +212,10 @@ export function MapView({
 					<ul className={styles.records}>
 						{records.map((record) => (
 							<li key={record.href}>
-								<a href={record.href}>
+								<button type="button" onClick={() => onRecord(record.href)}>
 									<Kind kind={record.kind} />
 									{record.title}
-								</a>
+								</button>
 							</li>
 						))}
 					</ul>

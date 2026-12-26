@@ -165,72 +165,188 @@
 .chart {
 	grid-area: 2 / 2;
 	position: relative;
-	min-height: 0;
-	margin-block: 1.5rem;
+	align-self: center;
+	justify-self: center;
+	width: min(100%, (100svh - 17rem) * 1.42);
+	aspect-ratio: 120 / 84;
 }
 
-.chart svg:first-child {
+.chart > svg {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
+	max-width: none;
 	overflow: visible;
 }
 
-.chart polyline {
-	fill: none;
-	stroke: rgb(150 215 255 / 0.65);
-	stroke-width: 2;
-	animation: line 900ms ease both;
+.dust {
+	fill: #e6f0ff;
+	animation: twinkle 4s ease-in-out infinite;
 }
 
-@keyframes line {
+@keyframes twinkle {
+	50% {
+		opacity: 0.15;
+	}
+}
+
+/* The instrument behind the figure: two rings that turn against each other */
+.dial {
+	fill: none;
+	stroke: rgb(178 206 255 / 0.3);
+	stroke-width: 0.18;
+	transform-origin: 60px 42px;
+	animation: dial 160s linear infinite;
+}
+
+.back {
+	animation-direction: reverse;
+	animation-duration: 110s;
+}
+
+@keyframes dial {
+	to {
+		rotate: 1turn;
+	}
+}
+
+.art {
+	stroke: rgb(208 230 255 / 0.92);
+	stroke-width: 0.48;
+	stroke-linejoin: round;
+	stroke-dasharray: 1;
+	animation: draw 1.6s ease both;
+}
+
+.shine {
+	fill: none;
+	stroke: rgb(120 175 255 / 0.55);
+	stroke-width: 1.1;
+}
+
+.veins {
+	fill: none;
+	stroke: rgb(190 214 255 / 0.62);
+	stroke-width: 0.3;
+	stroke-linecap: round;
+	animation: show 1.4s 500ms ease both;
+}
+
+@keyframes draw {
+	from {
+		stroke-dashoffset: 1;
+		fill-opacity: 0;
+	}
+}
+
+@keyframes show {
 	from {
 		opacity: 0;
 	}
 }
 
+.line {
+	stroke: rgb(140 200 255 / 0.9);
+	stroke-linecap: round;
+	animation: show 700ms 800ms ease both;
+}
+
+.line line:first-child {
+	stroke-width: 1.3;
+	opacity: 0.2;
+}
+
+.line line:last-child {
+	stroke: #eaf5ff;
+	stroke-width: 0.26;
+}
+
+.line[data-lit] {
+	stroke: #ffc861;
+}
+
+.line[data-lit] line:last-child {
+	stroke: #ffe9b4;
+	stroke-width: 0.34;
+}
+
 .chart button {
+	--tone: #a8cdf8;
+
 	position: absolute;
-	display: grid;
-	place-items: center;
-	width: 3.25rem;
-	height: 3.25rem;
-	margin: -1.625rem;
-	border: 2px solid rgb(170 215 255 / 0.55);
+	width: 3.5rem;
+	height: 3.5rem;
+	margin: -1.75rem;
 	border-radius: 50%;
-	background: rgb(16 34 78 / 0.85);
-	color: #9fc4ee;
-	font-size: 1.5rem;
-	animation: pop 360ms both;
+	animation: pop 420ms both;
 }
 
 @keyframes pop {
 	from {
 		opacity: 0;
-		scale: 0.4;
+		scale: 0.3;
 	}
 }
 
-.chart [data-lit] {
-	color: #ffdc7a;
-	box-shadow: 0 0 16px rgb(255 215 110 / 0.45);
+.chart button svg {
+	width: 100%;
+	height: 100%;
+	overflow: visible;
 }
 
-.chart button:hover,
-.chart [aria-pressed='true'] {
-	border-color: #fff;
-	background: #2c5a9c;
+.halo {
+	fill: none;
+	stroke: var(--tone);
+	stroke-width: 0.9;
+	opacity: 0.55;
 }
 
-.chart [aria-pressed='true'] {
-	outline: 1px solid rgb(255 255 255 / 0.7);
-	outline-offset: 5px;
+.orb {
+	fill: rgb(18 36 88 / 0.92);
+	stroke: var(--tone);
+	stroke-width: 1.3;
 }
 
-.chart span {
+.rays {
+	fill: var(--tone);
+}
+
+.bead {
+	fill: #ffe9b4;
+	stroke: #3a2f58;
+	stroke-width: 0.8;
+}
+
+.chart button[data-lit] {
+	--tone: #ffd873;
+}
+
+.chart button[data-lit] .orb {
+	fill: rgb(74 50 40 / 0.95);
+}
+
+.chart button[data-lit] .rays {
+	filter: drop-shadow(0 0 4px rgb(255 205 100 / 0.95));
+}
+
+.chart button:is(:hover, [aria-pressed='true']) :is(.halo, .orb) {
+	stroke: #fff;
+	opacity: 1;
+}
+
+.chart [aria-pressed='true'] svg {
+	scale: 1.16;
+	filter: drop-shadow(0 0 9px var(--tone));
+}
+
+.chart [aria-pressed='true'] .rays {
+	fill: #fff;
+}
+
+.chart button span {
 	position: absolute;
-	top: calc(100% + 0.45rem);
+	top: calc(100% + 0.1rem);
 	left: 50%;
 	translate: -50%;
 	color: #fff;
@@ -238,7 +354,78 @@
 	font-weight: 700;
 	line-height: 1.05;
 	white-space: nowrap;
-	text-shadow: 0 0 6px #0a1636, 0 0 3px #0a1636;
+	text-shadow: 0 0 6px #0a1636, 0 0 3px #0a1636, 0 0 2px #0a1636;
+}
+
+/* Above the star, and above the beads on its ring */
+.chart button span[data-above] {
+	top: auto;
+	bottom: calc(100% + 0.2rem);
+}
+
+.figure {
+	grid-area: 2 / 1;
+	align-self: end;
+	color: #d3bc8e;
+	font-size: 1.75rem;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+/* The story, city by city, the latest first */
+.story {
+	margin-top: 0.4rem;
+	border-left: 2px solid rgb(150 190 255 / 0.5);
+}
+
+.story li {
+	position: relative;
+	display: grid;
+	gap: 0.35rem;
+	padding: 0 0 1.1rem 1.2rem;
+}
+
+.story li::before {
+	content: '';
+	position: absolute;
+	left: -0.42rem;
+	top: 0.45rem;
+	width: 0.7rem;
+	height: 0.7rem;
+	rotate: 45deg;
+	background: #ffcc4d;
+}
+
+.story h4 {
+	font-size: 1.25rem;
+}
+
+.story h4 span {
+	margin-left: 0.4rem;
+	color: #d3bc8e;
+	font-size: 1rem;
+}
+
+.story button {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.75rem;
+	padding: 0.35rem 0.9rem;
+	border: 1px solid transparent;
+	background: rgb(20 32 72 / 0.72);
+	line-height: 1.15;
+	text-align: left;
+}
+
+.story button:hover {
+	border-color: #ece5d8;
+}
+
+.story button svg {
+	flex: none;
+	color: #ffcc4d;
+	font-size: 1.35rem;
 }
 
 .talent {
@@ -357,8 +544,10 @@
 	}
 
 	.chart {
-		flex: 1 0 15rem;
-		margin: 1.25rem 2.25rem 0.75rem;
+		flex: none;
+		align-self: center;
+		width: min(100% - 3rem, 34rem);
+		margin: 1.75rem 0 2rem;
 	}
 
 	.chart button {
@@ -367,8 +556,14 @@
 		margin: -1.375rem;
 	}
 
-	.chart span {
+	.chart button span {
 		font-size: 0.9375rem;
+	}
+
+	.figure {
+		align-self: center;
+		margin-bottom: 0.6rem;
+		font-size: 1.375rem;
 	}
 
 	.talent {
@@ -385,8 +580,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.sheet,
-	.chart button,
-	.chart polyline {
+	.chart :is(button, .art, .veins, .line, .dial, .dust) {
 		animation: none;
 	}
 }
