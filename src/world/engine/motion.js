@@ -42,14 +42,18 @@ export function makeMotion({ at, solids, still = false }) {
 		to: null,
 		foe: null,
 		run: false,
-		// seconds left of a stroke or a skill, in which his feet stay put
+		// seconds left of a skill in which his feet stay put
 		busy: 0,
 		// ids of the projects whose star has been opened
 		found: [],
 		// 1 after teleporting, while he takes in the view
 		gaze: 0,
 		// how much of its distance the camera keeps, when a wall is behind it
-		zoom: 1
+		zoom: 1,
+		// seconds in which he is knocked about and can do nothing
+		stun: 0,
+		// told of a jump, the wing opening or folding, the start of a long flight, and a landing (and how hard)
+		on: null
 	};
 	/** The top of whatever is right under a body at height y, or -Infinity. */
 	const under = (x, z, y) => {
@@ -63,12 +67,17 @@ export function makeMotion({ at, solids, still = false }) {
 		return [top, on];
 	};
 	const jump = () => {
+		if (S.stun > 0) return;
 		if (S.air) {
 			S.fly = S.fly ? 0 : 1;
+			// opening it lifts him a little: this is flying, no longer a jump
+			if (S.fly) S.vy = Math.max(S.vy, 4.2);
+			S.on?.(S.fly ? 'open' : 'fold');
 			return;
 		}
 		S.vy = 7.4;
 		S.air = 1;
+		S.on?.('jump');
 		// against a cliff, a jump carries him to the top
 		if (S.wall < 0.4) {
 			let top = S.p.y;
@@ -84,16 +93,20 @@ export function makeMotion({ at, solids, still = false }) {
 	};
 	/** A quick step to the side or ahead, in which nothing can touch him. */
 	const dash = () => {
-		if (S.dash || S.busy > 0.2 || S.tired) return;
+		if (S.dash || S.busy > 0.2 || S.stun > 0 || S.tired) return;
 		S.dash = 0.26;
 		S.tired = 0.55;
+		S.on?.('dash');
 	};
 	const go = (i) => {
 		S.to = S.foe = null;
 		S.goal = i;
 		S.stuck = 0;
 		S.far = Math.hypot(STOPS[i].x + STOPS[i].ox - S.p.x, STOPS[i].z + STOPS[i].oz - S.p.z);
-		if (S.far > 40) S.launch = 1.1;
+		if (S.far > 40) {
+			S.launch = 1.1;
+			if (!S.air) S.on?.('launch');
+		}
 	};
 	const teleport = (x, z, toX, toZ, up = 0) => {
 		Object.assign(S, { goal: null, see: null, to: null, foe: null, launch: 0, sink: 0, auto: false, vy: 0, air: 0, fly: 0, sp: 0, px: 0, pz: 0, lk: null, bank: 0, k: {} });
@@ -133,6 +146,7 @@ export function makeMotion({ at, solids, still = false }) {
 	const step = (dt) => {
 		S.t += dt;
 		S.wall += dt;
+		S.stun = Math.max(0, S.stun - dt);
 		S.dash = Math.max(0, S.dash - dt);
 		S.tired = Math.max(0, (S.tired ?? 0) - dt);
 		S.cast = Math.max(0, S.cast - dt);
@@ -154,13 +168,14 @@ export function makeMotion({ at, solids, still = false }) {
 				dz = g.z + g.oz - S.p.z,
 				d = Math.hypot(dx, dz);
 			want = around(Math.atan2(dx, dz), d);
-			sp = S.air ? Math.min(26, 5 + d * 0.45) : 6.4;
+			sp = S.launch && !S.air ? 0 : S.air ? Math.min(26, 5 + d * 0.45) : 6.4;
 			if (S.launch) {
 				S.launch -= dt;
 				if (S.launch <= 0) {
 					S.launch = 0;
 					S.vy = 23;
 					S.air = 1;
+					S.on?.('soar');
 				}
 			}
 			if (d < 44 && S.fly) S.sink = clamp((S.p.y - at(S.p.x, S.p.z)) / (d / 13), 3, 13);
@@ -184,7 +199,7 @@ export function makeMotion({ at, solids, still = false }) {
 				want = null;
 			}
 		} else if ((ix || iz) && S.busy > 0) {
-			// he turns, but does not walk, while he strikes
+			// his feet stay where they are while he uses a skill
 			S.see = null;
 		} else if (ix || iz) {
 			S.to = S.foe = null;
@@ -200,7 +215,7 @@ export function makeMotion({ at, solids, still = false }) {
 				dz = g.z - S.p.z,
 				d = Math.hypot(dx, dz);
 			S.see = null;
-			if (d <= (S.foe ? 2.2 : S.to.near)) {
+			if (d <= (S.foe ? (S.reach ?? 2.2) : S.to.near)) {
 				if (!S.foe) S.to = null;
 			} else {
 				want = around(Math.atan2(dx, dz), d, 5);
@@ -282,7 +297,10 @@ export function makeMotion({ at, solids, still = false }) {
 		if (S.air) {
 			S.vy -= (S.lift ? 5 : 17) * dt;
 			const hi = S.p.y - fl;
-			if (S.vy < 0 && hi > 3 && !S.sink && !S.lift) S.fly = 1;
+			if (S.vy < 0 && hi > 3 && !S.sink && !S.lift) {
+				if (!S.fly) S.on?.('open');
+				S.fly = 1;
+			}
 			if (S.fly && S.vy < -1.7) S.vy += (-(S.sink ? S.sink : g < 1 && hi < 6 ? 0 : 1.7) - S.vy) * Math.min(1, dt * 9);
 			const [top, on] = under(S.p.x, S.p.z, S.p.y);
 			let y = S.p.y + S.vy * dt;
@@ -302,6 +320,7 @@ export function makeMotion({ at, solids, still = false }) {
 			if (S.goal != null && S.fly && hi < 5 && !S.sink) S.vy = Math.max(S.vy, 5);
 			if (S.p.y <= g) {
 				S.p.y = g;
+				S.on?.(S.fly ? 'touch' : 'land', -S.vy);
 				S.air = 0;
 				S.vy = 0;
 				S.fly = 0;
@@ -321,7 +340,7 @@ export function makeMotion({ at, solids, still = false }) {
 			if (S.p.y - g > 0.9) S.air = 1;
 			else S.p.y = g;
 		}
-		S.ph += (dt * S.sp) / 3.7;
+		S.ph += ((dt * S.sp) / 3.7) * (S.back ? -1 : 1);
 	};
 	return { S, step, jump, go, walk, dash, teleport };
 }

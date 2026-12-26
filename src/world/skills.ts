@@ -1,11 +1,11 @@
 import { skills } from '../content/skills';
 
-/** The four skills on the island, in the engine's order (engine/powers.js), the part of the résumé each one stands for, and the seconds it takes to recharge. */
+/** The four skills on the island, in the engine's order (engine/archer.js), the part of the résumé each one stands for, and the seconds it takes to recharge. */
 export const powers = [
-	{ key: 'E', name: 'Agent swarm', secs: 9, does: 'Calls three agents that fly beside Willy for 9 seconds and fire at critters by themselves.', from: ['AI'] },
-	{ key: 'R', name: 'Data stream', secs: 7, does: 'A dragon made of data circles Willy, then dives at what is ahead.', from: ['Backend'] },
-	{ key: 'T', name: 'Container shield', secs: 12, does: 'Crystals break out of the ground and close into a shield for 9 seconds.', from: ['DevOps'] },
-	{ key: 'Q', name: 'Ship it', secs: 18, does: 'The sky opens and a release lands on everything close by.', from: ['Languages', 'Frontend'] }
+	{ key: 'Q', name: 'Twin swallows', secs: 8, does: 'Two swallows leave the bow, cross at the far end and come back, striking both ways: there with a request, home with the answer.', from: ['Backend'] },
+	{ key: 'W', name: 'Gale doubles', secs: 10, does: 'Willy darts aside and leaves two doubles of light. For 7 seconds they pick their own targets and shoot.', from: ['AI'] },
+	{ key: 'E', name: 'Feather recall', secs: 12, does: 'Every feather still in the ground flies back to his hand. Critters in the way are hit and held, and the feathers then ward off blows for 9 seconds.', from: ['DevOps'] },
+	{ key: 'R', name: 'Wings of the sky', secs: 20, does: 'He rises on wings of light and one great shot brings a rain of feathers down. They stay in the ground, and Feather recall is ready at once.', from: ['Languages', 'Frontend'] }
 ].map(({ from, ...power }) => {
 	const groups = from.map((label) => skills.find((group) => group.label === label)!);
 	const each = 4 / groups.length;

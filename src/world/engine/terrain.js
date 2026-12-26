@@ -37,11 +37,12 @@ export const PLACES = [
 	{ city: 'TPE', name: 'Dragon and Tiger Pagodas', at: [-178, 200], to: [-160, 216] },
 	{ city: 'SJC', name: 'Golden Gate Bridge', at: [-138, -366], to: [-122, -336] },
 	{ city: 'CMI', name: 'Illini Union', at: [292, -326], to: [294, -300] },
-	{ city: 'CMI', name: 'Grainger Library', at: [290, -358], to: [292, -340] },
+	{ city: 'CMI', name: 'Grainger Engineering Library', at: [288, -358], to: [286, -340] },
 	{ city: 'CMI', name: 'McFarland Carillon', at: [300, -232], to: [292, -218] },
 	{ city: 'CMI', name: 'Memorial Stadium', at: [240, -262], to: [262, -240] },
 	{ city: 'CMI', name: 'State Farm Center', at: [240, -216], to: [262, -206] },
-	{ city: 'TPE', name: 'Eluanbi Lighthouse', at: [-113, 298], to: [-106, 284] }
+	{ city: 'TPE', name: 'Eluanbi Lighthouse', at: [-113, 298], to: [-106, 284] },
+	{ city: 'CMI', name: 'Siebel Center for Computer Science', at: [341, -352], to: [336, -378] }
 ];
 /** Where each project is told, by its id in src/content/work.ts, and the place (index in PLACES) it is at. */
 export const SPOTS = [
@@ -56,18 +57,18 @@ export const SPOTS = [
 ];
 /** Where the guide floats, by the start of the path. */
 export const GUIDE = [2.3, -5.4];
-/** The houses: x, z, which way they face, and their looks. `tw` is a Taiwanese shophouse. */
+/** The houses: x, z, which way they face, and their looks. `shop` is one of the shops of Taipei, in shops.js. */
 export const HOMES = [
-	[-24, -29, 0.85, { tw: 1, f: 3, wall: '#e9dcc4', sign: 0 }],
-	[-8, -58, -1.0, { tw: 1, f: 2, wall: '#cfe0d6', sign: 1 }],
-	[-4, -74, -1.0, { tw: 1, f: 4, wall: '#efe3c0', sign: 5 }],
-	[-4, -86, -1.45, { tw: 1, f: 3, wall: '#ecc9b4', sign: 2 }],
-	[-7, -99, -1.75, { tw: 1, f: 4, wall: '#cfe0d6', sign: 3 }],
-	[-15, -113, -2.3, { tw: 1, f: 3, wall: '#d8e2e4', sign: 4 }],
+	[-24, -29, 0.85, { shop: 'tea' }],
+	[-8, -58, -1.0, { shop: 'beef' }],
+	[-4, -74, -1.0, { shop: 'fried' }],
+	[-4, -86, -1.45, { shop: 'dumplings' }],
+	[-7, -99, -1.75, { shop: 'rice' }],
+	[-15, -113, -2.3, { shop: 'books' }],
 	[-40, -486, -2.1, { w: 7.4, d: 6.2, f: 2, roof: '#4f7f9b', wall: '#eef0ea', ac: '#33586e' }],
 	[-37, -470, -1.9, { w: 7, d: 6, f: 2, roof: '#5d7a5b', wall: '#eadfce', ac: '#5d7a5b' }]
 ];
-/** Ground kept free of grass, trees and boulders for a building: x, z, radius. */
+/** Ground kept free of grass, trees and boulders for a building: x, z, radius. It is paved, or a mown lawn where there is a list of its paths. */
 export const PLOTS = [
 	[-66, -66, 14],
 	[-92, -42, 14],
@@ -89,7 +90,8 @@ export const PLOTS = [
 	[272, -304, 4],
 	[259, -324, 11],
 	[292, -326, 13],
-	[290, -358, 14],
+	[288, -357, 22, [[[286, -338], [282.5, -343], [283, -347.5], [288, -352], [288, -356]], [[282.5, -343], [292, -344.5], [303, -340]], [[283, -347.5], [275, -345], [266, -347]]]],
+	[341, -352, 25, [[[336, -379], [331, -373], [335, -368], [346, -366], [356, -362]], [[346, -366], [351, -370.5], [353, -363]], [[338, -340], [338, -325]], [[338, -337], [318, -336]]]],
 	[300, -232, 7],
 	[240, -262, 24],
 	[240, -216, 19],
@@ -120,7 +122,8 @@ const FLAT = [
 	[-118, -302, 18, 12, 12],
 	[-44, -290, 13, 17, 16],
 	[290, -294, 50, 6, 22],
-	[290, -354, 20, 6, 14],
+	[288, -355, 25, 6, 12],
+	[341, -356, 29, 6, 12],
 	[298, -232, 22, 6, 16],
 	[240, -240, 46, 6, 14],
 	[340, -252, 18, 6, 18]
@@ -226,7 +229,7 @@ export const looks = (x, z) => {
 	};
 };
 /** How far (x, z) is from the line a to b, and how far along it. */
-const nearest = ([ax, az], [bx, bz], x, z) => {
+export const nearest = ([ax, az], [bx, bz], x, z) => {
 	const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
 	return [Math.hypot(x - mix(ax, bx, t), z - mix(az, bz, t)), t];
 };

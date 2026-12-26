@@ -1,7 +1,9 @@
 import * as T from 'three';
+import { acts, fall, loose, rise, spent } from './acts.js';
+import { makeBow } from './bow.js';
 import { Kit } from './kit.js';
 
-// Willy. Body: a CC0 VRoid sample model, recoloured. Moves: CC0 clips. Glasses, pack and paper glider are built here.
+// Willy. Body: a CC0 VRoid sample model, recoloured. Moves: CC0 clips. Glasses, pack and paper glider are built here; the bow is in bow.js.
 const heroGLSL = `
 float ramp(float d, float s){ return smoothstep(-.03, .05, d) * s; }
 vec3 cel(vec3 c, vec3 N, vec3 w, float kind, float sh){ vec3 v = normalize(uEye - w); float l = ramp(dot(N, uSun), sh); vec3 dark = kind > .5 && kind < 1.5 || kind > 2.5 ? vec3(.88,.69,.70) : vec3(.60,.60,.82); vec3 q = mix(c*dark, c*vec3(1.10,1.05,.97), l); float r = 1. - max(dot(N, v), 0.); q += (c*.5 + .12) * vec3(1.,.93,.78) * smoothstep(.62, .74, r) * (.25 + .75*l) * (kind > 2.5 ? .25 : .8); return q; }`;
@@ -240,82 +242,9 @@ export function makeHero(bytes, atlas, SM) {
 			b.add(g, '#7a4632');
 		});
 	});
-	// the sword: its guard is a pair of braces, its blade is light
-	const sword = new T.Group(),
-		edge = { on: { value: 0 } };
-	{
-		const b = new Kit(),
-			brace = (e) =>
-				tube(
-					[
-						[e * 0.02, 0, 0],
-						[e * 0.06, 0.004, 0],
-						[e * 0.085, 0.03, 0],
-						[e * 0.088, 0.07, 0],
-						[e * 0.125, 0.09, 0],
-						[e * 0.088, 0.11, 0],
-						[e * 0.085, 0.16, 0],
-						[e * 0.05, 0.19, 0]
-					],
-					0.0105,
-					40,
-					8
-				);
-		b.add(new T.CylinderGeometry(0.013, 0.016, 0.2, 12), '#2c3350', { p: [0, -0.09, 0] })
-			.add(new T.OctahedronGeometry(0.03), '#58e6ff', { p: [0, -0.21, 0], k: 1 })
-			.add(new T.TorusGeometry(0.017, 0.006, 8, 16), '#f3d58a', { p: [0, -0.17, 0], r: [1.5708, 0, 0], k: 1 })
-			.add(new T.OctahedronGeometry(0.036), '#ffe39a', { p: [0, 0.02, 0], s: [1.2, 1, 0.8], k: 1 });
-		[-1, 1].forEach((e) => b.add(brace(e), '#f3d58a', { k: 1 }));
-		const g = b.geo();
-		[
-			[hard, 1],
-			[hardInk, 2]
-		].forEach(([m, o]) => {
-			const q = new T.Mesh(g, m);
-			q.renderOrder = o;
-			sword.add(q);
-			if (o === 1) casters.push([q, hardCast]);
-		});
-		// six flat sides, so that it catches the light like cut glass
-		const outline = [[0.03, 0.05], [0.043, 0.2], [0.036, 0.75], [0.046, 0.92], [0, 1.18]],
-			f = [];
-		for (let i = 0; i < outline.length - 1; i++) {
-			const [w0, y0] = outline[i],
-				[w1, y1] = outline[i + 1];
-			[-1, 1].forEach((z) =>
-				[-1, 1].forEach((x) => {
-					const A = [0, y0, z * 0.011],
-						B = [x * w0, y0, 0],
-						C = [0, y1, z * 0.011 * (w1 ? 1 : 0)],
-						D = [x * w1, y1, 0];
-					f.push(...A, ...B, ...D, ...A, ...D, ...C);
-				})
-			);
-		}
-		const bg = new T.BufferGeometry();
-		bg.setAttribute('position', new T.Float32BufferAttribute(f, 3));
-		sword.add(
-			new T.Mesh(
-				bg,
-				SM(
-					'out vec3 w, l; void main(){ l = position; vec4 h = modelMatrix * vec4(position, 1.); w = h.xyz; gl_Position = projectionMatrix * viewMatrix * h; }',
-					'uniform float on; in vec3 w, l; void main(){ if (l.y > .05 + on*1.2) discard; vec3 n = normalize(cross(dFdx(w), dFdy(w))), e = normalize(uEye - w); float f = 1. - abs(dot(n, e)), run = smoothstep(.75, 1., sin(l.y*9. - uT*6.)*.5 + .5); float side = smoothstep(.012, .04, abs(l.x)); O = vec4(mix(vec3(.10,.55,.95), vec3(.86,.99,1.), clamp(f*.6 + side*.55 + run*.5, 0., 1.))*1.35 + exp(-abs(l.y - .05 - on*1.2)*24.)*2., 1.); }',
-					{ side: T.DoubleSide, u: edge }
-				)
-			)
-		);
-		sword.children.forEach((q) => (q.frustumCulled = false));
-		const hold = new T.Group(),
-			hp = meta.pos[ix.rightHand];
-		hold.matrixAutoUpdate = false;
-		hold.userData.bone = ix.rightHand;
-		sword.position.set(hp[0] - 0.075, hp[1] - 0.022, hp[2] + 0.02);
-		// along the thumb, leaning out from the arm
-		sword.quaternion.setFromUnitVectors(V(0, 1, 0), V(-0.55, 0, 0.83).normalize());
-		hold.add(sword);
-		root.add(hold);
-		parts.push(hold);
-	}
+	const bow = makeBow({ SM, cel: heroGLSL });
+	root.add(bow.root);
+	casters.push(...bow.casters);
 
 	// paper glider with an airmail edge
 	const wing = new T.Group();
@@ -428,82 +357,47 @@ export function makeHero(bytes, atlas, SM) {
 			leftFoot: S(0.45, 0, 0),
 			rightFoot: S(0.5, 0, 0)
 		},
-		// what he does when he strikes or uses a skill: [seconds, bones, { turn, hip }], one after the other
-		deep = { leftUpperLeg: S(-0.75, 0, 0.12), leftLowerLeg: S(0.75, 0, 0), rightUpperLeg: S(0.55, 0, -0.1), rightLowerLeg: S(0.4, 0, 0), rightFoot: S(0.3, 0, 0) },
-		acts = {
-			cut1: [
-				[0, { chest: S(0, -0.6, 0), spine: S(0, -0.35, 0), rightUpperArm: S(0, -0.35, -0.75), rightLowerArm: S(0, 0.9, 0), leftUpperArm: S(0, -0.5, -0.8), leftLowerArm: S(0, -0.8, 0), ...deep }],
-				[0.16, { chest: S(0.12, 0.6, 0), spine: S(0.1, 0.4, 0), rightUpperArm: S(0, 1.75, 0.55), rightLowerArm: S(0, 0.25, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.6, 0), ...deep }, { hip: -0.13 }],
-				[0.42, { chest: S(0.12, 0.7, 0), spine: S(0.1, 0.45, 0), rightUpperArm: S(0, 1.95, 0.7), rightLowerArm: S(0, 0.35, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.6, 0), ...deep }, { hip: -0.13 }]
-			],
-			cut2: [
-				[0, { chest: S(0.12, 0.7, 0), spine: S(0.1, 0.45, 0), rightUpperArm: S(0, 1.95, 0.5), rightLowerArm: S(0, 0.5, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.6, 0), ...deep }, { hip: -0.13 }],
-				[0.16, { chest: S(0, -0.65, 0), spine: S(0, -0.4, 0), rightUpperArm: S(0, 0.2, -0.45), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -0.9, -0.5), leftLowerArm: S(0, -0.9, 0), rightUpperLeg: S(-0.7, 0, -0.1), rightLowerLeg: S(0.7, 0, 0), leftUpperLeg: S(0.5, 0, 0.1), leftLowerLeg: S(0.4, 0, 0) }, { hip: -0.12 }],
-				[0.42, { chest: S(0, -0.75, 0), spine: S(0, -0.45, 0), rightUpperArm: S(0, 0, -0.55), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -0.9, -0.5), leftLowerArm: S(0, -0.9, 0), rightUpperLeg: S(-0.7, 0, -0.1), rightLowerLeg: S(0.7, 0, 0), leftUpperLeg: S(0.5, 0, 0.1), leftLowerLeg: S(0.4, 0, 0) }, { hip: -0.12 }]
-			],
-			cut3: [
-				[0, { chest: S(0.1, -0.5, 0), rightUpperArm: S(0, 0.2, 0.1), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.2, -0.3), leftLowerArm: S(0, -0.3, 0), ...deep }, { hip: -0.16, turn: -0.4 }],
-				[0.36, { chest: S(0.14, 0.4, 0), rightUpperArm: S(0, 0.7, 0.1), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.2, -0.2), leftLowerArm: S(0, -0.3, 0), ...deep }, { hip: -0.2, turn: 6.28319 }],
-				[0.55, { chest: S(0.14, 0.5, 0), rightUpperArm: S(0, 0.9, 0.2), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, 0.2, -0.3), leftLowerArm: S(0, -0.3, 0), ...deep }, { hip: -0.2, turn: 6.28319 }]
-			],
-			cut4: [
-				[0, { chest: S(-0.2, -0.3, 0), rightUpperArm: S(0, 0.2, -0.9), rightLowerArm: S(0, 0.7, -0.4), leftUpperArm: S(0, -0.4, 0.9), leftLowerArm: S(0, -0.7, 0.4), leftUpperLeg: S(-0.8, 0, 0), leftLowerLeg: S(1.2, 0, 0), rightLowerLeg: S(0.5, 0, 0) }, { hip: 0.1 }],
-				[0.2, { chest: S(-0.35, -0.2, 0), spine: S(-0.15, 0, 0), rightUpperArm: S(0, 0.1, -1.25), rightLowerArm: S(0, 0.9, -0.3), leftUpperArm: S(0, -0.1, 1.2), leftLowerArm: S(0, -0.9, 0.3), leftUpperLeg: S(-1, 0, 0), leftLowerLeg: S(1.4, 0, 0), rightUpperLeg: S(0.2, 0, 0), rightLowerLeg: S(0.9, 0, 0) }, { hip: 0.42 }],
-				[0.3, { chest: S(0.5, 0.2, 0), spine: S(0.35, 0, 0), rightUpperArm: S(0, 1.45, 0.75), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -1.35, -0.75), leftLowerArm: S(0, -0.3, 0), leftUpperLeg: S(-1.15, 0, 0.1), leftLowerLeg: S(1.25, 0, 0), rightUpperLeg: S(0.5, 0, -0.1), rightLowerLeg: S(1, 0, 0), rightFoot: S(0.4, 0, 0) }, { hip: -0.36 }],
-				[0.8, { chest: S(0.5, 0.2, 0), spine: S(0.35, 0, 0), rightUpperArm: S(0, 1.45, 0.85), rightLowerArm: S(0, 0.1, 0), leftUpperArm: S(0, -1.3, -0.8), leftLowerArm: S(0, -0.3, 0), leftUpperLeg: S(-1.15, 0, 0.1), leftLowerLeg: S(1.25, 0, 0), rightUpperLeg: S(0.5, 0, -0.1), rightLowerLeg: S(1, 0, 0), rightFoot: S(0.4, 0, 0) }, { hip: -0.36 }]
-			],
-			// draws a circle in the air and throws the hand up
-			call: [
-				[0, { chest: S(0.12, -0.3, 0), rightUpperArm: S(0, 0.6, 0.9), rightLowerArm: S(0, 0.7, 0), leftUpperArm: S(0, -0.3, -0.95), leftLowerArm: S(0, -1.1, 0) }],
-				[0.28, { chest: S(-0.16, 0.3, 0), rightUpperArm: S(0, 0.55, -1.2), rightLowerArm: S(0, 0.15, -0.15), leftUpperArm: S(0, 0.15, -0.8), leftLowerArm: S(0, -0.5, 0), head: S(-0.22, 0.2, 0), leftUpperLeg: S(-0.3, 0, 0.1), leftLowerLeg: S(0.3, 0, 0), rightUpperLeg: S(0.25, 0, -0.08) }, { hip: -0.03 }],
-				[0.9, { chest: S(-0.16, 0.3, 0), rightUpperArm: S(0, 0.5, -1.25), rightLowerArm: S(0, 0.1, -0.1), leftUpperArm: S(0, 0.15, -0.8), leftLowerArm: S(0, -0.5, 0), head: S(-0.22, 0.2, 0), leftUpperLeg: S(-0.3, 0, 0.1), leftLowerLeg: S(0.3, 0, 0), rightUpperLeg: S(0.25, 0, -0.08) }, { hip: -0.03 }]
-			],
-			// gathers at the hip, then both palms out
-			thrust: [
-				[0, { chest: S(0.1, -0.6, 0), spine: S(0, -0.3, 0), rightUpperArm: S(0, 0.2, 0.95), rightLowerArm: S(0, 1.3, 0), leftUpperArm: S(0, -1.2, -0.9), leftLowerArm: S(0, -1, 0), ...deep }, { hip: -0.14 }],
-				[0.32, { chest: S(0.1, -0.75, 0), spine: S(0, -0.35, 0), rightUpperArm: S(0, 0, 0.95), rightLowerArm: S(0, 1.5, 0), leftUpperArm: S(0, -1.2, -0.9), leftLowerArm: S(0, -1.2, 0), ...deep }, { hip: -0.2 }],
-				[0.44, { chest: S(0.16, 0.25, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.02), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, -1.4, -0.1), leftLowerArm: S(0, -0.1, 0), ...deep }, { hip: -0.16 }],
-				[1, { chest: S(0.16, 0.25, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.02), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, -1.4, -0.1), leftLowerArm: S(0, -0.1, 0), ...deep }, { hip: -0.16 }]
-			],
-			// up on his toes, then a palm to the ground
-			slam: [
-				[0, { chest: S(-0.2, 0, 0), rightUpperArm: S(0, 0.3, -1), rightLowerArm: S(0, 0.4, 0), leftUpperArm: S(0, -0.2, -0.6), leftLowerArm: S(0, -0.6, 0) }, { hip: 0.02 }],
-				[0.2, { chest: S(-0.3, -0.2, 0), rightUpperArm: S(0, 0.3, -1.3), rightLowerArm: S(0, 0.5, 0), leftUpperArm: S(0, -0.2, -0.5), leftLowerArm: S(0, -0.6, 0), leftUpperLeg: S(-0.7, 0, 0), leftLowerLeg: S(1.1, 0, 0) }, { hip: 0.22 }],
-				[0.31, { chest: S(0.7, 0.25, 0), spine: S(0.5, 0.1, 0), rightUpperArm: S(0, 1.1, 1.05), rightLowerArm: S(0, 0, 0), leftUpperArm: S(0, 0.7, -0.35), leftLowerArm: S(0, -0.3, 0), head: S(-0.5, 0, 0), leftUpperLeg: S(-1.55, 0, 0.15), leftLowerLeg: S(1.75, 0, 0), rightUpperLeg: S(0.1, 0, -0.1), rightLowerLeg: S(1.65, 0, 0), rightFoot: S(0.5, 0, 0) }, { hip: -0.52 }],
-				[1.1, { chest: S(0.7, 0.25, 0), spine: S(0.5, 0.1, 0), rightUpperArm: S(0, 1.1, 1.05), rightLowerArm: S(0, 0, 0), leftUpperArm: S(0, 0.7, -0.35), leftLowerArm: S(0, -0.3, 0), head: S(-0.5, 0, 0), leftUpperLeg: S(-1.55, 0, 0.15), leftLowerLeg: S(1.75, 0, 0), rightUpperLeg: S(0.1, 0, -0.1), rightLowerLeg: S(1.65, 0, 0), rightFoot: S(0.5, 0, 0) }, { hip: -0.52 }]
-			],
-			// a finger to the bridge of his glasses
-			glasses: [
-				[0, { chest: S(0.06, 0.1, 0), head: S(0.22, 0, 0), rightUpperArm: S(0, 0.9, 0.75), rightLowerArm: S(0, 1.9, 0), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }],
-				[0.35, { chest: S(0.06, 0.1, 0), head: S(0.18, 0, 0), rightUpperArm: S(0, 0.62, 0.42), rightLowerArm: S(0, 2.33, -0.38), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }],
-				[0.6, { chest: S(-0.02, 0.1, 0), head: S(-0.04, 0, 0), rightUpperArm: S(0, 0.62, 0.34), rightLowerArm: S(0, 2.36, -0.5), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }],
-				[1.4, { chest: S(-0.04, 0.05, 0), head: S(-0.06, 0, 0), rightUpperArm: S(0, 0.62, 0.34), rightLowerArm: S(0, 2.36, -0.5), leftUpperArm: S(0, 0.2, -1.1), leftLowerArm: S(0, -0.4, 0) }]
-			],
-			// one arm to the sky, then brought down
-			command: [
-				[0, { chest: S(-0.1, 0, 0), rightUpperArm: S(0, 0.8, 0.2), rightLowerArm: S(0, 1.2, 0), leftUpperArm: S(0, 0.25, -0.9), leftLowerArm: S(0, -0.4, 0) }],
-				[0.25, { chest: S(-0.22, 0.15, 0), head: S(-0.35, 0, 0), rightUpperArm: S(0, 0.2, -1.4), rightLowerArm: S(0, 0, -0.05), leftUpperArm: S(0, 0.35, -0.75), leftLowerArm: S(0, -0.35, 0), leftUpperLeg: S(-0.15, 0, 0.16), rightUpperLeg: S(0.12, 0, -0.16) }],
-				[1.35, { chest: S(-0.22, 0.15, 0), head: S(-0.35, 0, 0), rightUpperArm: S(0, 0.2, -1.4), rightLowerArm: S(0, 0, -0.05), leftUpperArm: S(0, 0.35, -0.75), leftLowerArm: S(0, -0.35, 0), leftUpperLeg: S(-0.15, 0, 0.16), rightUpperLeg: S(0.12, 0, -0.16) }],
-				[1.6, { chest: S(0.2, 0.4, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.3), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.4, 0), ...deep }, { hip: -0.14 }],
-				[2.2, { chest: S(0.2, 0.4, 0), spine: S(0.1, 0.1, 0), rightUpperArm: S(0, 1.5, 0.3), rightLowerArm: S(0, 0.05, 0), leftUpperArm: S(0, 0.5, -0.7), leftLowerArm: S(0, -0.4, 0), ...deep }, { hip: -0.14 }]
-			]
-		},
 		fist = /(Index|Middle|Ring|Little)(Proximal|Intermediate|Distal)/;
+	/** A set of bones in a pose: his own, or one of his doubles'. */
+	const frame = (bones, places) => ({
+		bones,
+		places,
+		// what is on show, and what was when the act changed: one flows into the other
+		now: places.map(() => new T.Quaternion()),
+		old: places.map(() => new T.Quaternion()),
+		act: null,
+		actT: 0,
+		t: 0,
+		blend: 1,
+		hip: 0,
+		hipOld: 0
+	});
+	const his = frame(bm, world);
 	let blink = 0;
 	const hw = V(0, 0, 0),
 		QA = new T.Quaternion(),
-		QB = new T.Quaternion();
+		QB = new T.Quaternion(),
+		QR = new T.Quaternion(),
+		SHARE = { spine: 0.3, chest: 0.4, upperChest: 0.3 };
 	/** Between which two of an act's poses he is, and how far. */
 	const beat = (keys, t) => {
 		let i = 0;
 		while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
 		const [a, b] = [keys[i], keys[i + 1]],
 			f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])));
-		// quick off the mark, soft at the end
-		return [a, b, 1 - (1 - f) ** 2.2];
+		const e = b[2]?.e;
+		return [a, b, e === 1 ? f * f * (3 - 2 * f) : e === 2 ? f : e === 3 ? f * f : 1 - (1 - f) ** 2.2];
 	};
-	const pose = (o) => {
-		const { t, ph, run, move, air, fly, look = 0, smile = 0 } = o,
+	const between = ([a, b, f], k) => (a[2]?.[k] ?? 0) * (1 - f) + (b[2]?.[k] ?? 0) * f;
+	/** How an act moves the whole of him: round, over, and off the ground. */
+	const sway = (name, t) => {
+		if (!acts[name]) return [0, 0, 0];
+		const now = beat(acts[name], t);
+		return ['turn', 'pitch', 'up'].map((k) => between(now, k));
+	};
+	/** Works out where every bone of `me` is. */
+	const solve = (o, me) => {
+		const { t, ph, run, move, air, fly, look = 0 } = o,
 			mv = Math.max(0, Math.min(1, move));
 		hipAt(clips.idle, t, hip).multiplyScalar(1 - mv);
 		hipAt(clips.run, ph * clips.run.T, P);
@@ -511,17 +405,37 @@ export function makeHero(bytes, atlas, SM) {
 		hipAt(clips.walk, ph * clips.walk.T, P);
 		hip.addScaledVector(P, mv * (1 - run));
 		hip.multiplyScalar(1 - air);
+		const climb = Math.max(0, Math.min(1, (3.5 - (o.vy ?? 0)) / 7)),
+			legs = loose.has(o.act) ? 1 - mv : 1,
+			worn = (o.worn ?? 0) * (1 - mv) * (1 - air) * (1 - o.cast);
+		if (worn) hip.y -= worn * (0.075 + 0.012 * Math.sin(t * 5));
 		const act = o.cast > 0.01 && acts[o.act] && beat(acts[o.act], o.actT);
-		if (act) hip.y += o.cast * ((act[0][2]?.hip ?? 0) * (1 - act[2]) + (act[1][2]?.hip ?? 0) * act[2]);
+		const pull = act ? between(act, 'pull') * o.cast : 0,
+			aim = act ? between(act, 'aim') : 0,
+			// his fingers hold the string until it goes
+			hooked = Math.max(pull * 3, o.actT < 0.25 ? 1 : 0);
+		if (act) hip.y += o.cast * legs * between(act, 'hip');
+		// from one act to the next without a jump, wherever he was in the last one
+		const name = act ? o.act : null;
+		if (name !== me.act || (act && o.actT < me.actT)) {
+			me.blend = 0;
+			me.hipOld = me.hip;
+			for (let i = 0; i < nb; i++) me.old[i].copy(me.now[i]);
+		}
+		me.blend = Math.min(1, me.blend + (t > me.t ? Math.min(0.05, t - me.t) : 0.016) / (/^(flinch|knock)/.test(name) ? 0.05 : 0.13));
+		me.act = name;
+		me.actT = o.actT;
+		me.t = t;
+		const flow = me.blend * me.blend * (3 - 2 * me.blend);
+		me.hip = hip.y += (me.hipOld - hip.y) * (1 - flow) * (air > 0.5 ? 0 : 1);
 		for (let i = 0; i < nb; i++) {
 			const n = meta.bones[i];
 			samp(clips.idle, t, i, Q);
 			if (mv > 0.001) {
 				samp(clips.walk, ph * clips.walk.T, i, Q2);
 				if (run > 0.001) {
-					const R = new T.Quaternion();
-					samp(clips.run, ph * clips.run.T, i, R);
-					Q2.slerp(R, run);
+					samp(clips.run, ph * clips.run.T, i, QR);
+					Q2.slerp(QR, run);
 				}
 				Q.slerp(Q2, mv);
 			}
@@ -530,13 +444,19 @@ export function makeHero(bytes, atlas, SM) {
 				Q.slerp(Q2, o.wave);
 			}
 			if (air > 0.001) {
-				const g = glide[n];
+				const g = glide[n] ?? rise[n];
 				if (g) {
-					const fl = /Arm/.test(n) ? fly : 1;
-					E.set(g[0], g[1], g[2] * (fl > 0.5 || !/Arm/.test(n) ? 1 : 0.2));
-					if (/Leg|Foot/.test(n)) E.x += Math.sin(t * 2.1 + i) * 0.06;
-					Q2.setFromEuler(E);
-					Q.slerp(Q2, air);
+					// climbing, falling, and under the wing
+					QA.identity();
+					QB.identity();
+					if (rise[n]) QA.setFromEuler(E.set(...rise[n]));
+					if (fall[n]) QB.setFromEuler(E.set(...fall[n]));
+					QA.slerp(QB, climb);
+					QB.identity();
+					if (glide[n]) QB.setFromEuler(E.set(...glide[n]));
+					QA.slerp(QB, fly);
+					if (/Leg|Foot|LowerArm/.test(n)) QA.multiply(QB.setFromEuler(E.set(Math.sin(t * (fly > 0.5 ? 2.1 : 7) + i) * 0.06, 0, 0)));
+					Q.slerp(QA, air);
 				}
 			}
 			if (act && (act[0][1][n] || act[1][1][n])) {
@@ -546,14 +466,23 @@ export function makeHero(bytes, atlas, SM) {
 				QB.identity();
 				if (a) QA.setFromEuler(E.set(...a));
 				if (b) QB.setFromEuler(E.set(...b));
-				Q.slerp(QA.slerp(QB, act[2]), o.cast);
+				Q.slerp(QA.slerp(QB, act[2]), o.cast * (/Leg|Foot/.test(n) ? legs : 1));
+			}
+			// his legs go one way, and he shoots another
+			if (o.twist && SHARE[n]) Q.premultiply(Q2.setFromEuler(E.set(0, o.twist * SHARE[n], 0)));
+			if (worn && spent[n]) {
+				E.set(...spent[n]);
+				if (n === 'chest') E.x += Math.sin(t * 5) * 0.05;
+				Q.slerp(Q2.setFromEuler(E), worn);
 			}
 			const m = n.match(fist);
 			if (m) {
 				const s = n[0] === 'l' ? 1 : -1;
-				E.set(0, 0, -s * (n[0] === 'r' && o.armed > 0.05 ? 1.15 : (0.25 + 0.75 * fly) * (1 - 0.8 * (o.cast || 0))) * (m[2] === 'Proximal' ? 0.7 : 0.8));
+				E.set(0, 0, -s * (o.armed > 0.3 && n[0] === 'l' ? 1.1 : o.armed > 0.3 && aim > 0.5 ? 0.25 + 0.65 * Math.min(1, hooked) : (0.25 + 0.75 * fly) * (1 - 0.8 * (o.cast || 0))) * (m[2] === 'Proximal' ? 0.7 : 0.8));
 				Q.setFromEuler(E);
 			}
+			if (flow < 1) Q.slerpQuaternions(me.old[i], Q2.copy(Q), flow);
+			me.now[i].copy(Q);
 			if (n === 'head' || n === 'neck') {
 				E.set(0, look * 0.5, 0);
 				Q.multiply(Q2.setFromEuler(E));
@@ -564,19 +493,22 @@ export function makeHero(bytes, atlas, SM) {
 			P.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 			if (p < 0) P.add(hip);
 			loc.compose(P, Q, one);
-			if (p < 0) world[i].copy(loc);
-			else world[i].multiplyMatrices(world[p], loc);
-			bm[i].copy(world[i]).multiply(M.makeTranslation(-a[0], -a[1], -a[2]));
+			if (p < 0) me.places[i].copy(loc);
+			else me.places[i].multiplyMatrices(me.places[p], loc);
+			me.bones[i].copy(me.places[i]).multiply(M.makeTranslation(-a[0], -a[1], -a[2]));
 		}
+		return { arm: o.armed ?? 0, pull, aim, t };
+	};
+	const pose = (o) => {
+		const { t, fly, smile = 0 } = o;
+		bow.set(world[ix.leftHand], world[ix.rightHand], solve(o, his));
 		parts.forEach((h) => {
 			h.matrix.copy(bm[h.userData.bone]);
 		});
 		const c = t % 4.3;
 		blink = c < 0.16 ? Math.sin((c / 0.16) * Math.PI) : 0;
-		u.uM.value.set(blink, smile);
-		sword.visible = o.armed > 0.02;
-		edge.on.value = o.armed;
-		sword.scale.setScalar(0.3 + 0.7 * Math.min(1, o.armed * 2));
+		// his eyes screw shut when it hurts
+		u.uM.value.set(Math.max(blink, o.pain ?? 0), smile * (1 - (o.pain ?? 0)));
 		wing.visible = fly > 0.12;
 		if (wing.visible) {
 			P.setFromMatrixPosition(world[ix.leftHand]);
@@ -587,11 +519,31 @@ export function makeHero(bytes, atlas, SM) {
 		}
 		root.updateMatrixWorld(true);
 	};
-	/** How far round a spinning stroke has turned him. */
-	const twist = (name, t) => {
-		if (!acts[name]) return 0;
-		const [a, b, f] = beat(acts[name], t);
-		return (a[2]?.turn ?? 0) * (1 - f) + (b[2]?.turn ?? 0) * f;
+	/** A double of light, with a bow of its own. */
+	const shade = () => {
+		const me = frame(bm.map(() => new T.Matrix4()), world.map(() => new T.Matrix4())),
+			on = { value: 0 },
+			m = new T.Group(),
+			its = makeBow({ SM, cel: heroGLSL, light: true }),
+			skin = new T.Mesh(
+				g0,
+				SM(VS + end, TEX + 'uniform float on; void main(){ if (texture(map, q).a < .5) discard; float y = w.y*3.1 + vn(w.xz*5. + vec2(0., w.y*2. - uT*1.6))*1.6, band = smoothstep(.62, .98, sin(y*2.4 - uT*5.)*.5 + .5); float fade = vn(w.xy*9. + w.z*7.); if (fade > on*1.25) discard; float r = pow(1. - abs(dot(normalize(n), normalize(uEye - w))), 1.6), edge = smoothstep(.16, 0., on*1.25 - fade)*step(on, .99); vec3 t = texture(map, q).rgb; float l = dot(t, vec3(.3, .59, .11)); O = vec4((mix(vec3(.05,.50,.56), vec3(.42,.98,.90), l*.8 + band*.25) * (.55 + band*.25) + vec3(.62,1.,.95)*(r*.95 + edge*.9)), .84); }', {
+					side: T.FrontSide,
+					transparent: true,
+					blending: T.CustomBlending,
+					blendSrc: T.OneFactor,
+					blendDst: T.OneMinusSrcAlphaFactor,
+					u: { uB: { value: me.bones }, uM: { value: new T.Vector2() }, map: { value: atlas }, on }
+				})
+			);
+		skin.frustumCulled = false;
+		skin.renderOrder = 7;
+		m.add(skin, its.root);
+		m.visible = false;
+		return { m, on, bow: its, pose: (o) => its.set(me.places[ix.leftHand], me.places[ix.rightHand], solve(o, me)) };
 	};
-	return { root, pose, twist, casters, meta };
+	const spot = V();
+	/** Where one of his bones is in the world. */
+	const where = (bone) => spot.setFromMatrixPosition(world[ix[bone]]).applyMatrix4(root.matrixWorld).toArray();
+	return { root, pose, sway, casters, meta, bow, shade, where, bones: { upperChest: bm[ix.upperChest] } };
 }

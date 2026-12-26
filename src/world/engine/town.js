@@ -2,8 +2,10 @@
 import { bay } from './bay.js';
 import { builders } from './buildings.js';
 import { campus } from './campus.js';
+import { engineering } from './engineering.js';
 import { landmarks } from './landmarks.js';
 import { pathX } from './nature.js';
+import { shops } from './shops.js';
 import { taiwan } from './taiwan.js';
 import { GUIDE, HOMES, PLACES, STOPS } from './terrain.js';
 
@@ -12,10 +14,12 @@ export async function buildTown({ K, boards, at, solids, pause = async () => {} 
 	const B = builders(K, at, solids),
 		L = landmarks(K, at, B, solids, boards),
 		W = taiwan(K, at, B, solids, L.sign),
+		R = shops(K, at, B, solids, L),
 		C = campus(K, at, B, solids, L.sign),
+		G = engineering(K, at, B, solids, L.sign),
 		Y = bay(K, at, B, solids, L.sign),
 		[TP, SE, CM, SJ] = STOPS;
-	HOMES.forEach(([x, z, ry, o]) => (o.tw ? L.shophouse : B.house)(x, z, ry, o));
+	HOMES.forEach(([x, z, ry, o]) => (o.shop ? R[o.shop] : B.house)(x, z, ry, o));
 	await pause();
 	/** Builds a place by its name, facing where people arrive (or `ry`). */
 	const place = (name, build, ry) => {
@@ -58,7 +62,9 @@ export async function buildTown({ K, boards, at, solids, pause = async () => {} 
 	place('Round Barns', B.barn);
 	await pause();
 	place('Illini Union', C.union, 0);
-	place('Grainger Library', C.grainger);
+	place('Grainger Engineering Library', G.grainger, 0);
+	await pause();
+	place('Siebel Center for Computer Science', G.siebel, Math.PI);
 	await pause();
 	place('McFarland Carillon', C.carillon);
 	place('Memorial Stadium', C.stadium, 0);

@@ -3,7 +3,7 @@ import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
 import { cities } from './cities';
-import { Kind, Landmark, Skill, Wings } from './Glyph';
+import { Kind, Landmark, Shot, Skill, Wings } from './Glyph';
 import { PLACES } from './engine/terrain.js';
 import type { World, WorldState } from './engine/world.js';
 import { guide, spotOf, spots, type Spot } from './game';
@@ -11,6 +11,7 @@ import { Icon, type IconName } from './Icons';
 import styles from './Island.module.css';
 import { Joystick } from './Joystick';
 import { loadWorld } from './load';
+import { Loader } from './Loader';
 import { MapView } from './MapView';
 import { Character, type Tab } from './screens/Character';
 import { Controls } from './screens/Controls';
@@ -25,14 +26,15 @@ import { useProgress } from './useProgress';
 
 type Key = keyof WorldState['k'];
 const KEYS: Record<string, Key> = {
-	KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd', ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
+	ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
 };
 const LABEL =
-	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Shift sprints, Space jumps, Space again opens a paper glider, Enter swings his sword, E, R, T and Q use his skills, F talks to what is close, M opens the map and Escape the menu.';
+	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Shift sprints, Space jumps, Space again opens a paper glider, A attacks, Q, W, E and R use his skills, F talks to what is close, M opens the map and Escape the menu.';
 /** Shown until a visitor takes over. The rest is in the Controls screen. */
 const HINTS = [
-	['W A S D', 'or click the ground: move'],
-	['Click', 'a critter: fight'],
+	['← ↑ ↓ →', 'or click the ground: move'],
+	['A', 'or click a critter: attack'],
+	['Q W E R', 'skills'],
 	['Drag', 'look'],
 	['M', 'map']
 ];
@@ -84,9 +86,13 @@ function Stage({ support }: { support: Support }) {
 	const [job, setJob] = useState(link.job);
 	const [spot, setSpot] = useState<Spot | null>(link.spot ?? null);
 	const [tab, setTab] = useState<Tab>(link.screen === 'talents' ? 'talents' : 'attributes');
+	/** How much of the island is there, 0 to 1. */
+	const [built, setBuilt] = useState(0);
 	const [engine, setEngine] = useState<World | null>(null);
 	/** What Willy could open here: a project's id, the guide, or nothing. */
 	const [near, setNear] = useState<string | null>(null);
+	/** A dozing critter that Willy could make friends with. */
+	const [sleeper, setSleeper] = useState<string | null>(null);
 	const [progress, add] = useProgress();
 	/** Between two places: the screen is covered while Willy moves. */
 	const [warping, setWarping] = useState(false);
@@ -178,7 +184,7 @@ function Stage({ support }: { support: Support }) {
 		take();
 		w.dash();
 	};
-	/** A click on the picture: at a critter, at something to open, or at the ground to walk to. */
+	/** A click on the picture, with either button: at a critter, at something to open, or at the ground to walk to. */
 	const click = (x: number, y: number) => {
 		const hit = world.current?.pick(...spotOn(x, y));
 		const w = take();
@@ -201,7 +207,7 @@ function Stage({ support }: { support: Support }) {
 		const { goal, see, auto } = world.current.S;
 		const w = take()!;
 		if (w.cast(skill)) setUsed((last) => ({ skill, times: (last?.times ?? 0) + 1 }));
-		// Agents and the shield work on the way to a city too, and a card stays open.
+		// The first three do not keep him from going on to a city, and a card stays open.
 		else Object.assign(w.S, { goal, see, auto });
 		if (skill < 3) Object.assign(w.S, { goal, see });
 	};
@@ -226,6 +232,9 @@ function Stage({ support }: { support: Support }) {
 	};
 	/** Opens what Willy stands beside. */
 	const meet = (what = near) => {
+		if (!what) return void world.current?.pat();
+		const beside = world.current?.spots.find((s) => (s.id ?? 'guide') === what);
+		if (beside) world.current!.meet(beside.x, beside.z, what === 'guide' ? 'greet' : 'reach');
 		if (what === 'guide') show('talk');
 		else if (what) visit(spotOf(what));
 	};
@@ -301,7 +310,7 @@ function Stage({ support }: { support: Support }) {
 			host.append(canvas);
 			canvas.addEventListener('webglcontextlost', () => fail('The graphics context was lost.'), { signal });
 			try {
-				const made = await loadWorld({ canvas, map: minimap.current, still, lite: matchMedia('(pointer: coarse)').matches, signal });
+				const made = await loadWorld({ canvas, map: minimap.current, still, lite: matchMedia('(pointer: coarse)').matches, signal, progress: setBuilt });
 				if (signal.aborted) return made.end();
 				world.current = made;
 				setEngine(made);
@@ -331,10 +340,12 @@ function Stage({ support }: { support: Support }) {
 					energy.current.style.setProperty('--full', String(hp / max));
 					energy.current.lastElementChild!.textContent = `${Math.round(hp)} / ${max}`;
 				}
-				if (hp <= 0) fallen.current();
+				// once he has sunk to his knees
+				if (hp <= 0 && (w.S.out ?? 0) < 1.2) fallen.current();
 				const close = w.S.air ? undefined : w.spots.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < REACH);
 				const beside = close ? (close.id ?? 'guide') : null;
 				setNear(beside);
+				setSleeper(close ? null : w.tame());
 				if (bound.current && !w.S.to) {
 					if (bound.current === beside) meeting.current(beside);
 					bound.current = null;
@@ -395,10 +406,10 @@ function Stage({ support }: { support: Support }) {
 		else if (code === 'Escape') show('menu');
 		else if (code === 'KeyF') meet();
 		else if (code === 'Space') jump();
-		else if (code === 'Enter' || code === 'KeyX') attack();
+		else if (code === 'Enter' || code === 'KeyA') attack();
 		else if (code.startsWith('Shift')) sprint(true);
 		else if (/^Digit[1-4]$/.test(code)) fly(Number(code.at(-1)) - 1);
-		else if (/^Key[ERTQ]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
+		else if (/^Key[QWER]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
 		else if (ROW.some(([, , , key]) => code === `Key${key}`)) show(ROW.find(([, , , key]) => code === `Key${key}`)![0]);
 		else if (KEYS[code]) press(KEYS[code], true);
 	};
@@ -441,7 +452,6 @@ function Stage({ support }: { support: Support }) {
 		const w = world.current;
 		if (!w || e.button === 1) return;
 		e.currentTarget.setPointerCapture(e.pointerId);
-		if (e.button === 2) return sprint(true);
 		fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
 		moved.current = fingers.current.size > 1 ? Infinity : 0;
 	};
@@ -471,7 +481,6 @@ function Stage({ support }: { support: Support }) {
 		w.S.cp = Math.max(-0.12, Math.min(1.1, w.S.cp + dy * 0.004));
 	};
 	const onPointerEnd = (e: PointerEvent) => {
-		if (e.button === 2) sprint(false);
 		if (!fingers.current.delete(e.pointerId)) return;
 		if (e.type === 'pointerup' && moved.current < 7) click(e.clientX, e.clientY);
 	};
@@ -490,16 +499,20 @@ function Stage({ support }: { support: Support }) {
 			aria-label="Willy’s island"
 			data-phase={phase}
 			data-busy={busy || undefined}
+			data-covered={(wanted && !ready && phase !== 'failed') || undefined}
 			// A click on a button leaves the keyboard with the game, so that Space goes on jumping.
 			onMouseDown={(e) => {
 				const on = e.target as Element;
 				if (on.closest('button') && !on.closest('dialog')) e.preventDefault();
 			}}
 		>
-			<picture>
-				<source media="(max-aspect-ratio: 1/1)" srcSet={posterTall} />
-				<img src={posterWide} alt="" className={styles.poster} fetchPriority="high" />
-			</picture>
+			{/* Only where the island waits to be asked, or cannot be drawn. */}
+			{(!wanted || phase === 'failed') && (
+				<picture>
+					<source media="(max-aspect-ratio: 1/1)" srcSet={posterTall} />
+					<img src={posterWide} alt="" className={styles.poster} fetchPriority="high" />
+				</picture>
+			)}
 			<div
 				ref={stage}
 				className={styles.stage}
@@ -646,16 +659,7 @@ function Stage({ support }: { support: Support }) {
 				</>
 			)}
 
-			{phase === 'loading' && (
-				<div className={styles.message} role="status">
-					<span className={styles.loading} aria-hidden="true">
-						{cities.map(({ code }) => (
-							<Landmark key={code} code={code} />
-						))}
-					</span>
-					Building the island…
-				</div>
-			)}
+			{wanted && phase !== 'failed' && <Loader done={ready ? 1 : built} over={ready} onMenu={() => show('menu')} />}
 			{phase === 'failed' && <p className={styles.message}>The 3D island can’t run in this browser, but every screen of the game does.</p>}
 			{phase === 'poster' && !wanted && (
 				<button type="button" className={`${styles.pill} ${styles.enter}`} onClick={() => setWanted(true)}>
@@ -682,6 +686,13 @@ function Stage({ support }: { support: Support }) {
 							<kbd aria-hidden="true">F</kbd>
 							<Icon name={near === 'guide' ? 'chat' : 'star'} />
 							{near === 'guide' ? `Talk to ${guide.name}` : spotOf(near).title}
+						</button>
+					)}
+					{!near && sleeper && !busy && (
+						<button type="button" className={styles.prompt} data-card={open >= 0 || undefined} onClick={() => meet()}>
+							<kbd aria-hidden="true">F</kbd>
+							<Icon name="paw" />
+							Pat the {sleeper}
 						</button>
 					)}
 					<p ref={energy} className={styles.energy} hidden={!played} aria-hidden="true">
@@ -733,7 +744,7 @@ function Stage({ support }: { support: Support }) {
 							<Wings />
 						</button>
 						<button type="button" aria-label="Attack" onClick={attack}>
-							<Icon name="sword" />
+							<Shot />
 						</button>
 					</div>
 				</>

@@ -1,4 +1,4 @@
-// The light that skills are made of: magic circles, sword arcs, ribbons, pillars, crystals and sparks.
+// The light that skills are made of: magic circles, arcs, ribbons, pillars and sparks.
 // Everything here is drawn by shaders and reused; nothing is created while the game runs.
 import * as T from 'three';
 import { hex } from './kit.js';
@@ -34,7 +34,7 @@ export function makeFx({ SM, at, scene, cam }) {
 	};
 	const colours = () => ({ ca: { value: new T.Vector3() }, cb: { value: new T.Vector3() } });
 
-	// Sparks. kind 0 a glow, 1 a four-pointed star, 2 a tumbling chip, 3 a digit, 4 a folded paper plane
+	// Sparks. kind 0 a glow, 1 a four-pointed star, 2 a tumbling chip, 3 a small feather that rocks as it falls
 	const P = new Float32Array(N * 3),
 		C = new Float32Array(N * 4),
 		A = new Float32Array(N * 3),
@@ -56,9 +56,8 @@ export function makeFx({ SM, at, scene, cam }) {
 			SM(
 				'in vec4 tint; in vec3 a; uniform float uS; out vec4 c; out float kd, tn; void main(){ c = tint; kd = a.y; tn = a.z; vec4 p = viewMatrix * vec4(position, 1.); gl_PointSize = tint.a <= 0. ? 0. : clamp(a.x * uS / -p.z, 1., 260.); gl_Position = projectionMatrix * p; }',
 				`in vec4 c; in float kd, tn; void main(){ vec2 p = gl_PointCoord*2. - 1.; float s = sin(tn), o = cos(tn);
-				if (kd > 2.5 && kd < 3.5) { vec2 u = p * vec2(1.5, 1.); if (abs(u.x) > 1.) discard; float one = step(.5, fract(tn*.37)); float r = length(vec2(u.x, u.y*.72)); float d = one > .5 ? max(step(abs(u.x), .22), step(.62, u.y)*step(abs(u.x), .55)) : step(.42, r)*step(r, .74); if (d < .5) discard; O = vec4(c.rgb*1.5*c.a, c.a); return; }
 				p = mat2(o, -s, s, o) * p; float r = length(p);
-				if (kd > 3.5) { float k = step(abs(p.x)*1.9, .5 + p.y*.62)*step(-.8, p.y)*step(p.y, .85); if (k < .5) discard; O = vec4(c.rgb*(p.x < 0. ? 1.25 : .82)*c.a, c.a); return; }
+				if (kd > 2.5) { p.x /= .3 + .7*abs(cos(tn*1.7)); float u = p.y*.52 + .5; if (u < .01 || u > .99) discard; p.x += (u - .5)*(u - .5)*.5 - .06; float b = .27*pow(max(0., sin(3.1416*pow(u, .75))), .75), x = abs(p.x); if (x > b*(1. - .35*pow(fract(u*3.1 + step(0., p.x)*.4), 8.)) && !(u < .22 && x < .035)) discard; O = vec4(mix(c.rgb*(.72 + .4*u - .12*step(.55, fract(u*9. - x*4.))), vec3(1.), smoothstep(.06, .015, x)*.7 + .2*u)*c.a, c.a*.95); return; }
 				if (kd > 1.5) { if (max(abs(p.x), abs(p.y)) > .66) discard; float e = c.a; O = vec4(c.rgb * (p.y < 0. ? 1. : .84) * e, e); return; }
 				float k = kd > .5 ? max(smoothstep(.13, 0., abs(p.x))*smoothstep(1., .1, abs(p.y)), smoothstep(.13, 0., abs(p.y))*smoothstep(1., .1, abs(p.x))) + smoothstep(.5, 0., r)*.6 : pow(max(0., 1. - r), 1.7); O = vec4(mix(c.rgb, vec3(1.), k*k*.5) * k * c.a * 1.6, k * c.a * .55); }`,
 				{ ...LIGHT, u: { uS: scale } }
@@ -90,7 +89,7 @@ export function makeFx({ SM, at, scene, cam }) {
 	// A magic circle, lying on the ground or hanging in the air. `n` points on its star.
 	const DR = 14,
 		DA = 56;
-	const circles = pool(9, () => {
+	const circles = pool(20, () => {
 		const G = new T.BufferGeometry(),
 			pos = new T.BufferAttribute(new Float32Array((DR + 1) * (DA + 1) * 3), 3),
 			uv = [],
@@ -118,7 +117,15 @@ export function makeFx({ SM, at, scene, cam }) {
 				mat2 ro(float a){ return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 				float glyph(vec2 u, float s){ vec2 c = floor(u*vec2(4., 5.)); if (c.x > 2. || c.y > 4. || u.x < 0. || u.y < 0.) return 0.; vec2 f = fract(u*vec2(4., 5.)); return step(.46, h2(vec2(c.x + s*7.3, c.y + s*3.1))) * step(.1, f.x)*step(.08, f.y); }
 				void main(){ float r = length(q), a = atan(q.x, q.y)/6.28319 + .5, on = smoothstep(a - .05, a + .05, k.x*1.15) ; if (r > 1.) discard;
+				if (bad > 1.5) { float e = .62 + .22*vn(vec2(a*14. + k.w, 3.)) + .12*vn(vec2(a*40., 7.)); e *= min(1., k.z); float in_ = smoothstep(e, e - .06, r), rim = smoothstep(.10, .02, abs(r - e + .05)); float s = smoothstep(.62, .7, vn(q*5. + 3.)); O = vec4(mix(ca, cb, clamp(rim*.8 + s*.6, 0., 1.))*in_*.85, in_*.8) * k.y; return; }
 				if (bad > .5) { float f = smoothstep(k.x + .02, k.x - .02, r)*.42 + ln(r - .965, .02)*.9 + ln(r - k.x*.95, .015); float w = .75 + .25*sin(uT*22.); O = vec4(ca*1.3*f*w, f*.62) * k.y; return; }
+				if (pts < 0.) { // feathers in a ring, a turning wind inside them
+				float t = k.z*.35, g = smoothstep(k.x*1.2, k.x*1.2 - .12, r), w = fwidth(q.x) + fwidth(q.y), l = ln(r - .955, .006) + ln(r - .925, .002)*.7, n = -pts; vec2 p = ro(t)*q; float s = 6.28319/n; p = ro(floor(atan(p.y, p.x)/s + .5)*s)*p; vec2 c = ro(-.62)*(p - vec2(.40, -.02)); float u = c.x/.56; c.y += .16*u*u;
+				// one feather: its shaft, its edge, and barbs that run out at a slant
+				float side = step(0., c.y), wide = mix(.072, .046, side)*pow(max(0., sin(3.1416*pow(clamp((u - .14)/.86, 0., 1.), .85))), .5)*(1. - .30*smoothstep(.72, 1., fract(u*4.3 + side*.45))*step(.3, u)), d = abs(c.y) - wide, in1 = step(0., u)*step(u, 1.), body = smoothstep(w, -w, d)*step(.14, u);
+				l += in1*(smoothstep(.0045 + w, .001, abs(d))*step(.14, u)*.75 + smoothstep(.0055*(1.2 - u) + w, .001, abs(c.y)) + body*(.16 + .5*smoothstep(.35, .75, fract(u*20. - abs(c.y)*20.))*smoothstep(.04, .015, w)*smoothstep(0., .5, abs(c.y)/max(wide, .001))));
+				p = ro(-t*2.3)*q; float sp = fract(atan(p.y, p.x)/6.28319*3. + r*1.5); l += smoothstep(.10, .0, abs(sp - .5))*smoothstep(.08, .16, r)*smoothstep(.42, .30, r)*.8; l += ln(r - .42, .004)*.8; p = ro(t*1.6)*q; float dt = 6.28319/36., da = mod(atan(p.y, p.x), dt) - dt*.5; l += smoothstep(.012, .004, length(vec2(da*.89, r - .89)))*.9;
+				float gl = .07 + .20*smoothstep(.55, .95, r) + exp(-pow((r - k.w)*8., 2.))*.4, f = (min(l, 1.2) + gl)*g + exp(-pow((r - k.x*1.12)*16., 2.))*step(k.x, .98)*.8; O = vec4(mix(ca, cb, clamp(l*.55 - .1, 0., 1.))*f, min(1., l*.75*g + gl*.8*g)) * k.y; return; }
 				float t = k.z; float l = ln(r - .965, .011) + ln(r - .91, .004) + ln(r - .72, .006) + ln(r - .40, .008) + ln(r - .36, .003);
 				float ra = fract(a + t*.05); l += step(.915, r)*step(r, .955)*step(.55, fract(ra*72.))*.75;
 				float cell = floor(ra*30.); l += glyph(vec2(fract(ra*30.)*1.25 - .05, (r - .755)/.12), cell + 3.)*.95;
@@ -132,16 +139,17 @@ export function makeFx({ SM, at, scene, cam }) {
 		m.renderOrder = 5;
 		return { m, u, pos, step: (q) => {
 			const f = q.t / q.secs;
-			u.k.value.set(q.bad ? f : clamp(q.t / 0.35), clamp((q.secs - q.t) / Math.min(0.5, q.secs * 0.4)) * clamp(q.t * 14), q.t * q.spin + 1, (q.t * 1.3) % 1.6);
+			if (q.bad === 2) u.k.value.set(0, clamp((q.secs - q.t) / 0.6), clamp(q.t * 7), q.w);
+			else u.k.value.set(q.bad ? f : clamp(q.t / 0.35), clamp((q.secs - q.t) / Math.min(0.5, q.secs * 0.4)) * clamp(q.t * 14), q.t * q.spin + 1, (q.t * 1.3) % 1.6);
 			if (q.at) q.at(q);
 		} };
 	});
 	const circle = (x, z, r, secs, a, b, o = {}) => {
 		const q = circles();
-		Object.assign(q, { t: 0, secs, spin: o.spin ?? 1, bad: o.bad, at: o.at });
+		Object.assign(q, { t: 0, secs, spin: o.spin ?? 1, bad: o.bad, at: o.at, w: R() * 9 });
 		col(q.u, a, b);
 		q.u.pts.value = o.n ?? 6;
-		q.u.bad.value = o.bad ? 1 : 0;
+		q.u.bad.value = Number(o.bad ?? 0);
 		q.m.position.set(0, 0, 0);
 		q.m.rotation.set(0, 0, 0);
 		q.m.scale.setScalar(1);
@@ -160,6 +168,11 @@ export function makeFx({ SM, at, scene, cam }) {
 		q.m.renderOrder = flat ? 7 : 5;
 		return q;
 	};
+
+	/** The archer's own circle: `n` feathers in a ring. */
+	const plume = (x, z, r, secs, a, b, o = {}) => circle(x, z, r, secs, a, b, { ...o, n: -(o.n ?? 9) });
+	/** What a blow leaves lying about for a while: a puddle, a scorch. */
+	const splat = (x, z, r, secs, a, b) => circle(x, z, r, secs, a, b, { bad: 2 });
 
 	// The arc a blade leaves in the air
 	const SA = 48,
@@ -247,7 +260,8 @@ export function makeFx({ SM, at, scene, cam }) {
 					d = [c[0] - b[0], c[1] - b[1], c[2] - b[2]],
 					s = [e.x - a[0], e.y - a[1], e.z - a[2]],
 					w = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]],
-					L = q.width / (Math.hypot(...w) || 1);
+					// it comes to a point at both ends
+					L = (q.width * Math.min(1, (i + 0.5) / 3) * (1 - 0.85 * Math.min(1, i / Math.max(1, n - 1)))) / (Math.hypot(...w) || 1);
 				pos.setXYZ(i * 2, a[0] + w[0] * L, a[1] + w[1] * L, a[2] + w[2] * L);
 				pos.setXYZ(i * 2 + 1, a[0] - w[0] * L, a[1] - w[1] * L, a[2] - w[2] * L);
 			}
@@ -389,20 +403,6 @@ export function makeFx({ SM, at, scene, cam }) {
 		return q;
 	};
 
-	/** Glassy faces that catch the light at their edges: crystals, the shield's plates, the great paper plane. */
-	const glass = (a, b, o = {}) => {
-		const u = { ...colours(), al: { value: 1 }, hit: { value: 0 } };
-		col(u, a, b);
-		return {
-			u,
-			mat: SM(
-				'out vec3 w, l; void main(){ l = position; vec4 h = modelMatrix * vec4(position, 1.); w = h.xyz; gl_Position = projectionMatrix * viewMatrix * h; }',
-				'uniform vec3 ca, cb; uniform float al, hit; in vec3 w, l; void main(){ vec3 n = normalize(cross(dFdx(w), dFdy(w))), e = normalize(uEye - w); float f = 1. - abs(dot(n, e)), d = abs(dot(n, uSun)); float v = vn(l.xy*2.3 + l.zx*1.7), g = smoothstep(.62, .66, v)*.5 + smoothstep(.30, .27, v)*.3; vec3 c = mix(ca*.42, ca*1.05, clamp(d*.9 + g*.35, 0., 1.)); c = mix(c, cb, clamp(pow(f, 3.)*.75 + smoothstep(.8, 1., g*2.)*.35 + hit*.6, 0., 1.)); c += cb*pow(max(dot(reflect(-e, n), uSun), 0.), 26.)*.9; c *= 1. + hit*1.1; O = vec4(c*al, al*(.78 + .22*f)); }',
-				{ ...LIGHT, depthWrite: true, side: T.DoubleSide, u, ...o }
-			)
-		};
-	};
-
 	const step = (dt) => {
 		for (const q of live) {
 			q.m.visible = q.t < q.secs;
@@ -428,7 +428,7 @@ export function makeFx({ SM, at, scene, cam }) {
 					v[k + 2] *= 0.6;
 				}
 			}
-			if (A[k + 1] !== 3) A[k + 2] += dt * 4;
+			A[k + 2] += dt * (A[k + 1] === 3 ? 1.6 : 4);
 			C[i * 4 + 3] = f > 0.6 ? 1 : f / 0.6;
 		}
 	};
@@ -436,5 +436,5 @@ export function makeFx({ SM, at, scene, cam }) {
 		scale.value = px;
 		aP.needsUpdate = aC.needsUpdate = aA.needsUpdate = true;
 	};
-	return { R, spark, burst, circle, slash, ribbon, pillar, ripple, orb, flare, glass, step, draw };
+	return { R, spark, burst, circle, plume, splat, slash, ribbon, pillar, ripple, orb, flare, step, draw };
 }

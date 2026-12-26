@@ -1,5 +1,6 @@
 // The open world: land, sky, sea, grass, town and Willy, drawn with three.js.
 import * as T from 'three';
+import { aimed, bowed } from './acts.js';
 import { makeHero } from './hero.js';
 import { Kit, hex } from './kit.js';
 import { paintCloud, paintGround, paintLeaves, paintRock } from './paint.js';
@@ -15,20 +16,30 @@ import { makeRoads } from './roads.js';
 import { Solids } from './solids.js';
 import { makeSpots } from './spots.js';
 import { buildTown } from './town.js';
-import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand, mix, noise, rnd, sm } from './terrain.js';
+import { CN, CX, CZ, HALF, HOMES, N, PLACES, PLOTS, STOPS, fbm, looks, makeLand, mix, nearest, noise, rnd, sm } from './terrain.js';
 
+/** How many times makeWorld calls `stage`. */
+const STAGES = 15;
+/** An angle, the short way round. */
+const turned = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /**
  * Builds the island and everything on it. Building takes a second or more, so it hands the
  * page back to the browser between steps; aborting `signal` stops it and frees the GPU.
  */
-export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, beast, signal }) {
+export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = false, model: bytes, skin: atlasImg, signs: signsImg, beast, signal, progress }) {
 	let rest = performance.now();
 	const breathe = async () => {
 		if (performance.now() - rest < 12) return;
 		await new Promise((r) => setTimeout(r));
 		signal?.throwIfAborted();
 		rest = performance.now();
+	};
+	// One step of the building done. `progress` is told how far along that is.
+	let steps = 0;
+	const stage = () => {
+		progress?.(++steps / STAGES);
+		return breathe();
 	};
 	T.ColorManagement.enabled = false;
 	const V = (x, y, z) => new T.Vector3(x, y, z),
@@ -89,9 +100,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		hash2 = (a, b) => rnd(a * 13.7 + b * 5.3 + 900),
 		/** Whether (x, z) is within r of the campus lawns. */
 		campus = (x, z, r) => x > 232 - r && x < 324 + r && z > -374 - r && z < -200 + r;
-	await breathe();
+	await stage();
 	const { trees, palms, bushes, boulders } = plant(at, solids, roads);
-	await breathe();
+	await stage();
 	const C = new Uint8Array(CN * CN * 4);
 	for (let j = 0; j < CN; j++) {
 		await breathe();
@@ -134,7 +145,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			if (z < 2 && z > -96) lay(sm(2.2, 1.2, Math.abs(x - pathX(z)) + wob) * sm(-1, -6, z));
 			lay(sm(1.9, 1.1, roads.near(x, z) + wob * 0.7));
 			STOPS.forEach((q) => lay(sm(16.5, 14, Math.hypot(x - q.x, z - q.z) + wob * 1.5)));
-			PLOTS.forEach((q) => lay(sm(q[2] + 1, q[2] - 1.5, Math.hypot(x - q[0], z - q[1]) + wob * 1.5)));
+			PLOTS.forEach((q) => {
+				const far = Math.hypot(x - q[0], z - q[1]);
+				if (far > q[2] + 6) return;
+				if (q[3]) q[3].forEach((way) => way.forEach((p, i) => i && lay(sm(1.5, 0.95, nearest(way[i - 1], p, x, z)[0] + wob * 0.2))));
+				else lay(sm(q[2] + 1, q[2] - 1.5, far + wob * 1.5));
+			});
 			HOMES.forEach((q) => {
 				const d = Math.max(Math.abs(x - q[0]), Math.abs(z - q[1]));
 				if (d < 9) {
@@ -151,7 +167,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			C[k + 3] = m * 255;
 		}
 	}
-	await breathe();
+	await stage();
 	const HX = new Float32Array(N * N * 4);
 	for (let j = 0; j < N; j++)
 		for (let i = 0; i < N; i++) {
@@ -183,7 +199,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			generateMipmaps: true,
 			anisotropy: aniso
 		};
-	await breathe();
+	await stage();
 	const tG = Object.assign(new T.CanvasTexture(paintGround()), tile),
 		[rk, rs] = paintRock(),
 		tR = tex(rk, rs, rs, 0, tile);
@@ -230,7 +246,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		),
 		-10
 	);
-	await breathe();
+	await stage();
 	// clouds and a far coast
 	const cl = [1, 2, 3].map((s) => {
 			const t = new T.CanvasTexture(paintCloud(s));
@@ -284,7 +300,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	};
 	ridge(1700, 110, '#9cc8e4', '#c9e6f3', 3, -8);
 
-	await breathe();
+	await stage();
 	mesh(
 		new T.PlaneGeometry(5000, 5000, 1, 1).rotateX(-Math.PI / 2),
 		SM(
@@ -346,7 +362,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			}
 	}
 
-	await breathe();
+	await stage();
 	// grass: a dense ring close by and a wider, coarser one beyond, both lit exactly like the ground under them
 	const tuft = (nb, spread, wd, seg = 2) => {
 		const p = [],
@@ -465,7 +481,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		);
 	}
 
-	await breathe();
+	await stage();
 	// buildings
 	const K = new Kit(),
 		boards = new Kit(),
@@ -527,7 +543,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 					);
 				}
 			});
-	await breathe();
+	await stage();
 	trees.forEach((t, i) => {
 		const y = t.h - 0.3,
 			s = t.s,
@@ -615,7 +631,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			0.3
 		)
 	);
-	await breathe();
+	await stage();
 	// boulders
 	const rocks = new Kit();
 	{
@@ -659,7 +675,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		};
 		boulders.forEach((q) => ico(...q));
 	}
-	await breathe();
+	await stage();
 	const SV =
 		'in vec3 color, mq; in float kd; out vec3 w, n, c; out vec3 q; out float k; void main(){ w = position; n = normal; c = color; q = mq; k = kd; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }';
 	const town = SM(
@@ -827,7 +843,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			U.sH.value = bl.b;
 		};
 
-	await breathe();
+	await stage();
 	// picture finishing: soft contact shade, glow, colour
 	const fsG = new T.BufferGeometry();
 	fsG.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -865,12 +881,12 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		{ transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor }
 	);
 	const coM = PM(
-		`uniform sampler2D tM, tO, tB, tD; uniform float sun, T; uniform vec4 mood; float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5); }
+		`uniform sampler2D tM, tO, tB, tD; uniform float sun, T; uniform vec4 mood; uniform float lit; float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5); }
 			float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hh(i), hh(i + vec2(1.,0.)), f.x), mix(hh(i + vec2(0.,1.)), hh(i + 1.), f.x), f.y); }
 			void main(){ vec3 c = texture(tM, q).rgb;
 			// mood: how far the world has gone dark, a flash, a hurt, how wide the picture is
-			if (mood.x > .001) { float z = .15/max(1e-5, 1.0000375 - textureLod(tD, q, 0.).r), far = smoothstep(3.2, 5.5, z)*mood.x; vec2 p = (q - .5)*vec2(mood.w, 1.); float a = atan(p.y, p.x), r = length(p); float n = nn(p*3. + T*.05)*.6 + nn(p*7. - T*.08)*.4; vec3 night = mix(vec3(.02,.03,.12), vec3(.16,.08,.34), n) + vec3(.9,.5,.2)*.35*pow(max(0., 1. - r*1.5), 2.); vec2 g = p*26., i = floor(g); night += step(.93, hh(i))*smoothstep(.25, 0., length(fract(g) - .5))*(.6 + .4*sin(T*5. + hh(i + 3.)*30.)); float ray = smoothstep(.62, .9, nn(vec2(a*22., T*9.)))*smoothstep(.34, .8, r); night += vec3(1.,.82,.5)*ray*.55; c = mix(c, night + max(c - 1., 0.) + c*.10, far*.93); } float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; c = mix(c, vec3(1.,.97,.88), mood.y); c = mix(c, vec3(.75,.10,.08), mood.z*smoothstep(.12, .5, dot(v, v))*.8); O = vec4(c, 1.); }`,
-		{ tM: t2(), tO: t2(), tB: t2(), tD: t2(), sun: { value: 0 }, T: { value: 0 }, mood: { value: new T.Vector4() } }
+			if (mood.x > .001) { float z = .15/max(1e-5, 1.0000375 - textureLod(tD, q, 0.).r), far = smoothstep(lit, lit*1.6, z)*mood.x; vec2 p = (q - .5)*vec2(mood.w, 1.); float a = atan(p.y, p.x), r = length(p); float n = nn(p*3. + T*.05)*.6 + nn(p*7. - T*.08)*.4; vec3 night = mix(vec3(.01,.04,.11), vec3(.04,.26,.40), n) + vec3(.25,.85,.80)*.30*pow(max(0., 1. - r*1.5), 2.); vec2 g = p*26., i = floor(g); night += step(.93, hh(i))*smoothstep(.25, 0., length(fract(g) - .5))*(.6 + .4*sin(T*5. + hh(i + 3.)*30.)); float ray = smoothstep(.62, .9, nn(vec2(a*22., T*9.)))*smoothstep(.34, .8, r); night += vec3(.55,1.,.94)*ray*.42; c = mix(c, night + max(c - 1., 0.) + c*.10, far*.93); } float a = texture(tO, q).r; c *= mix(vec3(.40,.42,.58), vec3(1.), a); c += texture(tB, q).rgb*.17; float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.04); c = mix(c, c*c*(3. - 2.*c), step(c, vec3(1.))*.22); c = mix(c, .82 + .18*tanh((c - .82)/.18), step(.82, c)); c *= mix(vec3(.985,.995,1.03), vec3(1.015,1.0,.975), smoothstep(.2, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v)*.22; c += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5)/255.; c = mix(c, vec3(1.,.97,.88), mood.y); c = mix(c, vec3(.75,.10,.08), mood.z*smoothstep(.12, .5, dot(v, v))*.8); O = vec4(c, 1.); }`,
+		{ tM: t2(), tO: t2(), tB: t2(), tD: t2(), sun: { value: 0 }, T: { value: 0 }, mood: { value: new T.Vector4() }, lit: { value: 3.2 } }
 	);
 	const pass = (m, rt) => {
 		fsM.material = m;
@@ -904,7 +920,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		tmp = V(0, 0, 0);
 	const fx = makeFx({ SM, at, scene: sc, cam }),
 		critters = makeCritters({ SM, at, solids, scene: sc, still, lite, fx, beast, signal }),
-		powers = makePowers({ SM, SURF, at, solids, scene: sc, S, critters, fx, still }),
+		powers = makePowers({ SM, at, solids, scene: sc, S, critters, fx, hero, still, lite }),
 		tags = makeTags(),
 		spots = makeSpots({ SM, SURF, at, solids, scene: sc, S, still });
 	// the night sky behind the character screen
@@ -933,6 +949,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 	const teleport = (i) => {
 		const { at: a, to } = PLACES[i];
 		move.teleport(to[0], to[1], a[0], a[1], PLACES[i].up);
+		// he comes to in the light of the waypoint
+		if (S.act === 'down' && S.cast > 0) Object.assign(S, { out: 0, actT: 2.1, cast: 1, stun: 0.5, busy: 0.5 });
 		powers.arrive();
 	};
 	const pose = () => {
@@ -941,25 +959,64 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S.a = mix(S.a || 0, S.air, 0.22);
 		S.w = mix(S.w || 0, S.see != null && S.wait > 2.4 && !still ? 1 : 0, 0.1);
 		me.position.copy(S.p);
-		me.rotation.set(0, S.yaw, 0);
+		// With the bow his body follows the shot. Standing, he is side on to it; on the move his legs run
+		// their own way, forwards or backwards, and he turns at the waist.
+		const aims = aimed.has(S.act) && S.cast > 0.1 && !S.fly,
+			side = (S.aim ?? 0) - 1.22,
+			goes = S.sp > 1 && !S.air;
+		S.drawn = mix(S.drawn || 0, aims ? 1 : 0, aims ? 0.3 : 0.18);
+		if (S.drawn < 0.03) {
+			S.body = S.yaw;
+			S.back = false;
+		} else {
+			let to = S.yaw;
+			if (aims) {
+				const off = turned(side - S.yaw);
+				if (goes) {
+					S.back = Math.abs(off) > (S.back ? 1.35 : 1.8);
+					to = S.back ? S.yaw + Math.PI : S.yaw;
+					const twist = turned(side - to);
+					to += Math.sign(twist) * Math.max(0, Math.abs(twist) - 1.05);
+				} else to = side;
+			}
+			S.body += turned(to - S.body) * 0.26;
+		}
+		me.rotation.set(0, S.body, 0);
 		me.rotateZ(-S.bank * 0.7 * S.f);
-		S.c = mix(S.c || 0, S.cast > 0.1 && !S.fly ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
-		S.arm = mix(S.arm || 0, S.armed > 0 && !S.fly ? 1 : 0, 0.2);
-		if (S.c > 0.05 && S.cast > 0.1) me.rotateY(hero.twist(S.act, S.actT));
+		S.c = mix(S.c || 0, S.cast > 0.1 && (!S.fly || S.act === 'open' || S.act === 'soar') ? 1 : 0, S.cast > 0.1 ? 0.45 : 0.16);
+		S.arm = mix(S.arm || 0, bowed.has(S.act) && S.cast > 0.12 && !S.fly ? 1 : 0, 0.2);
+		S.high = 0;
+		if (S.c > 0.05 && S.cast > 0.1) {
+			// a turn on the spot is for when he stands
+			const own = aims && goes ? 0 : 1,
+				[turn, pitch, up] = hero.sway(S.act, S.actT).map((v, i) => (i ? v * S.c : v) * own);
+			me.rotateY(turn);
+			if (pitch) {
+				// thrown on his back, he lies along the slope behind him
+				const b = pitch < 0 ? -1.5 : 1.5,
+					rise = Math.atan2(at(S.p.x + Math.sin(S.yaw) * b, S.p.z + Math.cos(S.yaw) * b) - S.p.y, 1.5);
+				me.rotateX(pitch + (-pitch / 1.45) * Math.max(-0.7, Math.min(0.7, rise)));
+			}
+			me.position.y += S.high = up * (S.act === 'sky' ? (S.loft ?? 1) : 1);
+		}
 		hero.pose({
 			t,
 			ph: S.ph,
 			run: sm(1.8, 4.2, S.sp),
 			move: S.air ? 0 : sm(0.1, 1.4, S.sp),
 			air: S.a,
+			vy: S.vy,
 			fly: S.f,
+			pain: S.pain,
+			worn: (S.worn = mix(S.worn || 0, S.hp < S.max * 0.3 && !S.auto ? 1 : 0, 0.06)),
 			look: (1 - sm(0, 1, S.sp)) * Math.sin(t * 0.45) * 0.6,
 			smile: 0.55,
 			wave: S.w,
 			cast: S.c,
 			act: S.act,
 			actT: S.actT ?? 0,
-			armed: S.arm
+			armed: S.arm,
+			twist: aims ? turned(side - S.body) * S.drawn : 0
 		});
 	};
 	/** What is see-through now, or on its way back. */
@@ -1051,7 +1108,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		chart = null;
 	const size = V(0, 0, 0),
 		px = (m, r) => m.uniforms.px.value.set(1 / r.width, 1 / r.height);
-	await breathe();
+	await stage();
 	chart = await drawChart({ at, solids, trees, roads, size: lite ? 1100 : 1600, pause: breathe });
 	const map = () => {
 		const s = mapCv.width,
@@ -1155,6 +1212,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		coM.uniforms.tB.value = R.b[0].texture;
 		coM.uniforms.tD.value = D;
 		coM.uniforms.T.value = U.uT.value;
+		// what is nearer than this keeps its light
+		coM.uniforms.lit.value = S.lit ?? 3.2;
 		coM.uniforms.mood.value.set(S.show ? 0 : (S.dim ?? 0), S.show ? 0 : Math.min(0.9, S.flash ?? 0), S.show ? 0 : (S.hurt ?? 0), cam.aspect);
 		pass(coM, null);
 	};
@@ -1169,7 +1228,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S.shown = (S.shown || 0) + dt;
 		// above every shadow, facing the sun, with a wave to begin with
 		S.p.y += 300;
-		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, arm: 0, armed: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
+		Object.assign(S, { air: 0, fly: 0, sp: 0, bank: 0, f: 0, a: 0, cast: 0, c: 0, arm: 0, drawn: 0, lift: 0, yaw: Math.atan2(sun.x, sun.z) - 0.35 + (S.turn || 0), see: S.shown > 0.3 && S.shown < 3 ? 0 : null, wait: 9 });
 		pose();
 		me.visible = S.show === 'hero';
 		const a = Math.atan2(sun.x, sun.z) - 0.35,
@@ -1227,7 +1286,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		pose();
 		view(dt);
 		who.value.copy(S.p);
-		critters.draw(S.t, cam.position, trod.value);
+		critters.draw(S.t, cam.position, trod.value, S);
 		spots.draw(S.t);
 		powers.draw(cv.height * cam.projectionMatrix.elements[5] * 0.5);
 		const fx = -Math.sin(S.cy),
@@ -1313,10 +1372,11 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		if (held >= 0 && !out(STOPS[held], 30, 16)) return held;
 		return S.air ? -1 : STOPS.findIndex((s) => !out(s, 20, 6));
 	};
-	await breathe();
+	await stage();
 	sizeRT(Math.max(1, cv.clientWidth), Math.max(1, cv.clientHeight));
 	gl.setRenderTarget(R.main);
 	await gl.compileAsync(sc, cam);
+	await stage();
 	signal?.throwIfAborted();
 	return {
 		S,
@@ -1328,6 +1388,9 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		teleport,
 		cast: powers.cast,
 		attack: powers.attack,
+		meet: powers.meet,
+		pat: powers.pat,
+		tame: () => critters.tame(S)?.name ?? null,
 		walk: move.walk,
 		dash: move.dash,
 		pick,
