@@ -52,87 +52,205 @@ export function landmarks(K, at, B, solids, signs) {
 	};
 
 	// ── Taipei ──────────────────────────────────────────────────────────────
-	/** Fu Jen's Chung Mei Auditorium: a low white shell whose edge opens in arches, over a ring of windows and a leaning stone wall, with three red doors. */
+	/**
+	 * Fu Jen's Chung Mei Auditorium: a round hall of rubble stone on a raised terrace, under a white roof folded into 72 arches
+	 * (counted on a satellite picture), with a gate and a fan of stairs on each of its four sides. Only the south gate, our front, has the
+	 * name over it; the crest lies on the middle of the stairs of the south and the north gate. Everything is set out in steps of one arch.
+	 */
 	const zhongmei = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
 			white = '#f7f6f1',
-			stone = '#a39b8d';
-		O(x, y, z, ry);
-		// a low round hall: a rubble wall that leans outwards, a ring of windows, a white ring beam, and a
-		// shallow shell that opens in an arch between every two of its ribs
-		const ARCHES = 44,
-			roof = (a, t) => {
-				const r = 11.75 - t * 8.3;
-				return [Math.sin(a) * r, 6.12 + 2.35 * t + Math.sqrt(Math.max(0, 1 - (2 * (((a / TAU) * ARCHES) % 1) - 1) ** 2)) * 0.82 * (1 - t) ** 1.6, Math.cos(a) * r];
+			stone = '#a39d92',
+			ARCHES = 72,
+			ARCH = TAU / ARCHES,
+			F = 1.7,
+			GATE = 3.4 * ARCH,
+			GATES = [0, 1, 2, 3].map((i) => (i * TAU) / 4),
+			/** A band round the middle from angle a to b, radius r to R, h high. */
+			arc = (a, c, r, R, h) => new T.ExtrudeGeometry(new T.Shape().absarc(0, 0, R, a, c, false).absarc(0, 0, r, c, a, true), { depth: h, bevelEnabled: false, curveSegments: 20 }).rotateX(-Math.PI / 2).rotateY(Math.PI / 2),
+			/** Something of cross-section w by h laid from p to q. */
+			bar = (p, q, w, h, c, o = {}) => {
+				const A = new T.Vector3(...p),
+					D = new T.Vector3(...q).sub(A),
+					M = K.base.clone();
+				K.base.multiply(new T.Matrix4().makeRotationY(Math.atan2(D.x, D.z)).setPosition(A.addScaledVector(D, 0.5))).multiply(new T.Matrix4().makeRotationX(-Math.atan2(D.y, Math.hypot(D.x, D.z))));
+				K.add(BX(w, h, D.length()), c, o);
+				K.base.copy(M);
 			};
-		K.add(CY(12.5, 12.6, 1.5, 72), '#a59d8f', { p: [0, 0.6, 0], m: 5 })
-			.add(CY(12.75, 12.75, 0.22, 72), '#e9e5da', { p: [0, 1.46, 0] })
-			.add(CY(11.05, 10.45, 2.95, 72), stone, { p: [0, 3, 0], m: 5 })
-			.add(CY(10.9, 10.9, 1.2, 72), '#22323b', { p: [0, 5.05, 0] })
-			.add(CY(11.7, 11.55, 0.56, 72), white, { p: [0, 5.84, 0] })
-			.add(sheet(ARCHES * 8, 14, (u, v) => roof(u * TAU, v)), white)
-			.add(CY(3.5, 3.6, 1, 48), '#e4e1d8', { p: [0, 8.65, 0] })
-			.add(CY(3.95, 3.85, 0.24, 48), white, { p: [0, 9.2, 0] })
-			.add(LA([[0, 0.55], [2, 0.36], [3.9, 0], [0, 0]], 48), '#f1efe8', { p: [0, 9.3, 0] })
-			.add(CY(0.03, 0.05, 1.1, 6), '#8b9296', { p: [0, 10.3, 0] });
-		for (let i = 0; i < ARCHES; i++) turned((i / ARCHES) * TAU, () => {
-			// a rib over the shell, the lamp at its foot, a pier and two panes
-			K.add(TUBE([[0, 6.16, 11.74], [0, 7.3, 7.6], [0, 8.46, 3.5]], 0.055, 5, 5), white).add(CY(0.07, 0.09, 0.24, 8), '#2a2d2f', { p: [0, 6.3, 11.72] });
-			K.add(new T.CircleGeometry(1, 14, 0, Math.PI), '#1c2429', { p: [Math.sin(TAU / ARCHES / 2) * 11.2, 6.1, Math.cos(TAU / ARCHES / 2) * 11.2], r: [0, TAU / ARCHES / 2, 0], s: [0.82, 0.88, 1] });
-			K.add(BX(0.3, 1.1, 0.3), '#b4ac9c', { p: [0, 5.02, 10.96], m: 5 });
-			[-0.4, 0.4].forEach((q) => K.add(BX(0.66, 0.86, 0.04), '#58788a', { p: [0.78 + q * 0.85, 5.12, 10.93], r: [0, 0.07, 0], m: 4 }));
-			if (i % 2) K.add(BX(0.3, 0.42, 0.06), '#2c3c46', { p: [0, 8.75, 3.56] });
+		O(x, y, z, ry);
+		// the terrace: a pale slab on posts, with the dark ground floor set back under it
+		K.add(CY(12.9, 12.9, 2, 72, true), '#3d3b38', { p: [0, 0.5, 0] })
+			.add(CY(14.2, 14.2, 0.3, 72), '#dcd7ca', { p: [0, F - 0.15, 0] })
+			.add(CY(14.26, 14.26, 0.1, 72, true), '#f0ece1', { p: [0, F - 0.06, 0] });
+		// the round wall, the parapet under the windows, the windows, and the white beam that carries the roof
+		K.add(CY(12.5, 12.4, 2.7, 72, true), stone, { p: [0, F + 1.35, 0], m: 15 })
+			.add(CY(12.62, 12.62, 0.5, 72), stone, { p: [0, 4.55, 0], m: 15 })
+			.add(CY(12.3, 12.3, 0.95, 72, true), '#6d858c', { p: [0, 5.2, 0], m: 4 })
+			.add(CY(13.3, 13.12, 0.6, 72), white, { p: [0, 5.95, 0] });
+		const eave = 13.42,
+			fold = (u, v) => {
+				const a = (u - 0.5) * ARCH,
+					r = eave - v * 8.7;
+				return [Math.sin(a) * r, 6.24 + 3 * v + Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * 0.52 * (1 - 0.82 * v), Math.cos(a) * r];
+			};
+		for (let i = 0; i < ARCHES; i++) turned((i + 0.5) * ARCH, () => {
+			// one arch of the roof, its lip, and the dark behind it
+			K.add(sheet(8, 5, fold), white);
+			K.add(sheet(8, 1, (u, v) => { const p = fold(u, 0.002); return [p[0] * (1 - 0.03 * v), 6.24 + (p[1] - 6.24) * (1 - 0.13 * v), eave + 0.01 - (u - 0.5) ** 2 * 0.1]; }), '#e3e1da');
+			K.add(new T.CircleGeometry(1, 10, 0, Math.PI), '#20282c', { p: [0, 6.24, eave - 0.3], s: [0.56, 0.49, 1] });
+			K.add(BX(0.03, 0.44, 0.03), '#59636a', { p: [0, 6.45, eave - 0.27] });
+			// two panes, with a frame between
+			K.add(BX(0.05, 0.95, 0.06), '#d9dcd8', { p: [0, 5.2, 12.32] }).add(BX(1.05, 0.05, 0.06), '#c9ccc8', { p: [0, 4.84, 12.32] });
 		});
-		// panels of white tile pierced with round holes, let into the stone
-		for (let i = 0; i < 12; i++) if (i) turned((i / 12) * TAU + (i < 6 ? 0.13 : -0.13) * +(i === 1 || i === 11), () => {
-			K.add(BX(2.7, 2.6, 0.24), white, { p: [0, 2.95, 10.72], r: [0.2, 0, 0] });
-			for (let u = 0; u < 9; u++) for (let v = 0; v < 9; v++) K.add(new T.CircleGeometry(0.088, 9), '#28363e', { p: [-1.16 + u * 0.29, 1.85 + v * 0.275, 10.63 + v * 0.0555], r: [0.2, 0, 0] });
+		for (let i = 0; i < ARCHES; i++) turned(i * ARCH, () => {
+			// between two arches: a pier of stone, a lamp on the beam, and a post under the terrace
+			K.add(BX(0.24, 0.95, 0.3), '#8d8577', { p: [0, 5.2, 12.42] });
+			K.add(CY(0.05, 0.07, 0.2, 6), '#2a2d2f', { p: [0, 6.34, 13.3] }).add(SP(0.075, 6, 4), '#2a2d2f', { p: [0, 6.48, 13.33] });
+			if (i % 2) K.add(BX(0.2, 1.5, 0.2), '#a8a294', { p: [0, 0.7, 13.75] });
 		});
-		// the rail round the terrace, left open at the stairs
-		for (let i = 4; i < 45; i++) turned((i / 48) * TAU, () => K.add(CY(0.035, 0.035, 0.85, 6), '#59636a', { p: [0, 1.95, 12.5] }));
-		[1.95, 2.36].forEach((h) => K.add(TUBE(Array.from({ length: 61 }, (_, i) => { const a = (4 / 48 + (i / 60) * (40 / 48)) * TAU; return [Math.sin(a) * 12.5, h, Math.cos(a) * 12.5]; }), 0.035, 160, 5), '#59636a'));
-		// the front: a flat stone wall with three red doors, under a thin canopy level with the foot of the windows
-		const door = (r, h) => new T.ExtrudeGeometry(new T.Shape().moveTo(-r, 0).lineTo(r, 0).lineTo(r, h).absarc(0, h, r, 0, Math.PI, false).lineTo(-r, 0), { depth: 0.14, bevelEnabled: false, curveSegments: 20 });
-		K.add(BX(11.6, 2.95, 1.9), stone, { p: [0, 3, 10.45], m: 5 })
-			.add(BX(12.8, 0.18, 2.9), '#dedad0', { p: [0, 4.56, 11.7] })
-			.add(BX(9.4, 0.12, 2.3), '#b9b3a7', { p: [0, 4.42, 11.6] });
-		[-3.7, 0, 3.7].forEach((q, i) => {
-			const r = i === 1 ? 1.12 : 0.98,
-				h = i === 1 ? 1.55 : 1.38;
-			K.add(door(r + 0.1, h), '#7d766b', { p: [q, 1.56, 11.34] }).add(door(r, h), i === 1 ? '#3a464e' : '#d11f1f', { p: [q, 1.56, 11.38] });
-			if (i === 1) K.add(BX(2 * r, h, 0.1), '#d11f1f', { p: [q, 1.56 + h / 2, 11.54] }).add(BX(0.06, r, 0.06), '#8f1212', { p: [q, 1.56 + h + r / 2, 11.54] }).add(BX(2 * r, 0.09, 0.08), '#8f1212', { p: [q, 1.56 + h, 11.58] });
-			K.add(BX(0.05, h + (i === 1 ? 0 : r), 0.04), '#8f1212', { p: [q, 1.56 + (h + (i === 1 ? 0 : r)) / 2, i === 1 ? 11.6 : 11.53] });
-			[-0.16, 0.16].forEach((e) => K.add(BX(0.05, 0.34, 0.06), '#d2a24c', { p: [q + e, 2.55, i === 1 ? 11.61 : 11.55], k: 1 }));
+		// the lantern on the top: a ring of windows under a flat cone with folds of its own
+		K.add(CY(4.75, 4.85, 0.3, 48), white, { p: [0, 9.3, 0] })
+			.add(CY(4.5, 4.5, 0.6, 48, true), '#46565e', { p: [0, 9.7, 0], m: 4 })
+			.add(CY(5.2, 5.12, 0.16, 48), white, { p: [0, 10.06, 0] })
+			.add(CY(0.18, 5.12, 1.2, 36, true), '#f1efe8', { p: [0, 10.74, 0] })
+			.add(CY(0.2, 0.24, 0.12, 12), white, { p: [0, 11.38, 0] })
+			.add(CY(0.025, 0.045, 0.9, 6), '#8b9296', { p: [0, 11.85, 0] });
+		for (let i = 0; i < 36; i++) turned((i / 36) * TAU, () => {
+			K.add(BX(0.2, 0.6, 0.12), white, { p: [0, 9.7, 4.54] });
+			bar([0, 10.17, 5.1], [0, 11.33, 0.2], 0.05, 0.05, white);
 		});
-		// blocks of concrete along the canopy
-		[[-5.9, 0.4], [-1.9, 0.5], [2, 0.8], [4.95, 0.5], [5.7, 0.5]].forEach(([q, e]) => K.add(BX(e, 0.62, 0.5), '#bdb7a9', { p: [q, 4.96, 12.4] }));
-		// The name stands on the canopy as three red letters on iron legs, in front of the windows, and reads
-		// from the right. It is Chiang Kai-shek's own hand, after photographs of 1970 and of today.
-		[['中', 3.7, 0.94], ['美', 0.1, 1.12], ['堂', -3.9, 1.04]].forEach(([c, q, wide]) => {
-			letter(c, 1.5, 0.14, '#e3241d', [q, 5.72, 12.72], { fat: 15, wide });
-			[-0.27, -0.09, 0.09, 0.27].forEach((e) => K.add(BX(0.035, 0.95, 0.035), '#d5d8d6', { p: [q + e, 5.08, 12.62], k: 1 }));
+		// screens of white blocks with round holes: one on each side of every gate, and one half way to the next
+		GATES.forEach((g) => [-24.6, 24.6, 45].forEach((deg) => turned(g + (deg * Math.PI) / 180, () => {
+			K.add(BX(2.35, 2.62, 0.16), white, { p: [0, F + 1.36, 12.46] });
+			for (let u = 0; u < 11; u++) for (let v = 0; v < 12; v++) K.add(new T.CircleGeometry(0.078, 7), '#2b383e', { p: [(u - 5) * 0.206, F + 0.2 + v * 0.21, 12.55] });
+		})));
+		const door = (r, h) => new T.ExtrudeGeometry(new T.Shape().moveTo(-r, 0).lineTo(r, 0).lineTo(r, h).absarc(0, h, r, 0, Math.PI, false).lineTo(-r, 0), { depth: 0.1, bevelEnabled: false, curveSegments: 16 }),
+			RED = '#c31c22',
+			DARK = '#8b1016',
+			crest = (w, [edge, field, cross] = ['#d9bb72', '#e9e4d6', '#b8923f']) => {
+				// the shield, quartered, on whatever it is let into
+				const shape = (q) => new T.Shape().moveTo(-0.5 * q, 0.5 * q).lineTo(0.5 * q, 0.5 * q).lineTo(0.5 * q, 0).quadraticCurveTo(0.46 * q, -0.42 * q, 0, -0.64 * q).quadraticCurveTo(-0.46 * q, -0.42 * q, -0.5 * q, 0);
+				K.add(new T.ExtrudeGeometry(shape(w), { depth: 0.05, bevelEnabled: false, curveSegments: 5 }), edge)
+					.add(new T.ExtrudeGeometry(shape(w * 0.84), { depth: 0.07, bevelEnabled: false, curveSegments: 5 }), field)
+					.add(BX(w * 0.07, w * 0.92, 0.03), cross, { p: [0, -w * 0.04, 0.085] })
+					.add(BX(w * 0.84, w * 0.07, 0.03), cross, { p: [0, w * 0.02, 0.085] });
+			};
+		GATES.forEach((g, side) => turned(g, () => {
+			const front = side === 0,
+				slab = side % 2 === 0;
+			// three red doors in the round wall
+			[-1, 0, 1].forEach((q) => turned((q * 10.9 * Math.PI) / 180, () => {
+				const r = q ? 0.68 : 0.8,
+					h = q ? 1.08 : 1.42;
+				K.add(door(r + 0.09, h), '#7b7468', { p: [0, F, 12.42] }).add(door(r, h), RED, { p: [0, F, 12.47] });
+				for (let i = -3; i < 4; i++) K.add(BX(i ? 0.012 : 0.04, h + (q ? 0.5 : 0) - (i ? 0.04 : 0), 0.03), DARK, { p: [i * r * 0.26, F + (h + (q ? 0.5 : 0)) / 2, 12.575] });
+				if (!q) {
+					K.add(BX(2 * r, 0.07, 0.05), DARK, { p: [0, F + h, 12.58] });
+					// the middle door carries the shield at the front; at the other gates its arch is glazed
+					if (front) {
+						const M = K.base.clone();
+						K.base.multiply(new T.Matrix4().makeTranslation(0, F + h + 0.38, 12.57));
+						crest(0.42);
+						K.base.copy(M);
+					} else {
+						K.add(new T.CircleGeometry(r * 0.88, 16, 0, Math.PI), '#6d858c', { p: [0, F + h + 0.05, 12.585], m: 4 });
+						[-0.3, 0.3].forEach((e) => K.add(BX(0.05, r * 0.8, 0.04), RED, { p: [e, F + h + r * 0.38, 12.6] }));
+					}
+				}
+				[-0.09, 0.09].forEach((e) => K.add(BX(0.03, 0.24, 0.05), '#d2a24c', { p: [e, F + 0.85, 12.6], k: 1 }));
+			}));
+			// the canopy follows the curve of the wall, with lamps under it and blocks of concrete along its edge
+			K.add(arc(-GATE, GATE, 12.45, 14, 0.17), '#e6e2d7', { p: [0, 4.3, 0] }).add(arc(-GATE + 0.02, GATE - 0.02, 12.45, 13.8, 0.1), '#c9c4b7', { p: [0, 4.21, 0] });
+			[-2, 0, 2].forEach((q) => turned(q * ARCH, () => K.add(BX(0.8, 0.05, 0.26), '#fff4d8', { p: [0, 4.2, 13.2], m: 6 })));
+			[-3, -1, 1, 3].forEach((q) => turned(q * ARCH * 1.02, () => K.add(BX(0.46, 0.46, 0.4), '#c2bcae', { p: [0, 4.7, 13.72] })));
+			// The name, from the right, as it has stood since the letters were put on white boards. It is Chiang Kai-shek's own hand.
+			if (front) {
+				[['中', 1, 0.94], ['美', 0, 1.12], ['堂', -1, 1.04]].forEach(([c, q, wide]) => turned(q * 2 * ARCH, () => {
+					K.add(BX(1.02, 1.02, 0.07), '#f6f4ee', { p: [0, 5.42, 13.82] });
+					letter(c, 0.86, 0.08, '#c9211d', [0, 5.42, 13.88], { fat: 20, wide });
+					[-0.22, 0.22].forEach((e) => K.add(BX(0.035, 0.6, 0.035), '#5a6064', { p: [e, 4.7, 13.78] }));
+				}));
+				// his signature, a narrow board before the first letter
+				turned(-2.55 * ARCH, () => K.add(BX(0.15, 0.42, 0.05), '#c9211d', { p: [0, 5.5, 13.84] }).add(BX(0.15, 0.17, 0.05), '#f6f4ee', { p: [0, 5.2, 13.84] }).add(BX(0.03, 0.7, 0.03), '#5a6064', { p: [0, 4.78, 13.82] }));
+			}
+			// the stairs widen on their way down
+			const N = 9,
+				A = 13.75,
+				E = 18,
+				half = (d) => 3.95 + ((d - A) / (E - A)) * 1.5;
+			for (let i = 0; i < N; i++) {
+				const d = A + ((E - A) / N) * (i + 0.5),
+					top = F - (F / N) * (i + 0.12);
+				K.add(BX(2 * half(d), top + 0.5, (E - A) / N + 0.004), '#cbc6bb', { p: [0, top / 2 - 0.25, d], m: 13 });
+				K.add(BX(2 * half(d) - 0.02, 0.03, 0.05), '#8f8b82', { p: [0, top + 0.004, d + (E - A) / N / 2 - 0.03] });
+			}
+			[-1, 1].forEach((s) => {
+				const a = [s * (half(A) + 0.08), F + 0.12, A],
+					c = [s * (half(E) + 0.08), 0.18, E + 0.05],
+					up = (p, h) => [p[0], p[1] + h, p[2]];
+				// a low white kerb over a wall of rubble, a black rail, and at the front the red boards of the university
+				K.add(new T.ExtrudeGeometry(new T.Shape().moveTo(0, -0.4).lineTo(Math.hypot(E - A, 1.5), -0.4).lineTo(Math.hypot(E - A, 1.5), 0.1).lineTo(0, F), { depth: 0.12, bevelEnabled: false }), '#9b9385', { p: [a[0] - 0.05, 0, A], r: [0, Math.atan2(-(E - A), s * 1.5), 0], m: 15 });
+				bar(a, c, 0.2, 0.2, '#e9e6dc');
+				bar(up(a, 0.72), up(c, 0.72), 0.06, 0.06, '#24282a');
+				for (let i = 0; i < 6; i++) { const q = i / 5; K.add(BX(0.045, 0.72, 0.045), '#24282a', { p: [a[0] + (c[0] - a[0]) * q, a[1] + (c[1] - a[1]) * q + 0.36, a[2] + (c[2] - a[2]) * q] }); }
+				if (front) {
+					bar([a[0] - s * 0.02, a[1] + 0.4, a[2]], [c[0] - s * 0.02, c[1] + 0.4, c[2]], 0.07, 0.46, '#7e1c22');
+					bar([a[0] - s * 0.07, a[1] + 0.4, a[2] + 0.5], [c[0] - s * 0.07, c[1] + 0.4, c[2] - 0.5], 0.03, 0.1, '#e8dcc0');
+				}
+				// the rail turns along the terrace; at the front it carries a board with three squares
+				turned(s * (GATE + 0.05), () => {
+					K.add(BX(1.7, 0.06, 0.06), '#24282a', { p: [s * 0.7, F + 0.84, 14.05] });
+					if (front) {
+						K.add(BX(1.6, 0.56, 0.08), '#7e1c22', { p: [s * 0.8, F + 0.42, 14.1] });
+						[-0.4, 0, 0.4].forEach((e) => K.add(BX(0.27, 0.3, 0.03), '#efe6d2', { p: [s * 0.8 + e, F + 0.42, 14.15] }).add(BX(0.13, 0.15, 0.03), '#7e1c22', { p: [s * 0.8 + e, F + 0.42, 14.165] }));
+					}
+				});
+			});
+			if (slab) {
+				// the crest, cut in relief in a slab of grey terrazzo down the middle of the stairs, right before the middle door
+				const M = K.base.clone(),
+					L = Math.hypot(E - A, F) - 0.1;
+				K.base.multiply(new T.Matrix4().makeTranslation(0, F / 2 + 0.21, (A + E) / 2 + 0.03)).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2 + Math.atan2(F, E - A)));
+				K.add(BX(1.9, L, 0.34), '#bdbcb5', { p: [0, 0, -0.12], m: 13 });
+				[-1, 1].forEach((s) => K.add(BX(0.09, L, 0.4), '#e6e6e0', { p: [s * 0.98, 0, -0.12] }).add(BX(0.03, L, 0.41), '#4d6c93', { p: [s * 0.92, 0, -0.12] }));
+				const cut = '#75797a';
+				[-1, 1].forEach((s) => {
+					const way = (t) => { const a = -Math.PI / 2 + s * (0.16 + t * 2.35); return [Math.cos(a) * 0.72, Math.sin(a) * 0.86 + 0.18, a]; };
+					K.add(TUBE(Array.from({ length: 8 }, (_, i) => [...way(i / 7).slice(0, 2), 0.06]), 0.018, 14, 4), cut);
+					for (let i = 0; i < 12; i++) {
+						const [px, py, a] = way(i / 11.5);
+						[-1, 1].forEach((e) => K.add(SP(1, 6, 4), cut, { p: [px + Math.cos(a) * e * 0.085, py + Math.sin(a) * e * 0.085, 0.055], r: [0, 0, a + (s > 0 ? 0 : Math.PI) - e * s * 0.6 * (s > 0 ? 1 : -1)], s: [0.042, 0.115, 0.03] }));
+					}
+					// the ribbon under the wreath, in three folds
+					K.add(BX(0.5, 0.11, 0.06), cut, { p: [s * 0.52, -0.98, 0.05], r: [0, 0, s * 0.16] });
+				});
+				K.add(BX(0.78, 0.12, 0.08), '#8b8f8f', { p: [0, -0.87, 0.05] });
+				K.base.multiply(new T.Matrix4().makeTranslation(0, 0.2, 0.05));
+				crest(0.66, ['#7c8081', '#d3d1c8', '#a58d55']);
+				K.base.copy(M);
+			}
+		}));
+		// the rail round the terrace, open at the gates
+		const from = GATE + 0.13;
+		GATES.forEach((g) => {
+			[0.42, 0.84].forEach((h) => K.add(TUBE(Array.from({ length: 13 }, (_, i) => { const a = g + from + (i / 12) * (TAU / 4 - 2 * from); return [Math.sin(a) * 14.05, F + h, Math.cos(a) * 14.05]; }), 0.03, 30, 5), '#30363a'));
+			for (let i = 0; i < 10; i++) turned(g + from + (i / 9) * (TAU / 4 - 2 * from), () => K.add(BX(0.05, 0.84, 0.05), '#30363a', { p: [0, F + 0.42, 14.05] }));
 		});
-		[[-5.05, 0.26], [4.75, 0.08]].forEach(([q, e]) => K.add(BX(e, 0.95, 0.08), '#c4211c', { p: [q, 5.72, 12.72] }).add(BX(e, 0.18, 0.09), '#f2efe6', { p: [q, 5.2, 12.72] }).add(BX(0.035, 0.6, 0.035), '#d5d8d6', { p: [q, 4.9, 12.68], k: 1 }));
-		steps(13, 8, 11.5);
-		// the crest on its slab, on the right of the stairs
-		const tilt = Math.atan2(1.6, 3.4);
-		K.add(BX(3.5, 0.3, 4), '#8d9096', { p: [3.4, 0.98, 13.35], r: [tilt, 0, 0] });
-		sign('fju', 2.9, 2.9, [3.4, 1.17, 13.42], [tilt - Math.PI / 2, 0, 0]);
-		[-1, 1].forEach((s) => K.add(BX(0.3, 1.5, 4.2), white, { p: [s * 6.7, 1, 13.4], r: [tilt, 0, 0] }));
 		// the name of the university, on a wall by the path
-		K.add(BX(6.4, 1.9, 0.5), '#7c4a3a', { p: [-9.6, 0.85, 17], r: [0, 0.3, 0], m: 5 }).add(BX(6.8, 0.2, 0.8), '#d8cfbf', { p: [-9.6, 1.85, 17], r: [0, 0.3, 0] });
-		sign('fujen', 4.8, 1.6, [-9.52, 0.95, 17.27], [0, 0.3, 0]);
+		const wall = [-10.2, 18.4];
+		K.add(BX(6.4, 2.5, 0.5), '#7c4a3a', { p: [wall[0], 0.55, wall[1]], r: [0, 0.3, 0], m: 5 }).add(BX(6.8, 0.2, 0.8), '#d8cfbf', { p: [wall[0], 1.85, wall[1]], r: [0, 0.3, 0] });
+		sign('fujen', 4.8, 1.6, [wall[0] + 0.08, 0.95, wall[1] + 0.27], [0, 0.3, 0]);
 		K.base.identity();
-		solids.round(x, z, 12.75, y - 3, y + 1.55);
-		solids.round(x, z, 11.1, y - 3, y + 6.2);
-		solids.round(x, z, 11.8, y + 5.4, y + 7);
-		solids.round(x, z, 8, y + 5.4, y + 7.7);
-		solids.round(x, z, 4.1, y + 5, y + 9.8);
-		solids.box(x, z, ry, 11.6, 2, y - 3, y + 4.6, 0, 10.45);
-		solids.box(x, z, ry, 12.8, 2.9, y + 4.3, y + 4.66, 0, 11.7);
-		solids.box(x, z, ry, 10.6, 0.5, y + 4.5, y + 6.5, -0.2, 12.7);
-		solids.box(x, z, ry, 13.6, 3.6, y - 3, y + 1.9, 0, 13.4);
-		solids.box(x, z, ry + 0.3, 6.8, 0.8, y - 3, y + 2, -9.6 * Math.cos(0.3) - 17 * Math.sin(0.3), 17 * Math.cos(0.3) - 9.6 * Math.sin(0.3));
+		solids.round(x, z, 14.25, y - 3, y + F + 0.86);
+		solids.round(x, z, 12.75, y - 3, y + 6.3);
+		solids.round(x, z, 13.5, y + 5.6, y + 7);
+		solids.round(x, z, 9.4, y + 5.4, y + 8.3);
+		solids.round(x, z, 5.25, y + 5, y + 11.5);
+		GATES.forEach((g) => {
+			solids.box(x, z, ry + g, 8.4, 2, y + 4.1, y + 6, 0, 13.1);
+			solids.outline([[-4.1, 13], [4.1, 13], [5.65, 18.1], [-5.65, 18.1]], x, z, ry + g, y - 3, y + F + 0.95);
+		});
+		solids.box(x, z, ry + 0.3, 6.8, 0.8, y - 3, y + 2, wall[0] * Math.cos(0.3) - wall[1] * Math.sin(0.3), wall[1] * Math.cos(0.3) + wall[0] * Math.sin(0.3));
 	};
 	// ── Seattle ─────────────────────────────────────────────────────────────
 	/** Pike Place Market: the long green-roofed arcade with its red neon and clock on the roof. */

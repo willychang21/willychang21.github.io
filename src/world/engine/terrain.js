@@ -20,7 +20,7 @@ export const PLACES = [
 	{ city: 'SEA', name: 'Space Needle', at: [-62, -466], to: [-80, -498] },
 	{ city: 'CMI', name: 'Foellinger Auditorium', at: [292, -262], to: [294, -296] },
 	{ city: 'SJC', name: 'TikTok', at: [-88, -326], to: [-84, -299] },
-	{ city: 'TPE', name: 'Fu Jen Catholic University', at: [-66, -66], to: [-46, -52] },
+	{ city: 'TPE', name: 'Fu Jen Catholic University', at: [-60, -68], to: [-43, -49] },
 	{ city: 'SEA', name: 'Pike Place Market', at: [-98, -466], to: [-82, -474] },
 	{ city: 'SEA', name: 'Seattle Great Wheel', at: [-114, -444], to: [-100, -440] },
 	{ city: 'CMI', name: 'Alma Mater', at: [272, -304], to: [266, -293] },
@@ -70,7 +70,7 @@ export const HOMES = [
 ];
 /** Ground kept free of grass, trees and boulders for a building: x, z, radius. It is paved, or a mown lawn where there is a list of its paths. */
 export const PLOTS = [
-	[-66, -66, 14],
+	[-60, -68, 20],
 	[-92, -42, 14],
 	[-92, -8, 21],
 	[-46, -126, 14],
@@ -101,8 +101,8 @@ export const PLOTS = [
 /** Ground made level: x, z, radius, height, and how wide the slope round it is. */
 const FLAT = [
 	[-34, -92, 30, 7, 26],
-	[-66, -66, 15, 7, 12],
-	[-47, -53, 6, 7, 10],
+	[-60, -68, 20, 7, 12],
+	[-43, -49, 7, 7, 10],
 	[-92, -40, 20, 8, 12],
 	[-92, -6, 30, 8, 12],
 	[-92, 14, 14, 8, 12],
