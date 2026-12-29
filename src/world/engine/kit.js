@@ -55,17 +55,31 @@ export class Kit {
 			part.k.push(this.k[v], this.k[v + 1], this.k[v + 2]);
 		}
 		return [...cells.values()].map((part) => {
-			const g = part.geo();
+			const g = part.geo(true);
 			g.computeBoundingSphere();
 			return g;
 		});
 	}
-	geo() {
+	/** `small` packs colours and normals into fewer bytes, for the buildings: a million triangles count on a phone. */
+	geo(small = false) {
 		const g = new T.BufferGeometry(),
 			F = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n));
 		F('position', this.p, 3);
-		F('normal', this.n, 3);
-		F('color', this.c, 3);
+		if (small) {
+			const n = this.k.length,
+				N = new Int16Array(n * 4),
+				C = new Uint8ClampedArray(n * 4);
+			for (let i = 0; i < n; i++)
+				for (let e = 0; e < 3; e++) {
+					N[i * 4 + e] = this.n[i * 3 + e] * 32767;
+					C[i * 4 + e] = this.c[i * 3 + e] * 255;
+				}
+			g.setAttribute('normal', new T.BufferAttribute(N, 4, true));
+			g.setAttribute('color', new T.BufferAttribute(C, 4, true));
+		} else {
+			F('normal', this.n, 3);
+			F('color', this.c, 3);
+		}
 		F('mq', this.q, 3);
 		F('kd', this.k, 1);
 		return g;

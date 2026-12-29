@@ -1355,7 +1355,8 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 			const t = (p.x - o.x) * d.x + (p.y + up - o.y) * d.y + (p.z - o.z) * d.z;
 			return t > 0.5 && t < far + 1.5 && Math.hypot(o.x + d.x * t - p.x, o.y + d.y * t - p.y - up, o.z + d.z * t - p.z) < r + t * 0.012 ? t : Infinity;
 		};
-		const best = (list, up, r) => list.map((c) => [near(c.p ?? c, up, r), c]).sort((a, b) => a[0] - b[0])[0];
+		// the critters come a moment after the island, so there may be none
+		const best = (list, up, r) => list.map((c) => [near(c.p ?? c, up, r), c]).sort((a, b) => a[0] - b[0])[0] ?? [Infinity];
 		const [a, foe] = best(critters.list.filter((c) => c.gone <= 0), 0.7, 1),
 			[b, spot] = best(spots.list, 1.2, 0.95);
 		if (a < Infinity && a <= b) return { foe };

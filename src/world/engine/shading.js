@@ -18,7 +18,7 @@ float heroSun(vec3 w, vec3 n){ return sunFar(w, n) * mix(1., sunHero(w, n), .9);
 export const FRAGCOORD = 'vec2 fragXY(){ return gl_FragCoord.xy; }\n';
 export const VERTCOORD = 'vec2 fragXY(){ return vec2(1.); }\n';
 // Surface patterns, by number: 1 plaster, 2 wood, 3 roof tiles, 4 glass, 5 stone, 6 lamp, 7 boards, 8 glass curtain wall, 9 stripes, 10 fine brick,
-// 11 brick with a dark diamond pattern, 12 small wall tiles, 13 terrazzo, 14 slabs of chiselled stone.
+// 11 brick with a dark diamond pattern, 12 small wall tiles, 13 terrazzo, 14 slabs of chiselled stone, 15 rubble: uneven stones in mortar.
 export const SURF = `
 vec2 aa(float x, float w){ return vec2(x, w); }
 float seam(float x, float w){ float f = fwidth(x); return (1. - smoothstep(w, w + f*1.4 + .001, min(fract(x), 1. - fract(x)))) * clamp(1.6 - f*2.6, 0., 1.); }
@@ -32,6 +32,7 @@ vec3 surface(vec3 c, vec3 mq, vec3 w, inout vec3 N, vec3 v, float sh, out float 
   else if (m == 12) { vec2 g = q/vec2(.17, .075); g.x += .5*floor(mod(floor(g.y), 2.)); float id = h2(floor(g)), near = clamp(1.7 - fwidth(g.y)*2., 0., 1.); c *= mix(1., .90 + .16*id, near); c = mix(c, c*.80, max(seam(g.x, .05), seam(g.y, .09))*near); }
   else if (m == 13) { float n = clamp(1.5 - fwidth(q.x)*22., 0., 1.), a = h2(floor(q*58.)), b = h2(floor(q*41. + 9.)); c *= mix(1., .92 + .12*a, n); c = mix(c, vec3(.93,.90,.84), step(.90, b)*.34*n); c = mix(c, vec3(.42,.36,.33), step(b, .08)*.34*n); }
   else if (m == 14) { float r = q.y/.78, id = h2(vec2(floor(r), 5.)), u = q.x/(1.1 + .5*id) + id*3.; float k = h2(vec2(floor(u), floor(r))), n = clamp(1.5 - fwidth(q.x)*14., 0., 1.); c *= .95 + .09*k; c *= mix(1., .88 + .2*vn(vec2(q.x*62. + k*9., q.y*9.)), n); c *= 1. - .2*max(seam(r, .012), seam(u, .008)); }
+  else if (m == 15) { vec2 p = q*3.1, g = floor(p), f = p - g; float a = 9., b = 9., id = 0.; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 o = vec2(i, j), e = o + .5 + .42*(vec2(h2(g + o), h2(g + o + 31.7))*2. - 1.) - f; float d = dot(e, e); if (d < a) { b = a; a = d; id = h2(g + o + 7.3); } else if (d < b) b = d; } float n = clamp(1.6 - fwidth(p.x)*2.2, 0., 1.); c *= mix(1., .80 + .38*id, n); c = mix(c, c*mix(vec3(.98, 1., 1.03), vec3(1.05, 1., .92), id), n); c *= mix(1., mix(.62, 1., smoothstep(.02, .13, sqrt(b) - sqrt(a))), n); }
   else if (m == 7) { float u = q.x/.24; c *= mix(1., .86 + .24*h2(vec2(floor(u), 3.)), far) * (.94 + .12*vn(vec2(u*5., q.y*.9))); c *= 1. - .42*seam(u, .035); }
   else if (m == 9) { c = mix(c, vec3(.99,.96,.88), step(.5, fract(q.x/.72))); }
   else if (m == 4 || m == 8) { float line = 0.; if (m == 8) { line = max(seam(q.x/.62, .06), seam(q.y/1.15, .09)); } vec3 rf = reflect(-v, N); vec3 sky = mix(vec3(.80,.92,.97), vec3(.24,.55,.86), smoothstep(-.05, .6, rf.y)); sky = mix(sky, vec3(1.), .55*smoothstep(.5, .72, vn(rf.xz*3. + rf.y*2.)));  float fr = .28 + .62*pow(1. - max(dot(N, v), 0.), 2.5); vec3 g = mix(c, sky, fr); g += vec3(1.,.95,.8)*pow(max(dot(rf, uSun), 0.), 60.)*sh; c = mix(g, m == 8 ? vec3(.74,.93,.87) : c, line*.75); glow = m == 4 ? .55 : .25; }

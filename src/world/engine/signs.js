@@ -4,9 +4,7 @@
 // loaded brush in running script, `round` the round letters that sign painters and neon benders use.
 export const SIZE = [2048, 2048];
 export const SIGNS = {
-	fju: [0, 0, 512, 512, { back: '#ffffff', round: 256, logo: 'fju', inset: 78 }],
 	tiktok: [512, 0, 512, 512, { logo: 'tiktok' }],
-	clock: [1792, 0, 256, 256, { back: '#fffaf0', round: 128, clock: true }],
 	tiktokName: [1024, 256, 640, 224, { lines: ['TikTok'], size: 190, font: 'Poppins', ink: '#ffffff' }],
 	nvidia: [0, 512, 640, 176, { eye: '#76b900', lines: ['NVIDIA'], size: 118, font: 'Sans', ink: '#1a1a1a' }],
 	nvidiaDark: [0, 1280, 640, 176, { eye: '#76b900', lines: ['NVIDIA'], size: 118, font: 'Sans', ink: '#ffffff' }],
@@ -18,13 +16,20 @@ export const SIGNS = {
 	illinois: [1152, 1408, 640, 128, { lines: ['ILLINOIS'], size: 112, font: 'Graduate', ink: '#ffffff' }],
 	union: [0, 1472, 576, 64, { lines: ['ILLINI UNION'], size: 48, font: 'Cinzel', ink: '#6a5f50' }],
 	grainger: [576, 1472, 576, 64, { lines: ['GRAINGER ENGINEERING LIBRARY'], size: 31, font: 'Cinzel', ink: '#5b5042' }],
-	siebel: [0, 1216, 640, 64, { lines: ['SIEBEL CENTER FOR COMPUTER SCIENCE'], size: 28, font: 'Poppins', ink: '#4d453a' }],
-	starbucks: [640, 512, 1024, 160, { lines: ['STARBUCKS COFFEE'], size: 96, font: 'Poppins', back: '#5a3a26', ink: '#ffffff' }],
-	foellinger: [1664, 512, 384, 64, { lines: ['FOELLINGER AUDITORIUM'], size: 29, font: 'Cinzel', ink: '#6a5f50' }],
+	siebel: [0, 1216, 640, 64, { lines: ['THOMAS M. SIEBEL CENTER FOR COMPUTER SCIENCE'], size: 23, font: 'Poppins', ink: '#4d453a' }],
+	law: [1664, 512, 384, 64, { lines: ['LAW BUILDING'], size: 47, font: 'Cinzel', ink: '#6b5847' }],
 	fujen: [1664, 288, 384, 128, { hand: 'board', lines: ['輔仁大學'], size: 92, ink: '#ffffff' }],
 	alma: [1664, 592, 384, 64, { lines: ['ALMA MATER'], size: 46, font: 'Cinzel', ink: '#f1e3c0' }],
-	market: [768, 704, 1024, 384, { lines: ['PUBLIC MARKET', 'CENTER'], size: 156, font: 'Oswald', tube: '#ff3b2e' }],
-	fish: [768, 1104, 1024, 112, { lines: ['FARMERS  MARKET'], size: 96, font: 'Oswald', tube: '#ff3b2e' }],
+	math: [1408, 1216, 384, 64, { lines: ['MATHEMATICS'], size: 44, font: 'Cinzel', ink: '#f4f1e8' }],
+	almaLines: [1664, 416, 384, 96, { lines: ['TO THY HAPPY CHILDREN', 'OF THE FUTURE', 'THOSE OF THE PAST', 'SEND GREETINGS'], size: 21, font: 'Cinzel', ink: '#f1e3c0' }],
+	// the boards of the halls round the square, read from the top
+	cks: [1024, 0, 160, 256, { hand: 'gilt', columns: ['中正紀念堂'], size: 48, ink: '#f0c45a' }],
+	drama: [1184, 0, 160, 256, { hand: 'gilt', columns: ['國家戲劇院'], size: 48, ink: '#f0c45a' }],
+	concert: [1344, 0, 160, 256, { hand: 'gilt', columns: ['國家音樂廳'], size: 48, ink: '#f0c45a' }],
+	lighthouse: [1504, 0, 112, 256, { hand: 'gilt', columns: ['鵝鑾鼻燈塔'], size: 48, ink: '#f0c45a' }],
+	teahouse: [1792, 704, 128, 384, { hand: 'board', columns: ['阿妹茶樓'], size: 88, ink: '#1d0f0c' }],
+	opera: [640, 1216, 384, 64, { hand: 'board', lines: ['臺中國家歌劇院'], size: 50, ink: '#ffffff' }],
+	operaName: [1024, 1216, 384, 64, { lines: ['National Taichung Theater'], size: 28, font: 'Poppins', ink: '#ffffff' }],
 	// the shops of Taipei
 	tea: [0, 704, 640, 192, { hand: 'gilt', run: true, lines: ['珍珠奶茶'], size: 158, back: '#3a2219', grain: '#4c2e20', ink: '#f0c869', edge: '#b98a3e' }],
 	beef: [0, 896, 512, 192, { hand: 'run', lines: ['牛肉麵'], size: 172, back: '#efdfb6', ink: '#8e1d18', worn: true }],

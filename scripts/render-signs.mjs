@@ -2,7 +2,7 @@
 // on it are listed in src/world/engine/signs.js. Run it after changing a sign:
 //   node scripts/render-signs.mjs <fonts> <strokes>
 // `fonts` holds the Latin .woff2 files of @fontsource/cinzel (800), poppins (800), graduate (400),
-// oswald (700) and noto-sans-tc (900), each named after its package. `strokes` is the folder of the
+// and noto-sans-tc (900), each named after its package. `strokes` is the folder of the
 // npm package hanzi-writer-data: how every character is written, stroke by stroke, under the Arphic
 // Public License (src/world/assets/letters/ARPHICPL.TXT). No Chinese sign here is set in a font.
 /* global document, Image, FontFace, Path2D -- used inside the page */
@@ -195,28 +195,6 @@ const webp = await page.evaluate(
 				g.clip();
 				g.drawImage(await image(logos[look.logo]), x + m, y + m, w - 2 * m, h - 2 * m);
 			}
-			if (look.clock) {
-				g.strokeStyle = '#2c3038';
-				for (let i = 0; i < 12; i++) {
-					const a = (i * Math.PI) / 6;
-					g.lineWidth = i % 3 ? 6 : 13;
-					g.beginPath();
-					g.moveTo(x + w / 2 + Math.sin(a) * w * 0.4, y + h / 2 - Math.cos(a) * h * 0.4);
-					g.lineTo(x + w / 2 + Math.sin(a) * w * 0.32, y + h / 2 - Math.cos(a) * h * 0.32);
-					g.stroke();
-				}
-				g.lineCap = 'round';
-				for (const [a, l, q] of [
-					[5.3, 0.2, 14],
-					[1.05, 0.3, 9]
-				]) {
-					g.lineWidth = q;
-					g.beginPath();
-					g.moveTo(x + w / 2, y + h / 2);
-					g.lineTo(x + w / 2 + Math.sin(a) * w * l, y + h / 2 - Math.cos(a) * h * l);
-					g.stroke();
-				}
-			}
 			// NVIDIA's eye, beside the name
 			if (look.eye) {
 				g.save();
@@ -237,12 +215,7 @@ const webp = await page.evaluate(
 			else
 				lines.forEach((s, i) => {
 					const X = x + w / 2 + (look.eye ? 88 : 0), Y = y + (h * (i + 0.5)) / lines.length + look.size * 0.04, wide = w - (look.eye ? 200 : 24);
-					if (!look.tube) return text(s, X, Y, look.size, look.font, look.ink, wide);
-					// channel letters edged with two tubes of neon
-					text(s, X, Y, look.size, look.font, '#7d1712', wide);
-					g.lineJoin = 'round';
-					g.strokeStyle = look.tube; g.lineWidth = 9; g.shadowColor = look.tube; g.shadowBlur = 18; g.strokeText(s, X, Y, wide); g.shadowBlur = 0;
-					g.strokeStyle = '#ffd9cf'; g.lineWidth = 2.5; g.strokeText(s, X, Y, wide);
+					text(s, X, Y, look.size, look.font, look.ink, wide);
 				});
 			// a list of dishes, in columns from right to left; `slips` hangs each on a strip of its own
 			look.columns?.forEach((s, i, all) => {
@@ -254,7 +227,7 @@ const webp = await page.evaluate(
 		}
 		return c.toDataURL('image/webp', 0.86).split(',')[1];
 	},
-	{ SIGNS, SIZE, EYE, STROKES, fonts: { Cinzel: font('cinzel'), Poppins: font('poppins'), Graduate: font('graduate'), Oswald: font('oswald'), Sans: font('noto-sans-tc') }, logos: { fju: logo('fju'), tiktok: logo('tiktok') } }
+	{ SIGNS, SIZE, EYE, STROKES, fonts: { Cinzel: font('cinzel'), Poppins: font('poppins'), Graduate: font('graduate'), Sans: font('noto-sans-tc') }, logos: { tiktok: logo('tiktok') } }
 );
 writeFileSync(new URL('../src/world/assets/signs.webp', import.meta.url), Buffer.from(webp, 'base64'));
 await browser.close();
