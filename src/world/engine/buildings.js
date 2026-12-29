@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { palace } from './palace.js';
 import { rnd } from './terrain.js';
 
 // Houses, two of the landmarks, the barn and the observatory, fences, lamps and waypoints. Each one
@@ -263,122 +264,136 @@ export function builders(K, at, solids) {
 			}
 		});
 
+	/**
+	 * Taipei 101, its front the side of Xinyi Road: a tower base that leans in, a belt with four coins, eight glass tiers that
+	 * open upwards like bamboo or a stack of ingots, their corners notched, a stepped neck and a ringed spire. The shopping
+	 * mall stands against its left side. A little stouter than life; the heights are to one scale.
+	 */
 	const taipei = (x, z) => {
-		O(x, at(x, z) - 0.4, z, 0.0);
-		K.base.scale(new T.Vector3(0.86, 0.86, 0.86));
-		const gl = '#2f8f8c',
-			tr = '#cfeee0',
-			gd = '#e9c46a',
-			notch = (a, b, h, y, c, m) => {
-				const g = new T.BufferGeometry(),
-					P = [],
-					U = [],
-					ring = (s) => {
-						const k = s * 0.84;
-						return [
-							[-k, s],
-							[k, s],
-							[k, k],
-							[s, k],
-							[s, -k],
-							[k, -k],
-							[k, -s],
-							[-k, -s],
-							[-k, -k],
-							[-s, -k],
-							[-s, k],
-							[-k, k]
-						];
-					},
-					B = ring(b),
-					A = ring(a);
-				for (let i = 0; i < 12; i++) {
-					const j = (i + 1) % 12,
-						L = Math.hypot(B[i][0] - B[j][0], B[i][1] - B[j][1]),
-						q = [
-							[...B[i], 0, 0],
-							[...B[j], L, 0],
-							[...A[j], L, h],
-							[...B[i], 0, 0],
-							[...A[j], L, h],
-							[...A[i], 0, h]
-						];
-					q.forEach(([X, Z, u, v]) => {
-						P.push(X, y + v, Z);
-						U.push(u, v);
-					});
-				}
-				[
-					[A, y + h, 1],
-					[B, y, -1]
-				].forEach(([R, Y, s]) => {
-					for (let i = 1; i < 11; i++)
-						(s > 0 ? [0, i, i + 1] : [0, i + 1, i]).forEach((k) => {
-							P.push(R[k][0], Y, R[k][1]);
-							U.push(0, 0);
-						});
-				});
-				g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-				g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
-				g.computeVertexNormals();
-				K.add(g, c, { m });
-			};
-		notch(11, 11.6, 1.2, -0.6, '#b9afa1', 5);
-		notch(9.4, 9.8, 5.2, 0.6, '#dfe9df', 5);
-		notch(9.9, 9.9, 0.5, 5.8, tr, 0);
-		for (let i = 0; i < 4; i++) {
-			const M = K.base.clone();
-			K.base.multiply(new T.Matrix4().makeRotationY((i * Math.PI) / 2));
-			[-6, -3, 0, 3, 6].forEach((q) =>
-				K.add(BX(1.9, 3.4, 0.2), '#3f6f8e', { p: [q, 2.6, 9.7], m: 4 })
-					.add(new T.TorusGeometry(0.95, 0.13, 8, 20, Math.PI), tr, { p: [q, 4.3, 9.72] })
-					.add(BX(0.34, 4.6, 0.4), tr, { p: [q + 1.5, 2.8, 9.8] })
-			);
-			K.add(new T.TorusGeometry(1.5, 0.26, 12, 36), gd, { p: [0, 15.2, 6.05], r: [-0.12, 0, 0], k: 1 }).add(BX(1.1, 1.1, 0.3), gd, {
-				p: [0, 15.2, 6.05],
-				r: [-0.12, 0, 0.785],
-				k: 1
-			});
-			K.base.copy(M);
-		}
-		notch(5.1, 7.6, 12.6, 6.3, gl, 8);
-		notch(5.7, 5.7, 0.55, 18.9, tr, 0);
-		for (let i = 0; i < 8; i++) {
-			const y = 19.45 + i * 4.05;
-			notch(6.05, 4.65, 3.5, y, i % 2 ? '#2b8784' : '#349a95', 8);
-			notch(6.45, 6.45, 0.26, y + 3.5, tr, 0);
-			notch(5.3, 5.3, 0.3, y + 3.76, '#7fc4b8', 0);
-			for (let q = 0; q < 4; q++) {
-				const M = K.base.clone();
-				K.base.multiply(new T.Matrix4().makeRotationY((q * Math.PI) / 2));
-				K.add(new T.TorusGeometry(0.42, 0.12, 8, 20), gd, { p: [0, y + 3.05, 6.1], k: 1 });
-				[-1, 1].forEach((s) =>
-					K.add(new T.TorusGeometry(0.22, 0.09, 6, 14, 4.4), gd, { p: [s * 0.62, y + 3.2, 6.08], r: [0, 0, s > 0 ? -2.2 : 1], k: 1 })
-				);
-				K.add(BX(0.62, 3.3, 0.3), tr, { p: [0, y + 1.6, 5.42], r: [0.38, 0, 0] });
-				K.base.copy(M);
-			}
-			[
-				[1, 1],
-				[1, -1],
-				[-1, 1],
-				[-1, -1]
-			].forEach(([a, b]) => K.add(new T.ConeGeometry(0.3, 1.2, 5), tr, { p: [a * 5.75, y + 4.05, b * 5.75], r: [b * 0.35, 0, -a * 0.35] }));
-		}
-		const y = 51.85;
-		notch(3.3, 4.1, 3.2, y, gl, 8);
-		notch(3.7, 3.7, 0.3, y + 3.2, tr, 0);
-		notch(2.1, 2.7, 2.6, y + 3.5, '#349a95', 8);
-		notch(2.5, 2.5, 0.28, y + 6.1, tr, 0);
-		K.add(CY(1.1, 1.5, 2.2, 16), tr, { p: [0, y + 7.4, 0] })
-			.add(CY(0.8, 0.8, 0.3, 16), gd, { p: [0, y + 8.6, 0], k: 1 })
-			.add(CY(0.3, 0.55, 5, 12), tr, { p: [0, y + 11, 0] })
-			.add(CY(0.07, 0.24, 6, 8), '#f4fff9', { p: [0, y + 16.4, 0] })
-			.add(SP(0.34, 12, 10), gd, { p: [0, y + 13.6, 0], k: 1 });
-		K.base.identity();
 		const g = at(x, z);
-		// half width, from, to: base, waist, the eight tiers, and the crown
-		[[10.1, -3, 5.1], [6.6, 5, 16.6], [5.6, 16, 44.6], [3.6, 44, 52.6], [1.3, 52, 58], [0.6, 57, 60]].forEach(([w, a, b]) => solids.box(x, z, 0, w * 2, w * 2, g + a, g + b));
+		O(x, g - 0.1, z);
+		const { block, quad } = palace(K, { BX, CY, SP, TUBE, EX }),
+			gl = '#37767f', gl2 = '#3f838a', dark = '#28545d', steel = '#c3cbcc', grey = '#8d9896', stone = '#e6e4dc',
+			// a square of half width s with a notch at each corner, that has a small step in it
+			ring = (s, n) => { const a = s - n, b = s - n * 0.55; return [[-a, s], [a, s], [a, b], [b, b], [b, a], [s, a], [s, -a], [b, -a], [b, -b], [a, -b], [a, -s], [-a, -s], [-a, -b], [-b, -b], [-b, -a], [-s, -a], [-s, a], [-b, a], [-b, b], [-a, b]]; },
+			tier = (a, b, y0, y1, n, c, m) => K.add(block(ring(a, n), ring(b, n), y0, y1), c, { m }),
+			round = (f, from = 0, to = 4) => { for (let i = from; i < to; i++) { const M = K.base.clone(); K.base.multiply(new T.Matrix4().makeRotationY((i * Math.PI) / 2)); f(i); K.base.copy(M); } },
+			/** The ruyi, the curled sceptre head that brings good luck, `s` wide. */
+			ruyi = (s, p, r = [0, 0, 0]) => {
+				const M = K.base.clone();
+				K.base.multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(...r)).setPosition(...p));
+				[-1, 1].forEach((e) => K.add(new T.TorusGeometry(s * 0.19, s * 0.07, 4, 8, 4.9), steel, { p: [e * s * 0.27, 0, 0], r: [0, 0, e > 0 ? -2.4 : 0.65], k: 1 }));
+				K.add(CY(s * 0.2, s * 0.24, s * 0.16, 7), steel, { p: [0, s * 0.16, 0], r: [Math.PI / 2, 0, 0], k: 1 }).add(BX(s * 0.13, s * 0.7, s * 0.14), steel, { p: [0, -s * 0.36, 0], k: 1 }).add(CY(s * 0.12, s * 0.12, s * 0.16, 6), steel, { p: [0, -s * 0.72, 0], r: [Math.PI / 2, 0, 0], k: 1 });
+				K.base.copy(M);
+			};
+		// ── the base of the tower ──
+		const B = 13.7, w0 = 5.6, w1 = 4.05, tilt = Math.atan2(w0 - w1, B), wall = (y) => w0 + ((w1 - w0) * y) / B;
+		K.add(block(quad(-6.3, 6.3, -6.3, 6.3), quad(-6.2, 6.2, -6.2, 6.2), -1.2, 0.16), '#c9c2b6', { m: 14 });
+		K.add(block(quad(-w0, w0, -w0, w0), quad(-w1, w1, -w1, w1), 0, B), gl, { m: 8 });
+		round((i) => {
+			/** Something flat on the leaning wall, w × h, `d` thick, its middle at (p, y). */
+			const on = (w, h, d, p, y, c, m = 0) => K.add(BX(w, h, d), c, { p: [p, y, wall(y) + d / 2 - 0.02], r: [-tilt, 0, 0], m });
+			on(wall(3.9) * 2, 0.16, 0.12, 0, 3.9, grey);
+			on(wall(6.3) * 2, 0.12, 0.12, 0, 6.3, steel);
+			[-1, 1].forEach((s) => { on(3.3, 0.07, 0.1, s * (wall(6.3) - 1.65), 6.22, steel); on(0.55, 1, 0.06, s * 2.3, 6.9, grey, 9); on(0.5, 0.7, 0.06, s * 2.25, 10.9, grey, 9); });
+			on(3.3, 1.05, 0.06, 0, 7.15, grey, 9);
+			for (let k = 0; k < 5; k++) on(3.4 - k * 0.12, 0.13, 0.14, 0, 8.25 + k * 0.45, steel);
+			on(3, 0.6, 0.06, 0, 10.9, grey, 9);
+			for (let k = 0; k < 3; k++) on(2.8, 0.1, 0.12, 0, 11.5 + k * 0.3, steel);
+			// a ruyi on the corner at each line
+			K.add(CY(0.2, 0.2, 0.5, 8), steel, { p: [wall(6.3), 6.35, wall(6.3)], r: [0, 0, 0.5], k: 1 }).add(BX(0.62, 0.55, 0.62), steel, { p: [wall(6.4) - 0.04, 6.75, wall(6.4) - 0.04], r: [0, Math.PI / 4, 0], k: 1 });
+			// the doors: a stone portal hollowed at the top, glass in it, a ruyi above and a round steel canopy. The mall covers the left side
+			if (i === 3) return;
+			K.add(BX(4, 3.9, 1.1), stone, { p: [0, 1.95, 5.35], m: 12 });
+			K.add(EX([[-2, 3.85], [2, 3.85], [2, 5], ...[...Array(9)].map((_, k) => { const q = 1 - k / 4; return [q * 1.8, 4.2 + 0.7 * q * q]; }), [-2, 5]], 0.9), stone, { p: [0, 0, 5.4] });
+			K.add(BX(2.7, 2.1, 0.1), dark, { p: [0, 2.6, 5.88], m: 8 }).add(BX(2.7, 1.45, 0.1), '#2a3b42', { p: [0, 0.8, 5.9], m: 4 });
+			for (let k = 0; k < 5; k++) K.add(BX(0.07, 3.5, 0.08), steel, { p: [(k - 2) * 0.66, 1.85, 5.96] });
+			for (let k = 0; k < 3; k++) K.add(BX(2.7, 0.06, 0.08), steel, { p: [0, 2.3 + k * 0.62, 5.96] });
+			K.add(CY(0.2, 0.2, 4.6, 10), steel, { p: [0, 1.75, 6.5], r: [0, 0, Math.PI / 2], k: 1 }).add(BX(4.4, 0.06, 0.7), grey, { p: [0, 1.78, 6.15] });
+			ruyi(1, [0, 4.35, 5.95]);
+			[-1.9, 1.9].forEach((p) => K.add(CY(0.06, 0.06, 1.7, 6), steel, { p: [p, 0.9, 6.45] }));
+		});
+		// ── the belt, and a coin with a square hole on each side ──
+		K.add(BX(8.24, 0.8, 8.24), grey, { p: [0, B - 0.05, 0], m: 9 }).add(BX(8.5, 0.1, 8.5), steel, { p: [0, B + 0.36, 0] });
+		round(() => {
+			K.add(CY(1.32, 1.32, 1.1, 28), '#a3adac', { p: [0, B - 0.35, 4.55], r: [Math.PI / 2, 0, 0], k: 1 }).add(new T.TorusGeometry(1.26, 0.12, 6, 28), steel, { p: [0, B - 0.35, 5.1], k: 1 });
+			K.add(new T.CircleGeometry(1.2, 24), '#7fa3a4', { p: [0, B - 0.35, 5.13], m: 8 });
+			[[0, 0.42, 0.94, 0.1], [0, -0.42, 0.94, 0.1], [0.42, 0, 0.1, 0.84], [-0.42, 0, 0.1, 0.84]].forEach(([p, q, w, h]) => K.add(BX(w, h, 0.08), steel, { p: [p, B - 0.35 + q, 5.16], k: 1 }));
+			K.add(BX(0.62, 0.62, 0.05), grey, { p: [4.05, B + 0.1, 4.05], r: [0, Math.PI / 4, 0] }).add(BX(0.5, 0.7, 0.75), steel, { p: [4.2, B + 0.1, 4.2], r: [0, Math.PI / 4, 0], k: 1 });
+		});
+		// ── the eight tiers ──
+		const E = B + 0.42, F = 3.84, N = 0.62;
+		for (let i = 0; i < 8; i++) {
+			const y = E + i * F;
+			tier(3.7, 4.28, y, y + 3.5, N, i % 2 ? gl2 : gl, 8);
+			tier(4.31, 4.36, y + 3.49, y + 3.6, N, '#9fafaf', 0);
+			tier(3.9, 3.75, y + 3.58, y + F + 0.02, N, dark, 0);
+			round(() => {
+				ruyi(0.95, [0, y + 3.42, 4.42]);
+				// the heads that look out over the two edges of every notch
+				[-1, 1].forEach((s) => K.add(BX(0.2, 0.34, 0.5), steel, { p: [s * 3.62, y + 3.62, 4.4], k: 1 }).add(CY(0.13, 0.13, 0.22, 6), steel, { p: [s * 3.62, y + 3.74, 4.66], r: [0, 0, Math.PI / 2], k: 1 }));
+			});
+		}
+		// ── the top: shoulders with aerials, the round deck, the neck that opens upwards, a lantern and the spire ──
+		const C = E + 8 * F;
+		tier(3.7, 3.6, C - 0.04, C + 0.16, 0.5, steel, 0);
+		K.add(CY(3.1, 3.2, 0.22, 28), stone, { p: [0, C + 0.26, 0] });
+		tier(2.65, 2.45, C + 0.2, C + 0.9, 0.4, gl, 8);
+		tier(2.6, 2.6, C + 0.88, C + 1, 0.4, steel, 0);
+		tier(2.05, 1.85, C + 1, C + 1.6, 0.35, grey, 0);
+		tier(1.45, 1.85, C + 1.5, C + 5.6, 0.3, gl2, 8);
+		for (let k = 0; k < 6; k++) { const s = 1.6 + k * 0.075 + (k > 3 ? 0.08 : 0); tier(s, s, C + 2.2 + k * 0.66, C + 2.29 + k * 0.66, 0.3, steel, 0); }
+		tier(2, 2, C + 5.58, C + 5.74, 0.3, steel, 0);
+		round(() => {
+			[-1.6, 0, 1.6].forEach((p) => K.add(CY(0.22, 0.12, 0.2, 7), '#f1f2ee', { p: [p, C + 1.15, 2.3], r: [0.7, 0, 0] }));
+			ruyi(0.7, [0, C + 1.55, 1.98]);
+			K.add(CY(0.03, 0.04, 1.3, 5), steel, { p: [2.35, C + 1.6, 2.35] });
+			K.add(BX(0.3, 0.4, 0.3), steel, { p: [1.62, C + 5.8, 1.62], r: [0, Math.PI / 4, 0] });
+		});
+		tier(1.3, 1.3, C + 5.72, C + 6, 0.2, grey, 0);
+		tier(0.8, 1, C + 6, C + 7.5, 0.18, gl, 8);
+		tier(1.1, 1.1, C + 7.48, C + 7.62, 0.18, steel, 0);
+		K.add(LA([[0.62, 0], [0.42, 0.35], [0.4, 1.2], [0.33, 2.6], [0.33, 2.7], [0.27, 2.72], [0.25, 4.2], [0.18, 4.3], [0.17, 5.1], [0.05, 5.5], [0, 5.55]], 12), '#dfe5e4', { p: [0, C + 7.6, 0] });
+		for (let k = 0; k < 7; k++) K.add(CY(0.3 - k * 0.006, 0.3 - k * 0.006, 0.05, 10), grey, { p: [0, C + 10.45 + k * 0.22, 0] });
+		K.add(SP(0.13, 8, 6), '#fff0c0', { p: [0, C + 13.15, 0], m: 6 });
+		// ── the mall: glass towards the road, stone along the lane, a white vault over the court, a round stair tower at the back corner ──
+		const L = -14.4, R = -4.6, H = 4.3;
+		K.add(block(quad(L, R, -11.6, 4.4), quad(L, R, -11.6, 4.2), -1, H), '#d9d3c7', { m: 14 }).add(BX(R - L + 0.24, 0.24, 16.1), stone, { p: [(L + R) / 2, H, -3.6] });
+		// the front: two storeys of glass under a grey cornice in steps, with curled brackets
+		K.add(block(quad(L + 0.3, R - 0.3, 3, 5.4), quad(L + 0.5, R - 0.5, 3, 4.85), 0, 3.55), gl2, { m: 8 });
+		K.add(BX(9.3, 0.12, 0.1), steel, { p: [-9.5, 2.1, 5.13] });
+		[[9.5, 3.62, 2.1], [9.8, 3.9, 2.35], [10.1, 4.18, 2.6]].forEach(([w, v, d]) => K.add(BX(w, 0.24, d), v > 4 ? stone : grey, { p: [-9.5, v, 3 + d / 2], m: v > 4 ? 0 : 9 }));
+		for (let k = 0; k < 9; k++) K.add(CY(0.14, 0.14, 0.12, 7), stone, { p: [-13.5 + k, 3.92, 5.42], r: [0, 0, Math.PI / 2] }).add(BX(0.1, 0.4, 0.3), stone, { p: [-13.5 + k, 3.72, 5.2] });
+		K.add(BX(3.2, 2.5, 0.9), stone, { p: [-9.5, 1.25, 5.25], m: 12 }).add(BX(2.5, 1.95, 0.1), '#2a3b42', { p: [-9.5, 1.02, 5.72], m: 4 }).add(BX(3.8, 0.1, 1.5), '#9cc7c4', { p: [-9.5, 2.2, 6.1], m: 4 });
+		for (let k = 0; k < 5; k++) K.add(BX(0.06, 1.95, 0.07), steel, { p: [-10.7 + k * 0.6, 1.02, 5.79] });
+		// windows along the lane and at the back
+		for (let k = 0; k < 7; k++) K.add(BX(0.1, 1.5, 1.5), dark, { p: [L - 0.02, 1.1, 2.6 - k * 2.1], m: 4 }).add(BX(0.1, 0.8, 1.5), dark, { p: [L - 0.02, 3, 2.6 - k * 2.1], m: 8 }).add(BX(0.3, 3.9, 0.24), stone, { p: [L - 0.06, 1.95, 1.55 - k * 2.1] });
+		for (let k = 0; k < 4; k++) K.add(BX(1.6, 1.5, 0.1), dark, { p: [-12 + k * 2.1, 1.1, -11.62], m: 4 }).add(BX(1.6, 0.8, 0.1), dark, { p: [-12 + k * 2.1, 3, -11.62], m: 8 });
+		// on its roof: the vault, ribbed and pointed like a leaf, plant rooms, and a row of fans along the lane
+		const leaf = (u, v) => { const q = 2 * u - 1, t = v * Math.PI, s = Math.sin(t) ** 0.8; return [-9.1 + q * 3.7 * s, H + 0.12 + 1.75 * s * Math.sqrt(Math.max(0, 1 - q * q)), -10.6 + v * 9.6]; },
+			G2 = new T.PlaneGeometry(1, 1, 14, 16), P2 = G2.attributes.position;
+		for (let i = 0; i < P2.count; i++) P2.setXYZ(i, ...leaf(P2.getX(i) + 0.5, 0.5 - P2.getY(i)));
+		G2.computeVertexNormals();
+		K.add(G2, '#eef1ee', { m: 0 });
+		for (let k = 1; k < 9; k++) K.add(TUBE([...Array(7)].map((_, i) => { const q = leaf(i / 6, k / 9.6); return [q[0], q[1] + 0.03, q[2]]; }), 0.05, 10, 4), '#b9c4c3');
+		K.add(CY(1.15, 1.15, 5.6, 16), stone, { p: [L + 1, 2.7, -10.7], m: 12 }).add(CY(1.3, 1.3, 0.16, 16), steel, { p: [L + 1, 5.5, -10.7] }).add(CY(0.7, 0.7, 0.3, 14), '#a9c8c6', { p: [L + 1, 5.68, -10.7], m: 4 });
+		K.add(BX(3.4, 0.7, 2), '#c9c6bd', { p: [-11.6, H + 0.4, 0.9], m: 9 }).add(BX(2, 0.5, 1.5), grey, { p: [-7.6, H + 0.32, 1.2], m: 9 });
+		for (let k = 0; k < 7; k++) K.add(BX(0.6, 0.35, 0.7), '#b9bfbd', { p: [L + 0.6, H + 0.28, 2.4 - k * 1.3] }).add(CY(0.22, 0.22, 0.08, 8), '#5b6462', { p: [L + 0.6, H + 0.48, 2.4 - k * 1.3] });
+		K.base.identity();
+		// half width, from, to: the base in slices as it leans in, the belt, the tiers and the top
+		const q = g - 0.1;
+		[[w0, -3, 3.5], [wall(3.5), 3, 7], [wall(7), 7, 10.5], [wall(10.5), 10.5, 13.4], [4.45, 13.2, C + 0.3], [2.8, C, C + 1.2], [2.1, C + 1, C + 6], [1.15, C + 5.8, C + 7.7], [0.5, C + 7.5, C + 13.3]].forEach(([w, a, b]) => solids.box(x, z, 0, w * 2, w * 2, q + a, q + b));
+		[[4.1, 1.5, 0, 5.75], [4.1, 1.5, 0, -5.75], [1.5, 4.1, 5.75, 0]].forEach(([w, d, a, b]) => solids.box(x, z, 0, w, d, q - 2, q + 4.8, a, b));
+		[[4.6, 1.5, 0, 6.1], [4.6, 1.5, 0, -6.1], [1.5, 4.6, 6.1, 0]].forEach(([w, d, a, b]) => solids.box(x, z, 0, w, d, q + 1.6, q + 2, a, b));
+		[0, 1].forEach((s) => solids.box(x, z, 0, s ? 2.7 : 10.6, s ? 10.6 : 2.7, q + 11.9, q + 14.8));
+		solids.box(x, z, 0, R - L + 0.3, 16.2, q - 2, q + H + 0.15, (L + R) / 2, -3.6);
+		solids.box(x, z, 0, 10.2, 2.8, q - 2, q + H, -9.5, 4.3);
+		solids.box(x, z, 0, 3.9, 1.8, q + 2, q + 2.3, -9.5, 6);
+		solids.box(x, z, 0, 7, 8.4, q + H, q + H + 1.4, -9.1, -5.8);
+		solids.box(x, z, 0, 3.6, 6, q + H + 1, q + H + 1.95, -9.1, -5.8);
+		solids.box(x, z, 0, 7.6, 2.2, q + H, q + H + 0.8, -10, 0.95);
+		solids.box(x, z, 0, 0.7, 9, q + H, q + H + 0.55, L + 0.6, -1.5);
+		solids.round(x + L + 1, z - 10.7, 1.35, q - 2, q + 5.9);
 	};
 	const needle = (x, z) => {
 		O(x, at(x, z) - 0.3, z);
