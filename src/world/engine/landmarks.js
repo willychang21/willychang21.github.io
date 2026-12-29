@@ -697,6 +697,7 @@ export function landmarks(K, at, B, solids, signs) {
 			[-2.05, 0, 2.05].forEach((q) => pair(q, 5.75));
 			// the frieze: a stone tablet between runs of chequer work
 			K.add(BX(7.4, 0.2, 0.24), BELT, { p: [0, 5.3, 0.06] }).add(BX(7.3, 0.1, 0.14), BELT, { p: [0, 4.6, 0.04] }).add(BX(2.7, 0.42, 0.12), TAN, { p: [0, 4.92, 0.04] });
+			sign('law', 2.4, 0.4, [0, 4.92, 0.105]);
 			for (let i = 0; i < 26; i++) {
 				const q = -3.44 + (i % 13) * 0.18 + (i > 12 ? 4.98 : 0);
 				[0, 1].forEach((k) => K.add(BX(0.17, 0.17, 0.05), (i + k) % 2 ? TAN : DK, { p: [q, 4.83 + k * 0.18, 0.03] }));
@@ -921,7 +922,8 @@ export function landmarks(K, at, B, solids, signs) {
 		// ── a low step, then two blocks of granite: a wide one behind and a narrower one before it
 		K.add(BX(7.6, 0.4, 6.2), '#c9c2b6', { p: [0, 0.02, 0.1], m: 5 });
 		[[4.1, -0.75, 1.9], [2.45, 0.75, 2.1]].forEach(([w, q, d]) => K.add(BX(w + 0.95, 0.3, d + 0.95), stone, { p: [0, 0.34, q] }).add(BX(w + 0.6, 0.12, d + 0.6), stone, { p: [0, 0.54, q] }).add(CY(w / Math.SQRT2, (w + 0.12) / Math.SQRT2, 1.62, 4).rotateY(Math.PI / 4), '#64646a', { p: [0, 1.37, q], s: [1, 1, (d + 0.06) / (w + 0.06)] }).add(BX(w + 0.02, 0.16, d + 0.02), br, { p: [0, 2.24, q], ...B1 }));
-		sign('alma', 1.95, 0.32, [0, 1.72, 1.84]);
+		sign('alma', 1.95, 0.32, [0, 1.86, 1.835]);
+		sign('almaLines', 1.9, 0.475, [0, 1.42, 1.86]);
 
 		// ── the throne: a panelled seat, its arms ending in scrolls over lions' legs
 		K.add(BX(1.7, 0.95, 1.1), dk, { p: [0, TOP + 0.45, -0.95], ...B1 }).add(BX(1.9, 0.14, 1.25), br, { p: [0, TOP + 0.98, -0.92], ...B1 }).add(BX(1.8, 1.05, 0.22), br, { p: [0, TOP + 1.5, -1.42], ...B1 }).add(BX(1.5, 0.75, 0.06), dk, { p: [0, TOP + 1.5, -1.3], ...B1 }).add(CY(0.12, 0.12, 1.96, 9), br, { p: [0, TOP + 2.06, -1.42], r: [0, 0, Math.PI / 2], ...B1 });

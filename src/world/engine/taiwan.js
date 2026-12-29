@@ -96,7 +96,7 @@ export function masonry(K, B) {
 
 export function taiwan(K, at, B, solids, sign) {
 	const { BX, CY, SP, LA, TUBE, O, lantern } = B,
-		{ put, cloth, roof, slab, rect, arch, mix } = masonry(K, B),
+		{ put, cloth, slab, rect, arch, mix } = masonry(K, B),
 		{ lean, block, quad, fence, flight, brackets, tiles, plaque } = palace(K, B),
 		WHITE = '#f8f6f0',
 		TAU = Math.PI * 2;
@@ -198,6 +198,7 @@ export function taiwan(K, at, B, solids, sign) {
 		// the plaque over the arch hangs from the eave across the top of the wall
 		put(0, P + 6.95, 7.3, 0, () => {
 			K.add(BX(1.36, 1.8, 0.22), '#d8b3a2', { r: [0.12, 0, 0] }).add(BX(0.86, 1.3, 0.06), '#5a2622', { r: [0.12, 0, 0], p: [0, -0.02, 0.12] });
+			sign('cks', 0.78, 1.25, [0, -0.04, 0.157], [0.12, 0, 0], 6);
 			for (let i = 0; i < 6; i++) [-1, 1].forEach((s) => K.add(CY(0.15, 0.15, 0.2, 6), '#d8b3a2', { p: [s * 0.66, (i - 2.5) * 0.31, -(i - 2.5) * -0.037], r: [Math.PI / 2 + 0.12, 0, 0] }));
 		});
 		// a ring of the octagonal roofs, eaves [R corner, y], up to [r, y + h]
@@ -437,6 +438,7 @@ export function taiwan(K, at, B, solids, sign) {
 				[-1.6, -0.5, 0.9, 2].forEach((p) => K.add(BX(0.7, 0.08, 0.3), '#e8ecee', { p: [p, EAVE + 1.03, 1.35] }));
 			});
 			plaque(1, 1.25, [0, EAVE - 0.62, 7.95], {});
+			sign(drama ? 'drama' : 'concert', 0.52, 0.83, [0, EAVE - 0.62 - Math.sin(0.14) * 0.125, 7.95 + Math.cos(0.14) * 0.125], [0.14, 0, 0], 6);
 		}));
 		[-1, 1].forEach((s) => put(0, 0, 0, (s * Math.PI) / 2, () => {
 			for (let i = 1; i < 7; i++) col((i - 3.5) * 1.27, 8.15);
@@ -990,6 +992,7 @@ export function taiwan(K, at, B, solids, sign) {
 			for (let i = 0; i < 9; i++) leaves(-1.9 + i * 0.45, f2 - 0.22, 0.8, 0.22, i);
 			// the long red banner at the corner
 			K.add(BX(0.06, 2.9, 0.75), '#d8281f', { p: [-W2 / 2 + 0.02, f2 + 1.45, 0.75] }).add(BX(0.07, 0.07, 1), DK, { p: [-W2 / 2 + 0.02, f2 + 2.93, 0.6] });
+			[-1, 1].forEach((s) => sign('teahouse', 0.69, 2.76, [-W2 / 2 + 0.02 + s * 0.036, f2 + 1.45, 0.75], [0, (s * Math.PI) / 2, 0], 6));
 		}));
 		// ---- the wall along the stairs, and the back: plain boards, a few windows, pipes
 		put(ex + 0.02, 0, (ez - 5.4) / 2, Math.PI / 2, () => {
@@ -1175,6 +1178,8 @@ export function taiwan(K, at, B, solids, sign) {
 		tower(0.215, 0.58, 3.5, 3.9, 1.25, 0); tower(0.81, 0.36, 4.5, 4.5, 1.9, -0.6);
 		// ---- on the ground: the canopy over the doors, paving, mounds of green at the corners, the oval of fountains, the round seats behind the left end
 		K.add(BX(4.2, 0.42, 0.6), '#24302f', { p: [0.4, 2.35, D / 2 + 0.1] }).add(BX(4.3, 0.08, 0.7), '#e6e4de', { p: [0.4, 2.6, D / 2 + 0.1] });
+		sign('opera', 1.95, 0.325, [-0.6, 2.35, D / 2 + 0.41], [0, 0, 0], 6);
+		sign('operaName', 1.95, 0.325, [1.42, 2.35, D / 2 + 0.41], [0, 0, 0], 6);
 		for (let i = 0; i < 6; i++) K.add(BX(0.6, 2.05, 0.06), '#a9d2d2', { p: [-1.2 + i * 0.64, 1.1, D / 2 - 0.16], m: 4 });
 		K.add(BX(W + 3.6, 0.6, D + 2.4), '#ddd5c8', { p: [0, -0.14, 0], m: 14 }).add(BX(W - 1, 0.6, 5.2), '#ddd5c8', { p: [0, -0.145, D / 2 + 3.6], m: 14 });
 		const mound = (a, b, rx, rz, turn = 0) => K.add(CY(1, 1.02, 0.1, 28), WH, { p: [a, 0.18, b], r: [0, turn, 0], s: [rx + 0.12, 1, rz + 0.12] }).add(SP(1, 20, 6), '#7ba34f', { p: [a, 0.18, b], r: [0, turn, 0], s: [rx, 0.24, rz] });
@@ -1437,6 +1442,7 @@ export function taiwan(K, at, B, solids, sign) {
 			for (let i = 0; i < 8; i++) K.add(BX(0.13, 0.6, 0.12), '#a29b8d', { p: [s * 1.45, 0.4, D + 0.6 + i * 0.31] });
 			K.add(BX(0.46, 1, 0.46), '#a29b8d', { p: [s * 1.45, 0.45, D + 3], m: 1 });
 		});
+		sign('lighthouse', 0.4, 0.91, [1.35, 1.95, D + 0.365]);
 		K.add(BX(2.6, 1.6, 3.2), '#8f8a80', { p: [0, -0.74, D + 1.6] });
 		// paths and the round terrace of the tower
 		K.add(BX(1.7, 0.1, D - TZ - 2.6), '#b8b0a2', { p: [0, 0.06, (D + TZ + 2.6) / 2], m: 14 }).add(BX(0.8, 0.12, D - TZ - 2.7), '#d8c9a4', { p: [0, 0.07, (D + TZ + 2.7) / 2], m: 14 }).add(BX(7, 0.1, 0.7), '#b8b0a2', { p: [4, 0.055, -0.2] });
