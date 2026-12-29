@@ -42,9 +42,11 @@ const TIPS: [string, string, string?][] = [
 	['Gold stars', 'Each gold star on the island is something Willy has built. Stand beside one and press F to open it.', 'Each gold star on the island is something Willy has built. Tap one to walk there and open it.'],
 	['Four cities', 'Taipei, Champaign, Seattle and San Jose: study and work happened there. Keys 1 to 4 fly straight to them.', 'Taipei, Champaign, Seattle and San Jose: study and work happened there. Tap one at the right edge to fly to it.'],
 	['Sky lanterns', 'In Pingxi, near Taipei, people write a wish on a paper lantern and let it rise.'],
-	['Take aim', 'Tab finds the nearest critter and keeps it in sight; Tab again finds the next. A shoots.', 'The round sight finds the nearest critter and keeps it in view. Tap it again for the next.'],
+	['The mouse', 'Click the island and the mouse looks around. Hold Alt for the cursor.', 'Drag to look around, and use two fingers to come closer.'],
+	['Skills', 'E, R and T are skills and Q is the great one. Each stands for a part of Willy’s work.', 'The round buttons are skills, the golden one the great one. Each stands for a part of Willy’s work.'],
+	['Take aim', 'Tab finds the nearest critter and keeps it in sight; Tab again finds the next. The left mouse button shoots.', 'The round sight finds the nearest critter and keeps it in view. Tap it again for the next.'],
 	['Music', 'Each city has music of its own. N turns the sound off and on.', 'Each city has music of its own. The sound can be turned off in the menu.'],
-	['Critters', 'Some critters doze when nobody bothers them. Come close slowly, press F, and you have made a friend.', 'Some critters doze when nobody bothers them. Come close slowly, say hello, and you have made a friend.'],
+	['Critters', 'No critter starts a fight. Some doze: come close slowly, press F, and you have made a friend.', 'No critter starts a fight. Some doze: come close slowly, say hello, and you have made a friend.'],
 	['The paper glider', 'Press Space to jump, and Space again in the air to open the glider. High places take you far.', 'Tap the wings to jump, and again in the air to open the glider. High places take you far.'],
 	['The map', 'M opens the map of the whole island. Choose a place on it to teleport there.', 'Tap the round map to see the whole island. Choose a place on it to teleport there.'],
 	['In a hurry?', 'The menu holds everything on the island: work, skills, projects and contact. Esc opens it at any time.', 'The menu holds everything on the island: work, skills, projects and contact.']

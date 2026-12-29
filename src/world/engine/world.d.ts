@@ -31,6 +31,8 @@ export interface WorldState {
 	lock?: Critter | null;
 	/** Seconds in which the visitor turns the camera by hand. */
 	hand?: number;
+	/** The mouse is his to look with, so the camera does not turn by itself. */
+	mouse?: boolean;
 	/** Plays a sound from a place on the island, by its name in assets/sound/effects.json. */
 	sound?: (name: string, x: number, y: number, z: number, loud?: number) => void;
 	/** How fast he goes, in metres a second, and how far the wing is open, 0 to 1. */

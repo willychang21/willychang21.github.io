@@ -1,9 +1,9 @@
 // The wind archer: he shoots on the run, his arrows stay in the ground as feathers, and he calls them back.
 //   attack   four shots: two quick ones, a pair, and three from a turn in the air
-//   Q        two swallows that cross on their way out and home, and strike both ways
-//   W        a dash that leaves two doubles of light, who shoot by themselves
-//   E        every feather comes back to his hand, through whatever stands between, and binds it
-//   R        he rises on wings and lets it rain feathers, which stay for E
+//   E        two swallows that cross on their way out and home, and strike both ways
+//   R        a dash that leaves two doubles of light, who shoot by themselves
+//   T        every feather comes back to his hand, through whatever stands between, and binds it
+//   Q        he rises on wings and lets it rain feathers, which stay for T
 import * as T from 'three';
 import { LOOSE } from './acts.js';
 import { rgb } from './fx.js';
@@ -227,7 +227,7 @@ export function makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, 
 		S.load = 0;
 	};
 
-	// ——— Q: two swallows, out and back ———
+	// ——— E: two swallows, out and back ———
 	const pair = wind.birds.map((b, i) => ({ ...b, e: i ? 1 : -1, t: 9, y: 0, yaw: 0, pitch: 0, roll: 0, a: 0, from: [0, 0, 0], p: [0, 0, 0], struck: new Set(), back: false })),
 		TRIP = 1.95;
 	/** Where the bird is, `u` of the way round: out on one side, across, and home on the other. */
@@ -333,7 +333,7 @@ export function makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, 
 		}
 	};
 
-	// ——— W: two doubles of light ———
+	// ——— R: two doubles of light ———
 	const doubles = [0, 1].map((i) => ({ i, ...hero.shade(), left: 0, x: 0, y: 0, z: 0, aim: 0, body: 0, act: 'shoot1', actT: 9, wait: 0, n: 0, foe: null, gone: true })),
 		how = { t: 0, ph: 0, run: 0, move: 0, air: 0, vy: 0, fly: 0, pain: 0, worn: 0, look: 0, wave: 0, cast: 1, act: '', actT: 0, armed: 1, twist: 0 };
 	for (const d of doubles) scene.add(d.m);
@@ -346,7 +346,7 @@ export function makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, 
 			{ x, y, z } = S.p;
 		sight(foe);
 		// where he is pushed; or else to the side, keeping his distance
-		if (ix || iz) S.yaw = S.cy + Math.atan2(-ix, -iz);
+		if (ix || iz) S.yaw = S.cy + Math.atan2(ix, -iz);
 		else if (foe) S.yaw = S.aim + (R() > 0.5 ? 1.75 : -1.75);
 		const dx = Math.sin(S.yaw),
 			dz = Math.cos(S.yaw),
@@ -407,7 +407,7 @@ export function makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, 
 		}
 	};
 
-	// ——— E: they all come home ———
+	// ——— T: they all come home ———
 	const GRIP = 0.44;
 	let pulled = -1;
 	const bound = new Set();
@@ -507,7 +507,7 @@ export function makeArcher({ cry, SM, scene, at, solids, S, critters, fx, hero, 
 		plume(c.p.x, c.p.z, c.r + 0.8, secs, SEA, PALE, { n: 7, spin: 2, at: null });
 	};
 
-	// ——— R: wings, and a sky full of feathers ———
+	// ——— Q: wings, and a sky full of feathers ———
 	const rain = [...Array(lite ? 30 : 46)].map((_, i) => ({ x: 0, z: 0, y: 0, wait: 0, t: -1, seed: (i * 0.41) % 1 })),
 		done = new Set();
 	let sky = null;

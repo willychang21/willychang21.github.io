@@ -829,7 +829,8 @@
 	bottom: 1.25rem;
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem 1.5rem;
+	gap: 0.5rem 1.25rem;
+	max-width: min(27rem, calc(50vw - 13rem));
 	pointer-events: none;
 }
 
@@ -866,17 +867,18 @@
 	border-color: #fff;
 }
 
-/* For the right thumb: sprint, jump, and the shot, which is the largest */
+/* Sprint, jump, aim, and the shot, which is the largest: over the skills, or under the right thumb */
 .thumb {
-	display: none;
+	display: flex;
 	position: absolute;
-	right: var(--edge);
-	bottom: 1.5rem;
+	right: calc(var(--edge) + 1.1rem);
+	bottom: 10.25rem;
 	align-items: flex-end;
-	gap: 1rem;
+	gap: 1.4rem;
 }
 
 .thumb button {
+	position: relative;
 	display: grid;
 	place-items: center;
 	width: 3.375rem;
@@ -890,9 +892,14 @@
 }
 
 .thumb button:last-child {
-	width: 5rem;
-	height: 5rem;
-	font-size: 2.75rem;
+	width: 4.75rem;
+	height: 4.75rem;
+	font-size: 2.6rem;
+}
+
+.thumb kbd {
+	position: absolute;
+	bottom: -0.8rem;
 }
 
 .thumb button:active {
@@ -1079,10 +1086,10 @@
 	opacity: 1;
 }
 
-/* No room for the key list beside the skills */
+/* Less room between the key list and the skills */
 @media (max-width: 1240px) {
 	.keys {
-		display: none;
+		max-width: calc(50vw - 9rem);
 	}
 
 	.energy {
@@ -1091,6 +1098,10 @@
 }
 
 @media (max-width: 64rem) {
+	.keys {
+		display: none;
+	}
+
 	.energy {
 		left: var(--edge);
 		translate: none;
@@ -1100,7 +1111,7 @@
 @media (pointer: coarse), (max-width: 47.99rem) {
 	.keys,
 	.tip,
-	.island :is(.menu, .party, .skills, .prompt) kbd {
+	.island :is(.menu, .party, .skills, .thumb, .prompt) kbd {
 		display: none;
 	}
 
@@ -1109,7 +1120,15 @@
 	}
 
 	.thumb {
-		display: flex;
+		right: var(--edge);
+		bottom: 1.5rem;
+		gap: 1rem;
+	}
+
+	.thumb button:last-child {
+		width: 5rem;
+		height: 5rem;
+		font-size: 2.75rem;
 	}
 
 	.skills {

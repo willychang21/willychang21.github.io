@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { profile } from '../content/profile';
 import posterTall from './assets/poster-tall.webp';
 import posterWide from './assets/poster-wide.webp';
 import { cities } from './cities';
-import { Kind, Landmark, Shot, Skill, Wings } from './Glyph';
+import { Kind, Landmark, Mouse, Shot, Skill, Wings } from './Glyph';
 import { PLACES } from './engine/terrain.js';
 import type { World, WorldState } from './engine/world.js';
 import { guide, spotOf, spots, type Spot } from './game';
@@ -28,19 +28,27 @@ import { useProgress } from './useProgress';
 
 type Key = keyof WorldState['k'];
 const KEYS: Record<string, Key> = {
+	KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd',
 	ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd'
 };
 const LABEL =
-	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. Arrow keys run, Shift sprints, Space jumps, Space again opens a paper glider, Tab finds a critter, A attacks, Q, W, E and R use his skills, F talks to what is close, M opens the map and Escape the menu.';
-/** Shown until a visitor takes over. The rest is in the Controls screen. */
-const HINTS = [
-	['← ↑ ↓ →', 'or click the ground: move'],
-	['Tab', 'aim at a critter'],
-	['A', 'or click a critter: attack'],
-	['Q W E R', 'skills'],
-	['Drag', 'look'],
-	['M', 'map']
-];
+	'Willy on a grassy hill above an island. Taipei 101, the Space Needle, Foellinger Auditorium and the TikTok office stand in the distance. W, A, S and D run, the mouse looks around once it has clicked the island, Shift sprints, Space jumps, Space again opens a paper glider, Tab finds a critter, the left button attacks, E, R, T and Q use his skills, F talks to what is close, M opens the map and Escape the menu.';
+/** What the skills' buttons do not say, with the cursor free and with the mouse looking around. The rest is in the Controls screen. */
+const HINTS: Record<'free' | 'taken', [ReactNode, string][]> = {
+	free: [
+		['W A S D', 'move'],
+		[<Mouse key="m" part="left" />, 'click to look with the mouse and attack'],
+		['M', 'map'],
+		['Esc', 'menu']
+	],
+	taken: [
+		['W A S D', 'move'],
+		[<Mouse key="m" part="none" />, 'look'],
+		['Alt', 'hold for the cursor'],
+		['M', 'map'],
+		['Esc', 'menu']
+	]
+};
 /** How close Willy has to be, in metres, to open a star or talk, and to have reached a place. */
 const REACH = 4.5,
 	ARRIVED = 26;
@@ -175,6 +183,33 @@ function Stage({ support }: { support: Support }) {
 		setPaused(false);
 		setPlayed(true);
 		return w;
+	};
+	/** The mouse looks around and its buttons fight, as in any such game, from a click on the island until Alt, Escape or a screen gives the cursor back. */
+	const [taken, setTaken] = useState(false);
+	const mouse = useRef({
+		/** We gave the cursor back ourselves: it was not Escape. */
+		let: false,
+		/** Whether the mouse is to look around again when the screens are closed. */
+		back: false,
+		/** The browser does not lend it: then a drag looks around, and clicks walk and attack. */
+		never: false,
+		once: false,
+		alt: false,
+		firing: false
+	});
+	const grab = () => {
+		mouse.current.let = false;
+		// A refusal is reported by an event as well.
+		try {
+			void Promise.resolve(stage.current?.requestPointerLock()).catch(() => {});
+		} catch {
+			mouse.current.never = true;
+		}
+	};
+	const letGo = () => {
+		if (document.pointerLockElement !== stage.current || !stage.current) return;
+		mouse.current.let = true;
+		document.exitPointerLock();
 	};
 	const press = (key: Key, down: boolean) => {
 		if (down) take();
@@ -367,6 +402,7 @@ function Stage({ support }: { support: Support }) {
 				// The character screen is drawn while the island stands still.
 				if (shown && w.S.show) return w.draw(dt);
 				if (shown && !running.current) return;
+				if (mouse.current.firing) w.attack();
 				w.step(dt);
 				player.current?.frame(w.S, dt);
 				w.draw(dt, labels.current, notes.current);
@@ -453,20 +489,35 @@ function Stage({ support }: { support: Support }) {
 		else if (code === 'KeyN') tune({ ...settings, on: !settings.on });
 		else if (code === 'Tab') seek();
 		else if (code === 'Space') jump();
-		else if (code === 'Enter' || code === 'KeyA') attack();
+		else if (code === 'Enter') attack();
 		else if (code.startsWith('Shift')) sprint(true);
 		else if (/^Digit[1-4]$/.test(code)) fly(Number(code.at(-1)) - 1);
-		else if (/^Key[QWER]$/.test(code)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
+		else if (powers.some(({ key }) => code === `Key${key}`)) cast(powers.findIndex(({ key }) => code === `Key${key}`));
 		else if (ROW.some(([, , , key]) => code === `Key${key}`)) show(ROW.find(([, , , key]) => code === `Key${key}`)![0]);
 		else if (KEYS[code]) press(KEYS[code], true);
 	};
-	const keys = useRef({ act, press, sprint, openRecord });
+	const button = (which: number, down: boolean) => {
+		if (which === 0) {
+			if (down) attack();
+			mouse.current.firing = down;
+		} else if (which === 2) sprint(down);
+		else if (which === 1 && down) seek();
+	};
+	const keys = useRef({ act, press, sprint, openRecord, show, grab, letGo, button });
 	useEffect(() => {
-		keys.current = { act, press, sprint, openRecord };
+		keys.current = { act, press, sprint, openRecord, show, grab, letGo, button };
 	});
 	useEffect(() => {
 		const down = (e: globalThis.KeyboardEvent) => {
 			const on = e.target as Element;
+			if (e.key === 'Alt') {
+				// Held, it gives the cursor back. Left to the browser, it would open its menu bar.
+				if (on.closest('dialog') || !document.pointerLockElement) return;
+				e.preventDefault();
+				mouse.current.alt = true;
+				keys.current.letGo();
+				return;
+			}
 			// A screen that is open handles its own keys, and a focused button its own Space and Enter.
 			if (e.ctrlKey || e.metaKey || e.altKey || on.closest('dialog')) return;
 			if (/^(Space|Enter)$/.test(e.code) && on.closest('button, a')) return;
@@ -480,12 +531,18 @@ function Stage({ support }: { support: Support }) {
 			if (!e.repeat || KEYS[e.code]) keys.current.act(e.code);
 		};
 		const up = (e: globalThis.KeyboardEvent) => {
+			if (e.key === 'Alt' && mouse.current.alt) {
+				e.preventDefault();
+				mouse.current.alt = false;
+				if (running.current) keys.current.grab();
+			}
 			if (KEYS[e.code]) keys.current.press(KEYS[e.code]!, false);
 			else if (e.code.startsWith('Shift')) keys.current.sprint(false);
 		};
 		// A key let go in another window never reports it.
 		const release = () => {
 			if (world.current) Object.assign(world.current.S, { k: {}, run: false });
+			mouse.current.alt = mouse.current.firing = false;
 		};
 		const follow = () => keys.current.openRecord(location.hash);
 		addEventListener('keydown', down);
@@ -500,16 +557,96 @@ function Stage({ support }: { support: Support }) {
 		};
 	}, []);
 
+	useEffect(() => {
+		const host = stage.current!;
+		const m = mouse.current;
+		const ours = () => document.pointerLockElement === host;
+		const change = () => {
+			const on = ours();
+			setTaken(on);
+			if (world.current) world.current.S.mouse = on;
+			if (on) {
+				m.once = true;
+				hover.current = null;
+				fingers.current.clear();
+				// asked for just before a screen opened
+				if (!running.current) keys.current.letGo();
+				return;
+			}
+			m.firing = false;
+			keys.current.sprint(false);
+			// The browser keeps Escape for itself here, so this is how it is noticed. Going to another window is not Escape.
+			if (!m.let && running.current && document.hasFocus()) {
+				m.back = true;
+				keys.current.show('menu');
+			}
+			m.let = false;
+		};
+		const refused = () => {
+			if (!m.once) m.never = true;
+		};
+		const move = (e: MouseEvent) => {
+			const S = world.current?.S;
+			if (!ours() || !S || !running.current) return;
+			// Some browsers report a jump now and then.
+			const [dx, dy] = [e.movementX, e.movementY].map((n) => Math.max(-150, Math.min(150, n))) as [number, number];
+			if (!dx && !dy) return;
+			Object.assign(S, { see: null, hand: 1.2 });
+			S.cy -= dx * 0.0028;
+			S.cp = Math.max(-0.12, Math.min(1.1, S.cp + dy * 0.0024));
+		};
+		const button = (e: MouseEvent) => {
+			if (ours() && running.current) {
+				e.preventDefault();
+				keys.current.button(e.button, e.type === 'mousedown');
+			}
+		};
+		document.addEventListener('pointerlockchange', change);
+		document.addEventListener('pointerlockerror', refused);
+		document.addEventListener('mousemove', move);
+		host.addEventListener('mousedown', button);
+		host.addEventListener('mouseup', button);
+		return () => {
+			document.removeEventListener('pointerlockchange', change);
+			document.removeEventListener('pointerlockerror', refused);
+			document.removeEventListener('mousemove', move);
+			host.removeEventListener('mousedown', button);
+			host.removeEventListener('mouseup', button);
+			if (ours()) document.exitPointerLock();
+		};
+	}, []);
+	/** A screen, or a pause, needs the cursor; afterwards the mouse looks around again. */
+	const covered = screen !== null || spot !== null || paused || down;
+	useEffect(() => {
+		const m = mouse.current;
+		if (covered) {
+			if (document.pointerLockElement === stage.current) m.back = true;
+			keys.current.letGo();
+		} else if (m.back) {
+			m.back = false;
+			keys.current.grab();
+		}
+	}, [covered]);
+
 	const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
 		const w = world.current;
-		if (!w || e.button === 1) return;
+		if (!w || e.button === 1 || document.pointerLockElement) return;
+		// Something to open that is close by is opened by a click. Any other click takes the mouse.
+		if (e.pointerType === 'mouse' && !e.altKey && !mouse.current.never) {
+			const to = w.pick(...spotOn(e.clientX, e.clientY))?.spot;
+			if (!to || Math.hypot(to.x - w.S.p.x, to.z - w.S.p.z) > 30) {
+				take();
+				grab();
+				return;
+			}
+		}
 		e.currentTarget.setPointerCapture(e.pointerId);
 		fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
 		moved.current = fingers.current.size > 1 ? Infinity : 0;
 	};
 	const onPointerMove = (e: PointerEvent) => {
 		const w = world.current;
-		if (!w) return;
+		if (!w || document.pointerLockElement) return;
 		if (e.pointerType === 'mouse') hover.current = spotOn(e.clientX, e.clientY);
 		const from = fingers.current.get(e.pointerId);
 		if (!from) return;
@@ -736,15 +873,13 @@ function Stage({ support }: { support: Support }) {
 
 			{ready && (
 				<>
-					{!played && (
-						<p className={styles.keys}>
-							{HINTS.map(([key, does]) => (
-								<span key={key}>
-									<kbd>{key}</kbd> {does}
-								</span>
-							))}
-						</p>
-					)}
+					<p className={styles.keys}>
+						{HINTS[taken ? 'taken' : 'free'].map(([key, does]) => (
+							<span key={does}>
+								<kbd>{key}</kbd> {does}
+							</span>
+						))}
+					</p>
 					{near && !busy && (
 						<button type="button" className={styles.prompt} data-card={open >= 0 || undefined} onClick={() => meet()}>
 							<kbd aria-hidden="true">F</kbd>
@@ -791,7 +926,7 @@ function Stage({ support }: { support: Support }) {
 							</li>
 						))}
 					</ul>
-					{/* Under the right thumb. A mouse and a keyboard have their own ways to do these. */}
+					{/* Under the right thumb. With a mouse and a keyboard they show what to press. */}
 					<div className={styles.thumb}>
 						<button
 							type="button"
@@ -803,15 +938,21 @@ function Stage({ support }: { support: Support }) {
 							onContextMenu={(e) => e.preventDefault()}
 						>
 							<Icon name="run" />
+							<kbd aria-hidden="true">Shift</kbd>
 						</button>
 						<button type="button" aria-label="Jump, and again to glide" onClick={jump}>
 							<Wings />
+							<kbd aria-hidden="true">Space</kbd>
 						</button>
 						<button type="button" className={styles.aim} aria-label="Aim at the next critter" onClick={seek}>
 							<Icon name="aim" />
+							<kbd aria-hidden="true">Tab</kbd>
 						</button>
 						<button type="button" aria-label="Attack" onClick={attack}>
 							<Shot />
+							<kbd aria-hidden="true">
+								<Mouse part="left" />
+							</kbd>
 						</button>
 					</div>
 				</>

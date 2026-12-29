@@ -62,6 +62,23 @@ describe('Tab', () => {
 	});
 });
 
+describe('the keys', () => {
+	it.each([
+		['u', 0, -1],
+		['d', 0, 1],
+		['l', -1, 0],
+		['r', 1, 0]
+	])('%s moves him that way as the camera sees it', (key, x, z) => {
+		// The camera stands at +z and looks towards -z, so +x is on the right.
+		const S = Object.assign(willy(), { cy: 0, mouse: true, auto: false, see: null, k: { [key]: 1 } });
+		for (let t = 0; t < 1; t += 1 / 30) S.go(1 / 30);
+		const far = Math.hypot(S.p.x, S.p.z);
+		expect(far).toBeGreaterThan(3);
+		// he starts with a turn on the spot, so not quite straight
+		expect((S.p.x * x + S.p.z * z) / far).toBeGreaterThan(0.97);
+	});
+});
+
 describe('critters', () => {
 	const fx = new Proxy({}, { get: (_, name) => (name === 'R' ? () => 0.5 : () => ({ m: { position: new T.Vector3() } })) });
 	const file = (name) => {
@@ -69,34 +86,40 @@ describe('critters', () => {
 		return z.buffer.slice(z.byteOffset, z.byteOffset + z.length);
 	};
 	const SM = () => new T.ShaderMaterial({ uniforms: { lo: { value: new T.Vector3() }, size: { value: new T.Vector3() } } });
-	/** Willy stands `far` metres from the first of them, with his back to it, for `secs`. Gives the blows it struck at. */
-	const wait = async (far, secs, state = {}) => {
+	/** Willy stands `far` metres from the first two of them for `secs`, after he has hit the first, if he does. */
+	const wait = async (far, secs, { hits = false, ...state } = {}) => {
 		const critters = makeCritters({ SM, at, solids, scene: new T.Scene(), fx, still: state.still, beast: async (name) => file(name) });
 		const S = Object.assign(willy(), { hits: [], sp: 0, struck: vi.fn(), sound: vi.fn() }, state);
-		const c = critters.list[0];
-		critters.list.splice(1);
+		const [c, other] = critters.list;
+		critters.list.splice(2);
 		Object.assign(S.p, { x: c.p.x, y: 5, z: c.p.z + far });
 		critters.step(0.03, S);
-		await vi.waitFor(() => expect(c.bones).toBeTruthy());
-		c.gone = 0;
-		c.yaw = 0;
-		for (let t = 0; t < secs; t += 1 / 30) critters.step(1 / 30, S);
-		return { S, c, sounds: S.sound.mock.calls.map(([name]) => name) };
+		await vi.waitFor(() => expect(c.bones && other.bones).toBeTruthy());
+		c.gone = other.gone = 0;
+		if (hits) critters.hurt(c, 100, 0, 0);
+		const states = new Set();
+		for (let t = 0; t < secs; t += 1 / 30) {
+			critters.step(1 / 30, S);
+			states.add(other.st);
+		}
+		return { S, c, other: [...states], sounds: S.sound.mock.calls.map(([name]) => name) };
 	};
 
-	it('attack somebody who only stands there', async () => {
-		const { S, sounds } = await wait(14, 14);
-		expect(S.struck).toHaveBeenCalled();
-		expect(sounds).toEqual(expect.arrayContaining(['jelly-call', 'jelly-tell', 'jelly-a', 'jelly-b', 'splat']));
+	it('never start a fight, however close he comes', async () => {
+		for (const far of [1.5, 5, 14]) {
+			const { S, c, other } = await wait(far, 20, { sp: 10 });
+			expect(S.struck).not.toHaveBeenCalled();
+			expect([c.st, ...other]).toEqual(['idle', 'idle']);
+			expect(S.fight).toBe(false);
+		}
 	});
 
-	it('attack with reduced motion as well', async () => {
-		expect((await wait(8, 12, { still: true })).S.struck).toHaveBeenCalled();
-	});
-
-	it('leave him alone on the tour, and for a while when he has just come to a city', async () => {
-		expect((await wait(8, 12, { auto: true })).S.struck).not.toHaveBeenCalled();
-		expect((await wait(8, 5, { see: 0 })).c.st).toBe('idle');
-		expect((await wait(8, 20, { see: 0 })).S.struck).toHaveBeenCalled();
+	it('strike back when he hits one, and the others stay out of it', async () => {
+		for (const still of [false, true]) {
+			const { S, other, sounds } = await wait(8, 14, { hits: true, still });
+			expect(S.struck).toHaveBeenCalled();
+			expect(other).toEqual(['idle']);
+			expect(sounds).toEqual(expect.arrayContaining(['jelly-call', 'jelly-tell', 'jelly-a', 'jelly-b', 'splat']));
+		}
 	});
 });

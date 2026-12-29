@@ -20,6 +20,19 @@ export function Landmark({ code }: { code: string }) {
 	);
 }
 
+/** A mouse with one of its buttons, or its wheel, filled in: which one to press. */
+export function Mouse({ part }: { part: 'left' | 'right' | 'wheel' | 'none' }) {
+	return (
+		<svg viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+			<rect x="5" y="2.500" width="14" height="19" rx="7" />
+			{part === 'left' && <path fill="currentColor" d="M12 2.500v8H5v-1a7 7 0 0 1 7-7Z" />}
+			{part === 'right' && <path fill="currentColor" d="M12 2.500v8h7v-1a7 7 0 0 0-7-7Z" />}
+			{part === 'wheel' && <path strokeWidth="3" strokeLinecap="round" d="M12 7v3" />}
+			{part === 'none' && <path d="M5 10.500h14M12 2.500v8" />}
+		</svg>
+	);
+}
+
 /** Line icons for what happened at a stop. */
 const kinds = {
 	Role: <path d="M4 8h16v11H4ZM9 8V5h6v3M4 13h16" />,
