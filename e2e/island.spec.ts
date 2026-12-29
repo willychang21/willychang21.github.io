@@ -68,7 +68,7 @@ test('the map opens, holds the island still, and teleports; the skills recharge 
 	await expect.poll(() => metres(page, 3), { timeout: 20_000 }).toBeLessThan(80);
 	expect(far).toBeGreaterThan(200);
 
-	await page.keyboard.press('KeyE');
+	await page.keyboard.press('KeyT');
 	await expect(island.getByText('Feather recall', { exact: true }).and(page.locator('[role=status] b'))).toBeVisible();
 	const recall = island.getByRole('button', { name: 'Feather recall: DevOps' });
 	await expect(recall.locator('i')).toHaveText(/^\d+\.\d$/);
@@ -151,14 +151,14 @@ test('beside a star, F opens the project that is told there', async ({ page }) =
 	expect(problems).toEqual([]);
 });
 
-test('an arrow key runs without a click first, and Pause holds the island still', async ({ page }) => {
+test('W runs without a click first, and Pause holds the island still', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const problems = await open(page);
 	const island = await start(page);
 	const before = await metres(page, 0);
-	await page.keyboard.down('ArrowUp');
+	await page.keyboard.down('KeyW');
 	await expect.poll(() => metres(page, 0), { timeout: 20_000 }).toBeLessThan(before - 5);
-	await page.keyboard.up('ArrowUp');
+	await page.keyboard.up('KeyW');
 
 	// The numbers fly to a city, and the quest line follows the flight.
 	await page.keyboard.press('Digit2');
@@ -203,7 +203,33 @@ test('Tab aims at a critter while he is played, and the sound is fetched after a
 	expect(problems).toEqual([]);
 });
 
-test('a click on the ground makes Willy walk there', async ({ page }) => {
+test('a click takes the mouse, which looks around and shoots, and Alt and the screens give it back', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const problems = await open(page);
+	const island = await start(page);
+	const lent = () => page.evaluate(() => document.pointerLockElement !== null);
+	await page.mouse.click(300, 400);
+	await expect.poll(lent).toBe(true);
+	await expect(island.getByText('hold for the cursor')).toBeVisible();
+
+	// A turn to one side moves the landmarks across the picture.
+	const mark = () => page.locator('#island [aria-hidden] > button').first().evaluate((e) => e.style.transform + e.style.left);
+	const before = await mark();
+	await page.mouse.move(500, 400, { steps: 4 });
+	await expect.poll(mark).not.toBe(before);
+
+	await page.keyboard.down('Alt');
+	await expect.poll(lent).toBe(false);
+	await page.keyboard.up('Alt');
+	await expect.poll(lent).toBe(true);
+
+	await page.keyboard.press('KeyM');
+	await expect(page.getByRole('dialog', { name: 'Map of the island' })).toBeVisible();
+	await expect.poll(lent).toBe(false);
+	expect(problems).toEqual([]);
+});
+
+test('with Alt held, a click on the ground makes Willy walk there', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const problems = await open(page);
 	await start(page);
@@ -212,7 +238,9 @@ test('a click on the ground makes Willy walk there', async ({ page }) => {
 	await expect
 		.poll(
 			async () => {
+				await page.keyboard.down('Alt');
 				await page.mouse.click(300, 500);
+				await page.keyboard.up('Alt');
 				await page.waitForTimeout(700);
 				return Math.abs((await metres(page, 0)) - before);
 			},

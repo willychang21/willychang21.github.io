@@ -1,5 +1,5 @@
 // The island's small residents, two kinds for each city. They wander, nap and visit each other until
-// they notice Willy; then they circle, take turns to attack, and tire. Beaten, they burst into
+// Willy strikes one; then that one, and no other, comes after him, attacks in turn with any others he has hit, and tires. Beaten, they burst into
 // what they are made of, and come back later.
 import * as T from 'three';
 import { KINDS, readBeast, skeleton, skin } from './beasts.js';
@@ -47,18 +47,13 @@ const HOMES = [
 	[0, -5, -34],
 	...[0, 1, 2, 3].flatMap((i) => [0, 1, 2, 3, 4].map((k) => [i, STOPS[i].x + STOPS[i].ox + Math.sin(k * 1.25 + i) * (7 + k * 1.6), STOPS[i].z + STOPS[i].oz + Math.cos(k * 1.25 + i) * (7 + k * 1.6)]))
 ];
-/** Metres: how far they see ahead of them and hear all round, and how far from home they follow him. */
-const SEES = 16,
-	HEARS = 9,
-	LEASH = 32,
-	/** Seconds they leave him to look round a city he has just flown to. */
-	GRACE = 7;
+/** Metres: how far from home they follow him. */
+const LEASH = 32;
 const spin = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 /**
  * What each of them does, a state at a time:
- *   idle   wanders, looks about, dozes          → sees him, or is hit → wary
- *   wary   jumps up with a "!" and warns others → hunt
+ *   idle   wanders, looks about, dozes; it never starts a fight → is hit → hurt
  *   hunt   closes in and circles, waiting its turn; two at most attack together
  *   tell   draws back, glowing, while the ground shows where it will land
  *   act    the attack, which can be dodged      → rest
@@ -205,7 +200,6 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 	let ear = null;
 	const cry = (name, x, z, loud) => ear?.(name, x, at(x, z) + 0.8, z, loud);
 	const says = (c, what, loud) => cry(`${c.code}-${what}`, c.p.x, c.p.z, loud);
-	let looks = 0;
 	const blow = (S, x, z, r, hurts, heavy) => {
 		if (Math.hypot(S.p.x - x, S.p.z - z) < r + 0.25 && S.p.y - at(x, z) < 1.3) S.struck?.(hurts, x, z, heavy);
 	};
@@ -425,7 +419,6 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 
 	const step = (dt, S) => {
 		ear = S.sound;
-		looks = S.see == null ? 0 : looks + dt;
 		for (let i = rings.length - 1; i >= 0; i--) {
 			const q = rings[i];
 			q.t += dt;
@@ -456,7 +449,7 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			}
 		}
 		for (let i = due.length - 1; i >= 0; i--) if ((due[i].t -= dt) <= 0) due.splice(i, 1)[0].land();
-		const calm = S.auto || (S.see != null && (looks < GRACE || S.wait === Infinity)) || S.goal != null || S.out > 0 || S.air > 0 && S.fly > 0;
+		const calm = S.auto || S.goal != null || S.out > 0 || S.air > 0 && S.fly > 0;
 		let busy = 0;
 		for (const c of list) if (c.gone <= 0 && (c.st === 'tell' || c.st === 'act')) busy++;
 		S.fight = false;
@@ -506,12 +499,6 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 			let pace = 0;
 			switch (c.st) {
 				case 'idle': {
-					const sees = !calm && d < SEES && Math.abs(S.p.y - c.p.y) < 5 && (d < HEARS || Math.cos(spin(face, c.yaw)) > -0.2 || S.sp > 8);
-					// one that dozes is only woken by a noise
-					if (sees && !(c.mood === 3 && (d > 4 || (S.sp < 8 && !(S.busy > 0 || S.load > 0))))) {
-						to(c, 'wary');
-						break;
-					}
 					if (c.t > c.until || c.until === undefined) {
 						// something new: a stroll, a look round, a visit to a friend, or a nap
 						c.t = 0;
@@ -529,23 +516,11 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 						if (d < 14) cry('snore', c.p.x, c.p.z, 0.5);
 						if (d < 26) S.hits?.push({ x: c.p.x + 0.35, y: c.p.y + c.tall - 0.35, z: c.p.z, word: 'z', soft: true });
 					}
-					if (calm && d < 9) c.face = face;
+					if (c.mood !== 3 && d < 5) c.face = face;
 					else if ((c.mood === 0 || c.mood === 2) && !still) pace = walk(c, ...c.aim, 1.7, dt) > 0.4 ? 1 : 0;
 					else if (c.mood === 1) c.face = c.yaw + Math.sin(c.t * 2.4) * 0.05;
 					break;
 				}
-				case 'wary':
-					c.face = face;
-					if (c.t < dt * 1.5) {
-						c.vh = 4.2;
-						c.said = 0.9;
-						// it does not wait long for its first blow
-						c.cool = Math.min(c.cool, 0.5 + rnd(c.seed + S.t) * 0.8);
-						says(c, 'call');
-						list.forEach((o) => o !== c && o.st === 'idle' && o.gone <= 0 && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 10 && due.push({ t: 0.26, land: () => o.st === 'idle' && to(o, 'wary') }));
-					}
-					if (c.t > 0.75) to(c, 'hunt');
-					break;
 				case 'hunt': {
 					const want = c.kind.likes * (c.cool > 0 ? 1.05 : 0.8),
 						// each its own place on the ring round him
@@ -702,6 +677,12 @@ export function makeCritters({ SM, at, solids, scene, still, lite, fx, beast, si
 		if (up) c.h = Math.max(c.h, 0.01);
 		c.leap = c.dash = c.spins = null;
 		c.reel = up ? 0.6 : 0.38;
+		if (c.st === 'idle' || c.st === 'home' || c.st === 'pal') {
+			// now it is cross with him, and does not wait long for its first blow
+			c.said = 0.9;
+			c.cool = Math.min(c.cool, 0.5 + rnd(c.seed + c.t) * 0.8);
+			says(c, 'call');
+		}
 		to(c, 'hurt');
 		says(c, c.hp > 0 ? 'hurt' : 'die');
 		if (c.hp > 0) return false;

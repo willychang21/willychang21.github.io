@@ -205,9 +205,10 @@ export function makeMotion({ at, solids, still = false }) {
 			S.to = S.foe = S.only = null;
 			S.see = null;
 			S.gaze = 0;
-			want = S.cy + Math.atan2(-ix, -iz);
+			want = S.cy + Math.atan2(ix, -iz);
 			sp = S.air ? 14 : (S.run ? 10.5 : 6.4) * Math.min(1, Math.hypot(ix, iz));
-			if (iz >= 0) S.cy -= ix * dt * 0.75;
+			// without a mouse to look with, the camera comes round by itself
+			if (iz >= 0 && !S.mouse) S.cy -= ix * dt * 0.75;
 		}
 		if (S.goal == null && (S.foe || S.to) && !(S.busy > 0)) {
 			const g = S.foe ? S.foe.p : S.to,
@@ -338,7 +339,18 @@ export function makeMotion({ at, solids, still = false }) {
 			}
 		} else {
 			if (S.p.y - g > 0.9) S.air = 1;
-			else S.p.y = g;
+			else {
+				const down = g < S.p.y;
+				S.p.y = g;
+				// a step downhill can bring him beside something whose top he was above
+				if (down && solids.clear(S.p, g, TALL, WIDE)) {
+					S.p.y = at(S.p.x, S.p.z);
+					if (solids.at(S.p.x, S.p.y + 0.9, S.p.z, WIDE - 0.05)) {
+						Object.assign(S.p, was);
+						S.p.y = at(was.x, was.z);
+					}
+				}
+			}
 		}
 		S.ph += ((dt * S.sp) / 3.7) * (S.back ? -1 : 1);
 	};
