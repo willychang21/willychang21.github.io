@@ -1,11 +1,15 @@
 // What makes each city itself: its landmarks, built at toy size but true to the real ones.
 import * as T from 'three';
+import { gables } from './campus.js';
+import { masonry } from './taiwan.js';
 import { rnd } from './terrain.js';
 import { SIGNS, SIZE } from './signs.js';
 import { STROKES } from './strokes.js';
 
 export function landmarks(K, at, B, solids, signs) {
 	const { BX, CY, SP, LA, TUBE, EX, O, win, lantern } = B,
+		{ put, slab, arch, cloth } = masonry(K, B),
+		{ flat, bar, roof, hoop, solidRoof, sash } = gables(K, B),
 		TAU = Math.PI * 2;
 	/** Lays a sign from signs.webp in the place being built. `glow` lights it by itself. */
 	const sign = (name, w, h, p, r = [0, 0, 0], glow = 0) => {
@@ -46,9 +50,6 @@ export function landmarks(K, at, B, solids, signs) {
 		for (let i = 0; i < P.count; i++) P.setXYZ(i, ...f(P.getX(i) + 0.5, 0.5 - P.getY(i)));
 		g.computeVertexNormals();
 		return g;
-	};
-	const steps = (w, n, z, rise = 0.2, run = 0.42, c = '#cfc8bb') => {
-		for (let i = 0; i < n; i++) K.add(BX(w, rise * (n - i) + 0.6, run), c, { p: [0, (rise * (n - i)) / 2 - 0.3, z + run * (i + 0.5)], m: 5 });
 	};
 
 	// ── Taipei ──────────────────────────────────────────────────────────────
@@ -378,163 +379,620 @@ export function landmarks(K, at, B, solids, signs) {
 	};
 
 	// ── Champaign ───────────────────────────────────────────────────────────
-	/** Foellinger Auditorium at the end of the Main Quad: a brick drum, a copper dome and a limestone front. */
+	/**
+	 * Foellinger Auditorium at the south end of the Quad, after photographs of its front, sides and back: a
+	 * brick drum under a low ribbed copper dome, a front block with six Ionic columns between two wings, a round
+	 * lobe on each side, and a plain square block with blind panels behind.
+	 */
 	const foellinger = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
-			brick = '#b3563f',
-			lime = '#eee3cc',
-			copper = '#6faa97';
+			brick = '#a35a45',
+			deep = '#96492f',
+			lime = '#ddd3c0',
+			shade = '#c9bea9',
+			copper = '#86b1aa',
+			patina = '#4f9d85',
+			bronze = '#3c5a52',
+			tan = '#b98b62',
+			GL = '#40525c',
+			// heights: the terrace, the foot of the cornice, the top of the walls
+			F = 1.4,
+			C = 7.4,
+			H = 9.5,
+			box = (x0, x1, z0, z1, lo, hi) => solids.box(x, z, ry, x1 - x0, z1 - z0, y + lo, y + hi, (x0 + x1) / 2, (z0 + z1) / 2),
+			block = (x0, x1, z0, z1, y0, y1, c = brick, m = 10) => K.add(BX(x1 - x0, y1 - y0, z1 - z0), c, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], m }),
+			/** A panel of coloured mosaic in a pale frame. */
+			mosaic = (q, h, w = 1.1, t = 0.36) => {
+				K.add(BX(w, t, 0.08), '#efe6d2', { p: [q, h, 0.02] }).add(BX(w - 0.1, t - 0.1, 0.04), '#b9a37c', { p: [q, h, 0.05] }).add(CY(t * 0.38, t * 0.38, 0.04, 10), '#efe6d2', { p: [q, h, 0.08], r: [Math.PI / 2, 0, 0] });
+				[-1, 1].forEach((s) => [0.28, 0.4].forEach((e, i) => K.add(BX(0.11, 0.11, 0.03), i ? '#7d8f6b' : '#efe6d2', { p: [q + s * e * w, h, 0.075], r: [0, 0, Math.PI / 4] })));
+			},
+			/** The lyre that stands on the cresting over each break in the wall. */
+			lyre = (px, pz, a) => put(px, H + 0.42, pz, a, () => {
+				[-1, 1].forEach((s) => K.add(TUBE([[s * 0.1, 0, 0], [s * 0.32, 0.18, 0], [s * 0.2, 0.42, 0], [s * 0.3, 0.68, 0], [s * 0.42, 0.62, 0]], 0.055, 8, 4), patina));
+				K.add(BX(0.62, 0.14, 0.16), patina, { p: [0, 0.03, 0] });
+				[-0.09, 0, 0.09].forEach((q) => K.add(BX(0.035, 0.62 + (q ? 0 : 0.1), 0.035), patina, { p: [q, 0.36, 0] }));
+			}),
+			/** A length of wall top seen from its own front: pale cornice, brick attic, copper gutter with palmettes. */
+			crown = (x0, x1, f, stone = lime) => {
+				const w = x1 - x0, m = (x0 + x1) / 2;
+				K.add(BX(w, 0.42, 0.3), stone, { p: [m, C + 0.26, f + 0.1] }).add(BX(w + 0.3, 0.2, 0.62), stone, { p: [m, C + 0.68, f + 0.22] }).add(BX(w + 0.1, 0.12, 0.3), shade, { p: [m, C + 0.84, f + 0.08] })
+					.add(BX(w + 0.24, 0.2, 0.4), bronze, { p: [m, H + 0.02, f + 0.08] }).add(BX(w + 0.2, 0.24, 0.16), patina, { p: [m, H + 0.24, f + 0.16] });
+				for (let i = 0; i < Math.round(w / 0.3); i++) K.add(BX(0.13, 0.12, 0.14), shade, { p: [x0 + 0.15 + i * 0.3, C + 0.52, f + 0.32] });
+				const n = Math.max(1, Math.round(w / 0.95));
+				for (let i = 0; i < n; i++) K.add(new T.CircleGeometry(0.2, 7), patina, { p: [x0 + ((i + 0.5) / n) * w, H + 0.38, f + 0.26], s: [1, 1.2, 1] });
+			};
 		O(x, y, z, ry);
-		K.add(CY(10, 10.4, 2, 56), '#b9afa1', { p: [0, 0, 0], m: 5 })
-			.add(CY(9.4, 9.4, 7.4, 56), brick, { p: [0, 4.5, 0], m: 10 })
-			.add(CY(9.9, 9.7, 0.7, 56), lime, { p: [0, 8.2, 0] })
-			.add(CY(8.7, 8.9, 1.4, 56), brick, { p: [0, 9.1, 0], m: 10 })
-			.add(CY(9, 9, 0.35, 56), lime, { p: [0, 9.9, 0] })
-			.add(LA([[8.8, 10], [8.5, 11.1], [7.5, 12.8], [5.7, 14.3], [3.4, 15.3], [1.5, 15.7], [1.4, 15.7]], 64), copper)
-			.add(CY(1.4, 1.5, 0.8, 24), lime, { p: [0, 16, 0] })
-			.add(SP(0.62, 16, 12), '#e9c46a', { p: [0, 17.1, 0], s: [1, 1.35, 1], k: 1 });
-		for (let i = 0; i < 24; i++) {
-			const a = (i / 24) * TAU;
-			K.add(TUBE([[8.84, 10.1], [7.55, 12.85], [5.74, 14.36], [1.5, 15.8]].map(([r, h]) => [Math.sin(a) * r, h, Math.cos(a) * r]), 0.07, 14, 5), '#5a9583');
-		}
-		for (let i = 0; i < 18; i++) {
-			const a = (i / 18) * TAU + 0.17;
-			if (Math.cos(a) > 0.72) continue;
-			turned(a, () => {
-				K.add(BX(1.3, 3, 0.2), '#3f6f8e', { p: [0, 4, 9.4], m: 4 })
-					.add(new T.TorusGeometry(0.7, 0.13, 8, 18, Math.PI), lime, { p: [0, 5.5, 9.46] })
-					.add(BX(0.1, 3, 0.26), lime, { p: [0, 4, 9.44] })
-					.add(BX(0.6, 6.4, 0.24), brick, { p: [1.65, 4.6, 9.4], r: [0, 0.17, 0], m: 10 });
+
+		// ── the drum and the dome
+		K.add(CY(9.5, 9.6, 2.6, 48), lime, { p: [0, 0, 0], m: 5 }).add(CY(9.2, 9.2, 8.2, 48), brick, { p: [0, 5.4, 0], m: 10 })
+			.add(CY(9.45, 9.35, 0.42, 48), lime, { p: [0, C + 0.26, 0] }).add(CY(9.72, 9.6, 0.2, 48), lime, { p: [0, C + 0.68, 0] }).add(CY(9.34, 9.34, 0.14, 48), lime, { p: [0, 4.2, 0] })
+			.add(CY(9.5, 9.4, 0.22, 48), bronze, { p: [0, H + 0.02, 0] }).add(CY(9.45, 9.45, 0.24, 48), patina, { p: [0, H + 0.24, 0] });
+		K.add(LA([[9.45, H + 0.3], [9.1, H + 0.5], [9.02, H + 0.95], [8.6, H + 1.02], [8.52, H + 1.4], [7.9, H + 2.1], [6.9, H + 2.95], [5.6, H + 3.75], [4.4, H + 4.25], [3.5, H + 4.5]], 56), copper);
+		[[9.06, 0.95], [8.56, 1.38]].forEach(([r, h]) => K.add(new T.TorusGeometry(r, 0.07, 4, 56), '#5d8d86', { p: [0, H + h, 0], r: [Math.PI / 2, 0, 0] }));
+		for (let i = 0; i < 32; i++) turned((i / 32) * TAU, () => {
+			K.add(TUBE([[0, H + 1.42, 8.5], [0, H + 2.13, 7.9], [0, H + 2.98, 6.9], [0, H + 3.79, 5.6], [0, H + 4.54, 3.5]], 0.05, 7, 4), '#5d8d86');
+			// lamps are strung along every second rib
+			if (i % 2) [[8.2, 1.86], [7.4, 2.68], [6.4, 3.42], [5.2, 4.02], [4.2, 4.42]].forEach(([r, h]) => K.add(BX(0.1, 0.12, 0.1), '#dfe9e4', { p: [0, H + h, r] }));
+			// the crown: a flaring openwork ring
+			K.add(BX(0.62, 0.05, 0.05), bronze, { p: [0, H + 4.85, 3.52], r: [0, 0, i % 2 ? 0.62 : -0.62] }).add(BX(0.07, 0.62, 0.07), bronze, { p: [0, H + 4.82, 3.56] }).add(SP(0.07, 5, 4), bronze, { p: [0, H + 5.28, 3.78] });
+		});
+		K.add(CY(3.34, 3.34, 0.6, 32), '#2c403c', { p: [0, H + 4.8, 0] }).add(CY(3.66, 3.6, 0.14, 32), bronze, { p: [0, H + 4.52, 0] }).add(CY(3.86, 3.62, 0.18, 32), bronze, { p: [0, H + 5.16, 0] })
+			.add(CY(0.5, 3.7, 0.42, 32), '#6f9a94', { p: [0, H + 5.42, 0] }).add(CY(0.24, 0.4, 0.5, 10), patina, { p: [0, H + 5.8, 0] }).add(SP(0.28, 10, 8), patina, { p: [0, H + 6.2, 0] }).add(CY(0.03, 0.12, 0.5, 6), patina, { p: [0, H + 6.6, 0] });
+		// the bays of the drum between the blocks: blind panels, a window above, mosaic in the attic
+		for (let i = 0; i < 10; i++) turned((i < 5 ? 1 : -1) * (1.36 + (i % 5) * 0.23), () => {
+			K.add(BX(1.5, 2.3, 0.1), deep, { p: [0, 2.9, 9.19], m: 10 }).add(BX(1.62, 0.14, 0.24), lime, { p: [0, 4.2, 9.24] });
+			put(0, 0, 9.2, 0, () => { sash(0, 5.75, 1.05, 1.7, tan, { m: 0, n: 1, glass: GL }); mosaic(0, 8.75, 0.95, 0.32); K.add(BX(1.4, 0.18, 0.12), lime, { p: [0, 6.85, 0.02] }); });
+			[-1.06, 1.06].forEach((q) => K.add(BX(0.4, 5.9, 0.22), brick, { p: [q, 4.4, 9.18], m: 10 }));
+		});
+
+		// ── the front block, on the Quad
+		block(-7.4, 7.4, 4, 12, -1.5, H, brick);
+		[-1, 1].forEach((s) => {
+			const a = s > 0 ? 4.9 : -7.6, b = s > 0 ? 7.6 : -4.9;
+			block(a, b, 11, 13.1, -1.5, H - 0.1);
+			block(a - 0.12, b + 0.12, 7.6, 13.24, -1.5, F, lime, 5);
+			put(s * 6.25, 0, 13.1, 0, () => {
+				K.add(BX(2.8, 0.75, 0.16), lime, { p: [0, 6.95, 0.02] }).add(BX(2.8, 0.14, 0.24), shade, { p: [0, 6.6, 0.04] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [0.85, 7.02, 0.13] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [-0.85, 7.02, 0.13] });
+				sash(0, 5.7, 0.78, 1.2, tan, { m: 0, n: 1, glass: GL });
+				sash(0, 2.55, 0.86, 1.3, tan, { m: 0, n: 1, glass: GL });
+				K.add(BX(1.6, 0.16, 0.12), lime, { p: [0, 4.72, 0.02] }).add(BX(0.3, 0.34, 0.16), lime, { p: [0, 3.44, 0.04] }).add(BX(1.7, 0.16, 0.12), lime, { p: [0, 1.62, 0.04] });
+				mosaic(0, 4.1, 0.9);
+				mosaic(0, 8.86, 1.1);
+				crown(-1.35, 1.35, 0);
 			});
-		}
-		// the front, on the Quad
-		K.add(BX(13, 7.6, 4), brick, { p: [0, 4.4, 8.4], m: 10 })
-			.add(BX(8.6, 7.6, 1), lime, { p: [0, 4.4, 10.2] })
-			.add(BX(13.6, 0.6, 5.2), lime, { p: [0, 8.4, 8.8] })
-			.add(BX(9.6, 0.9, 3), lime, { p: [0, 7.5, 11] })
-			.add(EX([[-5.1, 0], [5.1, 0], [0, 2]], 3.2, 0.06), lime, { p: [0, 8.7, 11] });
-		sign('foellinger', 7.2, 1.2, [0, 7.5, 12.53]);
-		[-4, -1.45, 1.45, 4].forEach((q) =>
-			K.add(CY(0.36, 0.43, 5.6, 18), '#fffaf0', { p: [q, 4.2, 11.9] })
-				.add(BX(1.05, 0.34, 1.05), lime, { p: [q, 6.95, 11.9] })
-				.add(BX(1.05, 0.4, 1.05), lime, { p: [q, 1.2, 11.9] })
-		);
-		[-2.7, 0, 2.7].forEach((q) =>
-			K.add(BX(1.5, 3, 0.2), '#7d4c34', { p: [q, 2.6, 10.75], m: 7 })
-				.add(CY(0.75, 0.75, 0.2, 24), '#ffe3a8', { p: [q, 4.1, 10.7], r: [Math.PI / 2, 0, 0], m: 6 })
-				.add(new T.TorusGeometry(0.8, 0.1, 8, 20, Math.PI), '#fffaf0', { p: [q, 4.1, 10.86] })
-		);
-		K.add(BX(11, 1.6, 3.2), '#d8cfbf', { p: [0, 0.2, 11.2], m: 5 });
-		steps(11, 5, 12.8);
+			// round the corner, a mosaic and the same cornice as far as the lobe
+			put(s * 7.6, 0, 12.6, (s * Math.PI) / 2, () => { crown(-0.5, 0.5, 0); mosaic(0, 8.86, 0.7); });
+			put(s * 7.4, 0, 8.4, (s * Math.PI) / 2, () => { crown(-4.2, 4.2, 0); [-2.6, 0, 2.6].forEach((q) => mosaic(q, 8.86)); });
+		});
+		put(0, 0, 12, 0, () => {
+			K.add(BX(9.9, 0.86, 1.1), lime, { p: [0, 7, 0.55] }).add(BX(9.9, 0.08, 1.14), shade, { p: [0, 6.86, 0.56] });
+			put(0, 0, 0.75, 0, () => { K.add(BX(9.8, 1.3, 1), brick, { p: [0, 8.8, -0.52], m: 10 }); crown(-4.9, 4.9, 0.02); [-3.12, 0, 3.12].forEach((q) => mosaic(q, 8.86, 1.5, 0.42)); [-1.56, 1.56, -4.6, 4.6].forEach((q) => K.add(CY(0.17, 0.17, 0.08, 10), '#d8b98c', { p: [q, 8.86, 0.02], r: [Math.PI / 2, 0, 0] })); });
+			// three doorways: three leaves of leaded glass, a fanlight, an eagle keystone and a stone panel above
+			[-3.12, 0, 3.12].forEach((q) => {
+				K.add(hoop(0.8, 1.1, 0.1, 12), deep, { p: [q, 3.7, 0.02], m: 10 }).add(BX(1.6, 0.12, 0.2), tan, { p: [q, 3.66, 0.08] })
+					.add(new T.CircleGeometry(0.8, 16, 0, Math.PI), GL, { p: [q, 3.7, 0.05], m: 4 }).add(hoop(0.72, 0.82, 0.12, 12), tan, { p: [q, 3.7, 0.06] }).add(hoop(0.3, 0.36, 0.08, 8), tan, { p: [q, 3.7, 0.08] })
+					.add(BX(1.64, 2.3, 0.08), tan, { p: [q, 2.55, 0.02] }).add(BX(2.2, 0.12, 0.12), lime, { p: [q, 4.86, 0.03] }).add(BX(0.34, 0.5, 0.26), lime, { p: [q, 4.68, 0.1] })
+					.add(BX(1.5, 1.1, 0.12), lime, { p: [q, 5.62, 0.04] }).add(BX(1.24, 0.86, 0.06), shade, { p: [q, 5.62, 0.09] }).add(new T.TorusGeometry(0.28, 0.05, 5, 16), lime, { p: [q, 5.62, 0.12] }).add(BX(1.7, 0.12, 0.2), lime, { p: [q, 5.02, 0.06] });
+				for (let i = 1; i < 6; i++) bar([q + Math.cos((i * Math.PI) / 6) * 0.33, 3.7 + Math.sin((i * Math.PI) / 6) * 0.33, 0.1], [q + Math.cos((i * Math.PI) / 6) * 0.75, 3.7 + Math.sin((i * Math.PI) / 6) * 0.75, 0.1], 0.02, tan, 4);
+				[-0.52, 0, 0.52].forEach((e) => {
+					K.add(BX(0.36, 1.4, 0.04), GL, { p: [q + e, 2.38, 0.08], m: 4 }).add(BX(0.36, 0.34, 0.04), GL, { p: [q + e, 3.36, 0.08], m: 4 }).add(BX(0.03, 1.4, 0.03), tan, { p: [q + e, 2.38, 0.11] });
+					[2, 2.4, 2.8].forEach((h) => K.add(BX(0.36, 0.03, 0.03), tan, { p: [q + e, h, 0.11] }));
+				});
+			});
+		});
+		// six columns, single at the ends and in pairs between the doors
+		[-4.4, -2, -1.22, 1.22, 2, 4.4].forEach((q) => {
+			K.add(BX(0.78, 0.16, 0.78), lime, { p: [q, F + 0.06, 12.78] }).add(CY(0.32, 0.36, 0.14, 14), lime, { p: [q, F + 0.2, 12.78] }).add(CY(0.24, 0.29, 4.75, 14), lime, { p: [q, F + 2.6, 12.78] })
+				.add(BX(0.74, 0.1, 0.6), lime, { p: [q, 6.52, 12.78] }).add(BX(0.6, 0.16, 0.5), lime, { p: [q, 6.4, 12.78] });
+			[-1, 1].forEach((s) => K.add(CY(0.14, 0.14, 0.62, 9), shade, { p: [q + s * 0.29, 6.32, 12.78], r: [Math.PI / 2, 0, 0] }));
+		});
+		// the terrace, the steps down, and the pedestals with their lamps of five globes
+		block(-5, 5, 12, 13.4, -1, F, shade, 5);
+		for (let i = 0; i < 7; i++) K.add(BX(10.1, F - i * 0.2 + 0.8, 0.42), i % 2 ? '#b9b2a4' : '#c6bfb0', { p: [0, (F - i * 0.2 - 0.8) / 2, 13.5 + i * 0.42], m: 5 });
+		[-1, 1].forEach((s) => {
+			block(s > 0 ? 5.05 : -6.75, s > 0 ? 6.75 : -5.05, 13.2, 15.4, -1, F, lime, 5);
+			block(s > 0 ? 4.97 : -6.83, s > 0 ? 6.83 : -4.97, 13.2, 15.5, F - 0.02, F + 0.14, lime, 5);
+			K.add(BX(0.5, 0.3, 0.5), patina, { p: [s * 5.9, F + 0.28, 14.6] }).add(CY(0.07, 0.12, 2, 8), patina, { p: [s * 5.9, F + 1.4, 14.6] }).add(SP(0.17, 9, 7), '#fbf7ea', { p: [s * 5.9, F + 2.85, 14.6], m: 6 });
+			for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.78, X = s * 5.9 + Math.sin(a) * 0.34, Z = 14.6 + Math.cos(a) * 0.34; bar([s * 5.9, F + 2.2, 14.6], [X, F + 2.38, Z], 0.03, patina); K.add(SP(0.15, 8, 6), '#fbf7ea', { p: [X, F + 2.52, Z], m: 6 }); }
+			// a handrail between the doors
+			bar([s * 1.6, F + 0.85, 13.3], [s * 1.6, 1, 16.1], 0.035, '#4a4f4c');
+			[[13.3, F], [14.7, 0.75], [16.1, 0.1]].forEach(([q, h]) => bar([s * 1.6, h, q], [s * 1.6, h + 0.88, q], 0.03, '#4a4f4c'));
+		});
+		// the balustrade towards the Quad, with roses before it and a way round each end
+		block(-3.6, 3.6, 18.5, 18.95, -0.6, 0.36, lime, 5);
+		block(-3.6, 3.6, 18.48, 18.97, 0.94, 1.1, lime, 5);
+		for (let i = 0; i < 17; i++) if (i % 8) K.add(LA([[0.06, 0], [0.1, 0.12], [0.13, 0.26], [0.05, 0.46], [0.09, 0.58]], 7), lime, { p: [-3.4 + i * 0.425, 0.36, 18.72] });
+		[-3.4, 0, 3.4].forEach((q) => K.add(BX(0.52, 1.3, 0.6), lime, { p: [q, 0.5, 18.72], m: 5 }).add(BX(0.62, 0.14, 0.7), lime, { p: [q, 1.2, 18.72] }));
+		for (let i = 0; i < 13; i++) K.add(SP(0.32, 6, 5), i % 3 ? '#4d7a3d' : '#5d8c48', { p: [-3.2 + i * 0.53, 0.32, 19.3], s: [1, 0.9, 0.8] }).add(SP(0.09, 5, 4), i % 2 ? '#d8486a' : '#c02f45', { p: [-3.1 + i * 0.53, 0.62, 19.36] }).add(SP(0.08, 5, 4), '#e36a86', { p: [-3.35 + i * 0.53, 0.5, 19.52] });
+
+		// ── a round lobe on each side of the front, lower, with a pale metal roof
+		[-1, 1].forEach((s) => {
+			const X = s * 7.9, Z = 9.7, R = 2.45;
+			K.add(CY(R + 0.1, R + 0.14, 2.9, 24), lime, { p: [X, -0.05, Z], m: 5 }).add(CY(R, R, 6.2, 24), brick, { p: [X, 4.4, Z], m: 10 })
+				.add(CY(R + 0.24, R + 0.12, 0.42, 24), lime, { p: [X, C + 0.1, Z] }).add(CY(R + 0.5, R + 0.4, 0.2, 24), lime, { p: [X, C + 0.42, Z] }).add(CY(0.3, R + 0.4, 0.7, 24), '#cfd8d8', { p: [X, C + 0.86, Z] })
+				.add(CY(R + 0.08, R + 0.08, 0.14, 24), lime, { p: [X, 4.86, Z] });
+			put(X, 0, Z, (s * Math.PI) / 2, () => {
+				[-0.62, 0, 0.62].forEach((a) => turned(a, () => put(0, 0, R, 0, () => { sash(0, 5.85, 0.76, 1.4, tan, { m: 0, n: 1, glass: GL }); K.add(BX(0.9, 0.24, 0.1), lime, { p: [0, 4.42, 0.02] }).add(BX(0.8, 0.2, 0.1), lime, { p: [0, 6.95, 0.02] }); })));
+				// a side door under a small pediment
+				put(0, 0, R, 0, () => { K.add(BX(1.5, 2.5, 0.3), lime, { p: [0, 2.6, 0] }).add(BX(1.06, 2.1, 0.1), '#7a5238', { p: [0, 2.4, 0.14], m: 7 }).add(BX(1.8, 0.14, 0.44), lime, { p: [0, 3.86, 0.08] }); flat([[-0.9, 3.92, 0.24], [0.9, 3.92, 0.24], [0, 4.34, 0.24]], lime); [-1, 1].forEach((e) => bar([e * 0.92, 3.95, 0.2], [0, 4.4, 0.2], 0.07, lime)); K.add(BX(2, 1.3, 1), shade, { p: [0, 0.65, 0.5], m: 5 }).add(BX(2, 0.8, 0.5), shade, { p: [0, 0.4, 1.2], m: 5 }).add(BX(2, 0.4, 0.5), shade, { p: [0, 0.2, 1.7], m: 5 }); });
+			});
+			// the flat piece of wall that faces the Quad, a stone diamond on it
+			put(s * 8, 0, 12.1, 0, () => { K.add(BX(1.7, 6.4, 0.16), brick, { p: [0, 4.3, 0.02], m: 10 }).add(BX(1.7, 0.42, 0.4), lime, { p: [0, C + 0.1, 0.1] }).add(BX(1.8, 0.2, 0.7), lime, { p: [0, C + 0.42, 0.2] }).add(BX(1.7, 2.6, 0.3), lime, { p: [0, 0.1, 0.05], m: 5 }).add(BX(1.7, 0.14, 0.24), lime, { p: [0, 4.86, 0.04] }); K.add(BX(1, 0.95, 0.1), lime, { p: [0.1 * s, 5.75, 0.1] }).add(BX(0.4, 0.4, 0.08), shade, { p: [0.1 * s, 5.75, 0.14], r: [0, 0, Math.PI / 4] }); mosaic(0.1 * s, 4.1, 0.8); });
+		});
+
+		// ── the square block behind, with nothing but panels on it
+		block(-7.4, 7.4, -12.6, -4, -1.5, H);
+		block(-7.6, 7.6, -12.72, -5, -1.5, 0.9, lime, 5);
+		[-1, 1].forEach((s) => block(s > 0 ? 4.9 : -7.55, s > 0 ? 7.55 : -4.9, -12.85, -6, -1.5, H - 0.05));
+		[-1, 1].forEach((s) => block(s > 0 ? 4.8 : -7.65, s > 0 ? 7.65 : -4.8, -12.95, -9, -1.5, 0.9, lime, 5));
+		const blind = (q, w, d = 0) => {
+			K.add(BX(w, 2.2, 0.06), deep, { p: [q, 5.6, d + 0.01], m: 10 }).add(BX(w, 2.3, 0.06), deep, { p: [q, 2.55, d + 0.01], m: 10 }).add(BX(w + 0.3, 0.16, 0.14), lime, { p: [q, 4.1, d + 0.03] }).add(BX(w * 0.72, 0.2, 0.1), '#efe6d2', { p: [q, 7.02, d + 0.02] });
+			[-1, 1].forEach((s) => [5.6, 2.55].forEach((h) => K.add(BX(0.08, 2.3, 0.12), brick, { p: [q + s * (w / 2 + 0.03), h, d + 0.02], m: 10 })));
+			mosaic(q, 8.76, w * 0.85, 0.42);
+		};
+		put(0, 0, -12.6, Math.PI, () => {
+			for (let i = 0; i < 5; i++) { blind((i - 2) * 1.86, 1.2); if (i) K.add(CY(0.1, 0.1, 0.08, 8), '#efe6d2', { p: [(i - 2.5) * 1.86, 7.02, 0.02], r: [Math.PI / 2, 0, 0] }); }
+			crown(-4.9, 4.9, 0);
+			[-1, 1].forEach((s) => { blind(s * 6.22, 1.5, 0.25); put(s * 6.22, 0, 0.25, 0, () => crown(-1.33, 1.33, 0)); K.add(BX(1.3, 2.3, 0.1), lime, { p: [s * 6.22, 1.3, 0.36] }).add(BX(1.06, 2.2, 0.08), '#a98a66', { p: [s * 6.22, 1.2, 0.42], m: 7 }); });
+		});
+		[-1, 1].forEach((s) => put(s * 7.4, 0, -9.4, (s * Math.PI) / 2, () => { crown(-3.3, 3.3, 0.1); [-2, 0, 2].forEach((q) => blind(q, 1.3, 0.15)); }));
+		// flat roofs behind the parapets, with skylights at the back
+		block(-7.5, 7.5, 6, 12.9, H - 0.1, H + 0.1, '#5f5e5b', 0);
+		block(-7.4, 7.4, -12.7, -5, H - 0.1, H + 0.1, '#5f5e5b', 0);
+		[-5.4, 0.8, 4.6].forEach((q) => K.add(BX(0.9, 0.4, 1.4), '#d9dcd8', { p: [q, H + 0.3, -10.9] }));
+		[[-4.2, 11.7], [3, 11.9]].forEach(([p, q]) => K.add(BX(0.7, 0.4, 0.6), '#a9aaa6', { p: [p, H + 0.3, q] }));
+		[-7.35, -5.05, 5.05, 7.35].forEach((q) => { lyre(q, 13.35, 0); lyre(q, -13.1, Math.PI); });
+		[-1.56, 1.56].forEach((q) => { lyre(q, 13, 0); lyre(q, -12.85, Math.PI); });
+		[-1, 1].forEach((s) => [-12, -6.6].forEach((q) => lyre(s * 7.75, q, (s * Math.PI) / 2)));
 		K.base.identity();
-		solids.round(x, z, 10.2, y - 3, y + 10);
-		solids.round(x, z, 8.6, y + 9, y + 13);
-		solids.round(x, z, 5.6, y + 12, y + 18);
-		solids.box(x, z, ry, 13.7, 9, y - 3, y + 8.8, 0, 8.3);
-		solids.box(x, z, ry, 10.4, 3.6, y + 8, y + 10.8, 0, 11);
-		solids.box(x, z, ry, 11.2, 2.3, y - 3, y + 1.1, 0, 13.8);
+
+		solids.round(x, z, 9.75, y - 3, y + 10.1);
+		[[9.2, 10, 10.6], [8.6, 10.5, 11.5], [7.7, 11.4, 12.4], [6.6, 12.3, 13.3], [5.3, 13.2, 14], [4, 13.9, 15.3], [0.6, 15, 16.6]].forEach(([r, a, b]) => solids.round(x, z, r, y + a, y + b));
+		box(-7.8, 7.8, 4, 13.5, -3, 10);
+		box(-7.8, 7.8, -13.1, -4, -3, 10);
+		[-1, 1].forEach((s) => {
+			const X = s * 7.9, Z = 9.7;
+			solids.round(x + X * Math.cos(ry) + Z * Math.sin(ry), z - X * Math.sin(ry) + Z * Math.cos(ry), 2.95, y - 3, y + 8.7);
+			box(X - 1.05, X + 1.05, 10, 12.7, -3, 8);
+			box(s > 0 ? 10 : -12.4, s > 0 ? 12.4 : -10, 8.6, 10.8, -3, 0.9);
+			box(s > 0 ? 4.97 : -6.83, s > 0 ? 6.83 : -4.97, 13.2, 15.5, -3, 1.6);
+			box(s * 5.9 - 0.3, s * 5.9 + 0.3, 14.3, 14.9, 1, 4.5);
+		});
+		box(-5.05, 5.05, 13.3, 14.6, -3, 1.4);
+		box(-5.05, 5.05, 14.5, 15.8, -3, 0.75);
+		box(-3.75, 3.75, 18.4, 19.6, -3, 1.3);
 	};
-	/** Altgeld Hall: pink sandstone, round arches, and the bell tower. */
+	/**
+	 * Altgeld Hall, after photographs from every side and from the air. The front (+z) is the real north front:
+	 * the bell tower on its left, the gabled entrance in the middle, the stone-roofed turret and the west wing
+	 * on its right. Behind them a court with a flat roof, the east range, the stair turret and the south wing.
+	 */
 	const altgeld = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
-			pink = '#d3a28e',
-			pale = '#ead0c0',
-			red = '#a94d3c';
+			ST = '#8d7563',
+			DK = '#6f5d50',
+			BELT = '#5b4d44',
+			TAN = '#cdb596',
+			EAST = '#ab8f6e',
+			RED = '#c0553b',
+			CAP = '#8f8779',
+			GL = '#4c6372',
+			PATINA = '#5f9d88',
+			box = (x0, x1, z0, z1, lo, hi) => solids.box(x, z, ry, x1 - x0, z1 - z0, y + lo, y + hi, (x0 + x1) / 2, (z0 + z1) / 2),
+			block = (x0, x1, z0, z1, y0, y1, c = ST) => K.add(BX(x1 - x0, y1 - y0, z1 - z0), c, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], m: 5 }),
+			/** A round-headed opening w wide, its spring at y1, with a fan of long stones over it. */
+			arched = (q, y0, w, y1, { fan = 0.34, stone = BELT, frame = TAN } = {}) => {
+				const r = w / 2;
+				K.add(BX(w + 0.16, y1 - y0, 0.1), frame, { p: [q, (y0 + y1) / 2, 0.02] })
+					.add(BX(w, y1 - y0, 0.05), GL, { p: [q, (y0 + y1) / 2, 0.06], m: 4 })
+					.add(new T.CircleGeometry(r + 0.08, 10, 0, Math.PI), frame, { p: [q, y1, 0.08] })
+					.add(hoop(r + 0.06, r + fan, 0.14, 8), stone, { p: [q, y1, 0.04] })
+					.add(BX(w + 0.3, 0.1, 0.18), frame, { p: [q, y0 - 0.05, 0.06] })
+					.add(BX(w, 0.05, 0.05), frame, { p: [q, (y0 + y1) / 2 + 0.1, 0.09] })
+					.add(BX(w + 0.1, 0.08, 0.06), frame, { p: [q, y1, 0.09] });
+			},
+			/** Two arched lights side by side under one tan round head, a colonnette between them. */
+			pair = (q, y0) => {
+				const y1 = y0 + 1.25;
+				K.add(BX(1.36, 1.3, 0.1), TAN, { p: [q, y0 + 0.65, 0.03] })
+					.add(new T.CircleGeometry(0.68, 14, 0, Math.PI), TAN, { p: [q, y0 + 1.3, 0.082] })
+					.add(hoop(0.72, 1.12, 0.16, 10), BELT, { p: [q, y0 + 1.3, 0.05] })
+					.add(hoop(1.12, 1.2, 0.2, 10), DK, { p: [q, y0 + 1.3, 0.06] })
+					.add(BX(1.6, 0.12, 0.22), TAN, { p: [q, y0 - 0.06, 0.08] })
+					.add(CY(0.07, 0.07, 1.1, 6), DK, { p: [q, y0 + 0.6, 0.13] })
+					.add(BX(0.2, 0.12, 0.14), DK, { p: [q, y0 + 1.2, 0.13] })
+					.add(new T.TorusGeometry(0.11, 0.03, 4, 10), DK, { p: [q, y0 + 1.72, 0.1] });
+				[-0.32, 0.32].forEach((e) => K.add(BX(0.44, y1 - y0 - 0.1, 0.05), GL, { p: [q + e, y0 + 0.62, 0.075], m: 4 }).add(new T.CircleGeometry(0.22, 8, 0, Math.PI), DK, { p: [q + e, y1 - 0.03, 0.1] }).add(BX(0.44, 0.05, 0.04), TAN, { p: [q + e, y0 + 0.62, 0.11] }));
+			},
+			/** A narrow square-headed window from y0 up; those at the foot sit on the thicker rough base. */
+			slot = (q, y0, h, w = 0.5) => sash(q, y0 + h / 2, w, h, TAN, { m: 0, n: 1, glass: GL, d: y0 < 1 ? 0.16 : 0 }),
+			/** A wall of wing windows: low ones in the rough base, arched ones above it, square ones under the eaves. */
+			wing = (n, step, { base = 1, second = 5.9 } = {}) => {
+				for (let i = 0; i < n; i++) {
+					const q = (i - (n - 1) / 2) * step;
+					if (base) slot(q, 0.55, 0.9, 0.7);
+					arched(q, 2.85, 0.68, 4.45, { fan: 0.22, stone: DK });
+					slot(q, second, 1.35, 0.68);
+				}
+			},
+			/** Belts and a corbelled eaves cornice round a block. */
+			belts = (x0, x1, z0, z1, top, c = ST) => {
+				block(x0 - 0.16, x1 + 0.16, z0 - 0.16, z1 + 0.16, -1.5, 2.1, c === ST ? DK : '#94795c');
+				[[2.1, 0.2], [5.3, 0.1]].forEach(([h, e]) => block(x0 - e, x1 + e, z0 - e, z1 + e, h, h + 0.16, BELT));
+				block(x0 - 0.12, x1 + 0.12, z0 - 0.12, z1 + 0.12, top - 0.42, top - 0.22, DK);
+				block(x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3, top - 0.18, top, BELT);
+			};
 		O(x, y, z, ry);
-		K.add(BX(15.4, 2, 9.4), '#a99a90', { p: [1.5, -0.4, 0], m: 5 })
-			.add(BX(15, 6.4, 9), pink, { p: [1.5, 3.6, 0], m: 5 })
-			.add(BX(15.4, 0.36, 9.4), pale, { p: [1.5, 6.9, 0] })
-			.add(EX([[-4.5, 0], [4.5, 0], [0, 3.6]], 14.8), pink, { p: [1.5, 7, 0], r: [0, Math.PI / 2, 0], m: 5 });
-		const a = Math.atan2(3.6, 4.5);
-		[-1, 1].forEach((s) => K.add(BX(15.8, 0.24, 6.3), red, { p: [1.5, 8.78, s * 2.4], r: [s * a, 0, 0], m: 3 }));
-		for (let i = 0; i < 4; i++) {
-			const q = -0.4 + i * 2.4;
-			K.add(BX(1.3, 2.4, 0.16), '#3f6f8e', { p: [q, 4.2, 4.5], m: 4 }).add(new T.TorusGeometry(0.78, 0.2, 8, 20, Math.PI), pale, { p: [q, 5.4, 4.52] }).add(BX(0.12, 2.6, 0.24), pale, { p: [q, 4.2, 4.52] });
-		}
-		// the tower
-		K.add(BX(5.6, 17, 5.6), pink, { p: [-6.2, 8, 2.6], m: 5 });
-		[5, 11.6, 16.4].forEach((h) => K.add(BX(6, 0.36, 6), pale, { p: [-6.2, h, 2.6] }));
-		[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([p, q]) =>
-			K.add(CY(0.55, 0.6, 17.4, 14), pink, { p: [-6.2 + p * 2.75, 8.2, 2.6 + q * 2.75], m: 5 }).add(new T.ConeGeometry(0.75, 1.8, 14), red, { p: [-6.2 + p * 2.75, 17.8, 2.6 + q * 2.75] })
-		);
-		for (let i = 0; i < 4; i++) {
-			const M = K.base.clone();
-			K.base.multiply(new T.Matrix4().makeRotationY((i * Math.PI) / 2).setPosition(-6.2, 0, 2.6));
-			[-1.2, 0, 1.2].forEach((q) =>
-				K.add(BX(0.8, 2.9, 0.2), '#3b2f35', { p: [q, 13.6, 2.8] })
-					.add(CY(0.4, 0.4, 0.2, 18), '#3b2f35', { p: [q, 15.05, 2.8], r: [Math.PI / 2, 0, 0] })
-					.add(new T.TorusGeometry(0.48, 0.12, 8, 18, Math.PI), pale, { p: [q, 15.05, 2.88] })
-			);
-			[-0.8, 0.8].forEach((q) => K.add(BX(0.6, 2.2, 0.16), '#3f6f8e', { p: [q, 8.4, 2.8], m: 4 }).add(new T.TorusGeometry(0.36, 0.1, 8, 16, Math.PI), pale, { p: [q, 9.5, 2.86] }));
-			K.base.copy(M);
-		}
-		K.add(SP(0.8, 18, 12), '#e9c46a', { p: [-6.2, 14.6, 2.6], k: 1 }).add(new T.ConeGeometry(4.3, 6.4, 4, 1), red, { p: [-6.2, 19.8, 2.6], r: [0, Math.PI / 4, 0], m: 3 }).add(SP(0.22, 10, 8), '#e9c46a', { p: [-6.2, 23.1, 2.6], k: 1 });
-		// the arched way in
-		K.add(BX(2.4, 2.8, 0.2), '#5b3a2a', { p: [-6.2, 2, 5.42], m: 7 })
-			.add(CY(1.2, 1.2, 0.2, 24), '#5b3a2a', { p: [-6.2, 3.4, 5.42], r: [Math.PI / 2, 0, 0] })
-			.add(new T.TorusGeometry(1.45, 0.3, 10, 26, Math.PI), pale, { p: [-6.2, 3.4, 5.5] })
-			.add(new T.TorusGeometry(1.95, 0.2, 10, 26, Math.PI), pink, { p: [-6.2, 3.4, 5.5] });
+
+		// ── the walls and roofs of the wings
+		// the nave behind the entrance runs from the front to the south range; its ridge stands over the door
+		block(-3, 4.4, -9.9, 9.3, -1.5, 9);
+		block(-3.14, 4.54, -9.9, 9.44, -1.5, 0.9, DK);
+		roof(-3.35, 4.75, -10.2, 9.32, 8.98, 2.95, RED, { turn: 1, hi: 0 });
+		block(4.3, 4.62, -7, 1.2, 8.62, 8.98, BELT);
+		// west wing (right), four bays with a hipped roof
+		block(4.4, 11, 1.2, 7.2, -1.5, 8.4);
+		belts(4.42, 11, 1.2, 7.2, 8.4);
+		roof(2.2, 11.32, 0.88, 7.52, 8.4, 2.5, RED, { lo: 0 });
+		// east wing (left), behind the tower
+		block(-11.2, -5, 0.8, 6.4, -1.5, 8.4);
+		belts(-11.2, -5, 0.8, 6.4, 8.4);
+		roof(-11.52, -4, 0.48, 6.72, 8.4, 2.4, RED, { hi: 0 });
+		// east range, of paler stone, and the south range that joins it to the nave
+		block(-8.9, -3, -10.2, 0.8, -1.5, 8.4, EAST);
+		belts(-8.9, -3, -10.2, 0.8, 8.4, EAST);
+		[[-9.22, -5.2]].forEach(([a, b]) => {
+			roof(a, b + 1.2, -10.4, 2, 8.4, 1.5, RED, { turn: 1, hi: 0 });
+			block(a + 3.2, b + 1.4, -8, 0.4, 8.4, 9, '#9f9a92');
+		});
+		// the flat roof over the court, with its plant
+		block(-6.3, -2.6, -7.6, 2.6, 8.4, 9.75, '#b9b5ad');
+		block(-6.4, -2.5, -7.7, 2.7, 9.7, 9.86, '#d6d3cb');
+		[[-5.2, -1, 1.1, 0.8, 1.6], [-4, -3.2, 0.8, 0.5, 0.8], [-5.2, -5.4, 1, 0.6, 1], [-4.2, 1.4, 0.8, 0.7, 0.8]].forEach(([p, q, w, h, d]) => K.add(BX(w, h, d), '#a3a7a6', { p: [p, 9.86 + h / 2, q] }));
+		// south wing, across the back
+		block(-8.9, 7.2, -15, -10.1, -1.5, 8.4);
+		belts(-8.9, 7.2, -15, -10.1, 8.4);
+		roof(-9.22, 7.52, -15.32, -9.78, 8.4, 2.3, RED);
+		[-6.45, 4.75].forEach((q) => K.add(CY(0.03, 0.12, 0.5, 6), RED, { p: [q, 10.95, -12.55] }));
+
+		// ── windows, side by side with the photographs of each side
+		put(7.9, 0, 7.2, 0, () => {
+			// west wing, north side: arched heads above, tall ones with a transom below
+			for (let i = 0; i < 4; i++) {
+				const q = -1.75 + i * 1.5;
+				arched(q, 5.75, 0.66, 7.05, { fan: 0.26 });
+				slot(q, 2.85, 1.35, 0.8);
+				slot(q, 4.4, 0.55, 0.8);
+				slot(q, 0.55, 0.9, 0.8);
+			}
+		});
+		put(11, 0, 4.2, Math.PI / 2, () => [-1.7, 0, 1.7].forEach((q) => { arched(q, 5.75, 0.66, 7.05, { fan: 0.26 }); slot(q, 2.85, 2.1, 0.8); slot(q, 0.55, 0.9, 0.8); }));
+		put(8.2, 0, 1.2, Math.PI, () => [-1.8, 0, 1.6].forEach((q) => { arched(q, 5.75, 0.66, 7.05, { fan: 0.26 }); slot(q, 2.85, 2.1, 0.8); slot(q, 0.55, 0.9, 0.8); }));
+		put(4.4, 0, -2.9, Math.PI / 2, () => {
+			// the book stacks: tall slits, one above the other, the middle row ending in an arch
+			[-2.7, 0, 2.5].forEach((q, k) => {
+				[1, 2.75, 4.5].forEach((h) => slot(-q, h, 1.4, 0.46));
+				if (k === 1) arched(-q, 6.25, 0.46, 7.3, { fan: 0.3 });
+				else slot(-q, 6.25, 1.3, 0.46);
+			});
+		});
+		put(-0.85, 0, -15, Math.PI, () => wing(10, 1.52));
+		put(7.2, 0, -12.55, Math.PI / 2, () => wing(3, 1.45));
+		put(-8.9, 0, -12.65, -Math.PI / 2, () => wing(3, 1.4));
+		put(-8.9, 0, -4.6, -Math.PI / 2, () => wing(6, 1.6));
+		put(-11.2, 0, 3.6, -Math.PI / 2, () => [-1.6, 0, 1.6].forEach((q) => { arched(q, 5.75, 0.66, 7.05, { fan: 0.26 }); slot(q, 2.85, 2, 0.8); slot(q, 0.55, 0.9, 0.8); }));
+		put(-9.3, 0, 6.4, 0, () => [-0.9, 0.7].forEach((q) => { arched(q, 5.75, 0.62, 7.05, { fan: 0.26 }); slot(q, 2.85, 2, 0.74); slot(q, 0.55, 0.9, 0.7); }));
+		put(-10.1, 0, 0.8, Math.PI, () => { arched(0, 5.75, 0.6, 7.05, { fan: 0.26 }); slot(0, 2.85, 2, 0.7); });
+		// green downpipes at the corners
+		[[4.62, -6.9], [11.2, 1], [-9.1, 0.6], [7.4, -9.9]].forEach(([p, q]) => K.add(CY(0.07, 0.07, 8, 5), '#6a5145', { p: [p, 4.2, q] }).add(BX(0.24, 0.3, 0.24), PATINA, { p: [p, 7.9, q] }));
+
+		// ── the entrance front
+		const c = 0.7;
+		flat([[-3, 9, 9.3], [4.4, 9, 9.3], [c, 11.7, 9.3]], ST, { m: 5 });
+		[-1, 1].forEach((s) => bar([c + s * 4.05, 8.86, 9.32], [c, 11.85, 9.32], 0.17, BELT, 6));
+		K.add(SP(0.24, 8, 6), BELT, { p: [c, 12.1, 9.32] }).add(new T.TorusGeometry(0.2, 0.06, 4, 10), DK, { p: [c, 10.9, 9.32] });
+		put(c, 0, 9.3, 0, () => {
+			// four slits with green louvres in the gable
+			[-0.9, -0.32, 0.32, 0.9].forEach((q) => K.add(BX(0.24, 0.95, 0.06), PATINA, { p: [q, 9.75, 0.02] }).add(BX(0.4, 0.14, 0.1), DK, { p: [q, 10.3, 0.03] }));
+			[-2.05, 0, 2.05].forEach((q) => pair(q, 5.75));
+			// the frieze: a stone tablet between runs of chequer work
+			K.add(BX(7.4, 0.2, 0.24), BELT, { p: [0, 5.3, 0.06] }).add(BX(7.3, 0.1, 0.14), BELT, { p: [0, 4.6, 0.04] }).add(BX(2.7, 0.42, 0.12), TAN, { p: [0, 4.92, 0.04] });
+			for (let i = 0; i < 26; i++) {
+				const q = -3.44 + (i % 13) * 0.18 + (i > 12 ? 4.98 : 0);
+				[0, 1].forEach((k) => K.add(BX(0.17, 0.17, 0.05), (i + k) % 2 ? TAN : DK, { p: [q, 4.83 + k * 0.18, 0.03] }));
+			}
+			// the great arch: a fan of long stones about a moulded round head
+			for (let i = 0; i < 19; i++) {
+				const a = ((i + 0.5) / 19) * Math.PI;
+				K.add(CY(0.155, 0.105, 0.78, 4).rotateY(Math.PI / 4), i % 2 ? '#a18a74' : ST, { p: [Math.cos(a) * 1.72, 2.55 + Math.sin(a) * 1.72, 0.05], r: [0, 0, a - Math.PI / 2] });
+			}
+			K.add(hoop(2.1, 2.24, 0.26, 16), BELT, { p: [0, 2.55, 0.05] })
+				.add(hoop(1.16, 1.34, 0.36, 14), TAN, { p: [0, 2.55, 0.06] })
+				.add(hoop(1, 1.16, 0.22, 14), '#b39b80', { p: [0, 2.55, 0.03] })
+				.add(new T.CircleGeometry(1.02, 18, 0, Math.PI), '#26343b', { p: [0, 2.55, 0.07], m: 4 })
+				.add(BX(2.04, 1.66, 0.06), '#26343b', { p: [0, 1.72, 0.05], m: 4 })
+				.add(BX(2.04, 0.1, 0.12), '#1f2a30', { p: [0, 2.55, 0.1] });
+			[-0.34, 0.34].forEach((q) => K.add(BX(0.62, 1.62, 0.08), '#6b4032', { p: [q, 1.72, 0.09], m: 7 }).add(BX(0.36, 1.1, 0.04), '#2d3a40', { p: [q, 1.86, 0.14], m: 4 }).add(BX(0.04, 0.5, 0.06), '#d9d4c6', { p: [q * 0.3, 1.7, 0.17], k: 1 }));
+			for (let i = 1; i < 6; i++) bar([0, 2.6, 0.1], [Math.cos((i * Math.PI) / 6) * 0.98, 2.6 + Math.sin((i * Math.PI) / 6) * 0.98, 0.1], 0.018, '#1f2a30', 4);
+			K.add(SP(0.13, 8, 6), '#ffe9b8', { p: [0, 3.05, 0.35], m: 6 }).add(BX(0.03, 0.35, 0.03), '#1f2a30', { p: [0, 3.3, 0.35] });
+			// clustered shafts on both sides of the door
+			[-1, 1].forEach((s) => {
+				[1.12, 1.3, 1.48].forEach((q, i) => K.add(CY(0.085, 0.085, 1.5, 7), TAN, { p: [s * q, 1.7, 0.2 - i * 0.05] }));
+				K.add(BX(0.62, 0.16, 0.36), DK, { p: [s * 1.32, 2.5, 0.12] }).add(BX(0.62, 0.14, 0.36), DK, { p: [s * 1.32, 0.95, 0.12] });
+				// a small arched niche beside it, with a window and a bronze plate
+				K.add(hoop(0.36, 1.02, 0.12, 10), '#a18a74', { p: [s * 2.86, 2.75, 0.03] }).add(hoop(0.28, 0.38, 0.18, 8), TAN, { p: [s * 2.86, 2.75, 0.04] })
+					.add(new T.CircleGeometry(0.28, 10, 0, Math.PI), GL, { p: [s * 2.86, 2.75, 0.08], m: 4 }).add(BX(0.56, 0.5, 0.05), GL, { p: [s * 2.86, 2.5, 0.05], m: 4 })
+					.add(BX(0.42, 0.42, 0.08), '#4d5a4e', { p: [s * 2.86, 1.85, 0.05] });
+			});
+			// broad steps between low walls
+			for (let i = 0; i < 5; i++) K.add(BX(3.6 + i * 0.1, 0.18 * (5 - i) + 0.6, 0.4), i % 2 ? '#bdb4a4' : '#c9c0b0', { p: [0, (0.18 * (5 - i)) / 2 - 0.3, 0.5 + i * 0.38], m: 5 });
+			[-1, 1].forEach((s) => K.add(BX(1.1, 1.6, 0.9), '#b3a896', { p: [s * 2.45, 0.1, 0.55], m: 5 }).add(BX(1.24, 0.14, 1.04), '#cfc6b5', { p: [s * 2.45, 0.92, 0.55] }));
+			bar([0, 1.7, 0.5], [0, 0.9, 2.3], 0.03, '#6b4032');
+			[[1.7, 0.5, 1], [0.9, 2.3, 0]].forEach(([h, q, b]) => bar([0, b * 0.8, q], [0, h, q], 0.03, '#6b4032'));
+		});
+		// the turret at the right of the front: eight sides, a stepped roof of stone slabs
+		put(5.1, 0, 8.05, Math.PI / 8, () => {
+			const eight = (r, h, q, col, r2 = r) => K.add(CY(r2, r, h, 8), col, { p: [0, q, 0], m: 5 });
+			eight(1.55, 3.6, 0.3, DK);
+			eight(1.42, 6.6, 5.3, ST);
+			[[2.1, 1.6], [5.3, 1.56], [8.45, 1.62], [8.62, 1.74]].forEach(([h, r]) => eight(r, 0.16, h, BELT));
+			for (let i = 0; i < 8; i++) K.add(CY(1.62 - i * 0.2, 1.8 - i * 0.2, 0.25, 8), i % 2 ? '#9a9284' : CAP, { p: [0, 8.8 + i * 0.25, 0] });
+			K.add(SP(0.15, 7, 5), CAP, { p: [0, 10.95, 0] });
+			for (let i = 0; i < 5; i++) put(0, 0, 0, (i - 1) * (Math.PI / 4) + Math.PI / 8, () => {
+				const f = 1.42 * Math.cos(Math.PI / 8);
+				put(0, 0, f, 0, () => {
+					K.add(BX(0.6, 1.5, 0.08), TAN, { p: [0, 6.55, 0.02] }).add(BX(0.44, 1.36, 0.05), GL, { p: [0, 6.55, 0.05], m: 4 }).add(hoop(0.26, 0.34, 0.1, 6), TAN, { p: [0, 7.42, 0.03] }).add(new T.CircleGeometry(0.27, 8, 0, Math.PI), DK, { p: [0, 7.42, 0.05] });
+					slot(0, 2.6, 1.3, 0.44);
+					slot(0, 4.3, 0.56, 0.44);
+				});
+				put(0, 0, 1.55 * Math.cos(Math.PI / 8), 0, () => sash(0, 1, 0.44, 0.8, TAN, { m: 0, n: 1, glass: GL }));
+			});
+		});
+
+		// ── the bell tower at the left of the front
+		put(-5.2, 0, 7.5, 0, () => {
+			block(-2.42, 2.42, -2.42, 2.42, -1.5, 2.1, DK);
+			block(-2.3, 2.3, -2.3, 2.3, 2, 5.3);
+			[[2.5, 2.1, 0.16], [2.44, 5.1, 0.2], [2.36, 5.3, 0.18], [2.24, 5.48, 0.16]].forEach(([r, h, t]) => block(-r, r, -r, r, h, h + t, BELT));
+			block(-1.95, 1.95, -1.95, 1.95, 5.3, 9.1);
+			// the open bell stage: dark inside, its walls only above and below the openings
+			block(-1.55, 1.55, -1.55, 1.55, 9, 15, '#2e2826');
+			block(-1.95, 1.95, -1.95, 1.95, 14.95, 15.3);
+			block(-1.6, 1.6, -1.6, 1.6, 15.2, 16.5, '#2e2826');
+			block(-2, 2, -2, 2, 16.35, 16.9);
+			for (let i = 0; i < 4; i++) put(0, 0, 0, (i * Math.PI) / 2, () => {
+				put(0, 0, 2.3, 0, () => { if (i !== 1) [-0.8, 0.8].forEach((q) => { slot(q, 2.6, 1.7, 0.56); if (i !== 2) slot(q, 0.5, 0.9, 0.56); }); });
+				put(0, 0, 1.95, 0, () => {
+					pair(0, 5.95);
+					K.add(BX(3.9, 0.16, 0.16), BELT, { p: [0, 9.1, 0.02] });
+					// three tall arches with bars across them
+					K.add(slab((p) => p.moveTo(-1.95, 9.1).lineTo(1.95, 9.1).lineTo(1.95, 15).lineTo(-1.95, 15).lineTo(-1.95, 9.1), [-1.02, 0, 1.02].map((q) => arch(q, 0.78, 9.3, 13.6)), 0.3), ST, { p: [0, 0, -0.16], m: 5 });
+					[-1.02, 0, 1.02].forEach((q) => {
+						K.add(hoop(0.39, 0.51, 0.2, 7), TAN, { p: [q, 13.6, 0] }).add(hoop(0.56, 0.82, 0.08, 7), BELT, { p: [q, 13.6, 0.02] }).add(BX(0.06, 4.6, 0.06), '#6a5a4d', { p: [q, 11.6, -0.16] });
+						for (let k = 0; k < 6; k++) K.add(BX(0.78, 0.07, 0.07), '#6a5a4d', { p: [q, 9.9 + k * 0.68, -0.16] });
+					});
+					[-1.53, -0.51, 0.51, 1.53].forEach((q) => K.add(CY(0.08, 0.08, 4.1, 6), TAN, { p: [q, 11.4, 0.06] }).add(BX(0.24, 0.16, 0.2), TAN, { p: [q, 13.52, 0.04] }));
+					// a gallery of five little arches under the cornice
+					K.add(BX(3.9, 0.14, 0.2), BELT, { p: [0, 15.32, 0.02] });
+					K.add(slab((p) => p.moveTo(-1.95, 15.3).lineTo(1.95, 15.3).lineTo(1.95, 16.45).lineTo(-1.95, 16.45).lineTo(-1.95, 15.3), [-1.16, -0.58, 0, 0.58, 1.16].map((q) => arch(q, 0.42, 15.42, 15.95)), 0.24), ST, { p: [0, 0, -0.13], m: 5 });
+					[-0.87, -0.29, 0.29, 0.87].forEach((q) => K.add(CY(0.07, 0.07, 0.5, 6), TAN, { p: [q, 15.66, 0.03] }));
+					for (let k = 0; k < 15; k++) K.add(BX(0.13, 0.22, 0.2), DK, { p: [-1.75 + k * 0.25, 16.72, 0.12] });
+					K.add(BX(4.2, 0.18, 0.34), BELT, { p: [0, 16.93, 0.1] });
+				});
+			});
+			// round turrets up the four corners, each with a stepped stone cap and a finial
+			[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([p, q]) => {
+				const X = p * 1.9, Z = q * 1.9;
+				K.add(CY(0.46, 0.56, 11.7, 10), ST, { p: [X, 11.2, Z], m: 5 }).add(CY(0.58, 0.48, 0.3, 10), BELT, { p: [X, 17.05, Z] });
+				for (let k = 0; k < 5; k++) K.add(CY(0.44 - k * 0.09, 0.56 - k * 0.09, 0.26, 9), k % 2 ? '#9a9284' : CAP, { p: [X, 17.33 + k * 0.26, Z] });
+				K.add(CY(0.03, 0.05, 0.4, 5), CAP, { p: [X, 18.7, Z] }).add(SP(0.1, 6, 5), CAP, { p: [X, 18.95, Z] });
+			});
+			// the steep tiled pyramid, flared a little at the eaves
+			for (let i = 0; i < 4; i++) put(0, 0, 0, (i * Math.PI) / 2, () => {
+				flat([[-1.95, 16.98, 1.95], [1.95, 16.98, 1.95], [1.5, 17.9, 1.5], [-1.5, 17.9, 1.5]], RED, { m: 3 });
+				flat([[-1.5, 17.9, 1.5], [1.5, 17.9, 1.5], [0, 21.6, 0]], RED, { m: 3 });
+				bar([1.95, 16.98, 1.95], [1.5, 17.9, 1.5], 0.08, '#d56a4a');
+				bar([1.5, 17.9, 1.5], [0, 21.6, 0], 0.08, '#d56a4a');
+			});
+			K.add(SP(0.16, 8, 6), RED, { p: [0, 21.65, 0] }).add(CY(0.02, 0.06, 0.6, 5), RED, { p: [0, 22, 0] });
+			// the bronze tablet of the chimes, on the east side
+			put(-2.3, 0, 0, -Math.PI / 2, () => K.add(BX(1.9, 0.5, 0.08), PATINA, { p: [0, 2.32, 0.24] }));
+		});
+
+		// ── the west court: a round oriel with a green cap in the corner, and the stair turret with its porch
+		K.add(CY(0.95, 1.05, 5.4, 14), ST, { p: [5.2, 2.2, 0.75], m: 5 }).add(CY(1.06, 0.96, 0.3, 14), BELT, { p: [5.2, 4.95, 0.75] }).add(CY(0.98, 0.98, 1.6, 14), ST, { p: [5.2, 5.8, 0.75], m: 5 })
+			.add(CY(1.12, 1.12, 0.14, 14), BELT, { p: [5.2, 6.62, 0.75] }).add(CY(0.04, 1.14, 1.45, 14), PATINA, { p: [5.2, 7.4, 0.75] });
+		[0.35, 0.95, 1.55, 2.15].forEach((a) => put(5.2, 0, 0.75, a, () => put(0, 0, 0.96, 0, () => slot(0, 5.35, 0.9, 0.34))));
+		put(5.2, 0, 0.75, 1.1, () => put(0, 0, 1.0, 0, () => slot(0, 1.2, 1.3, 0.4)));
+		put(5.4, 0, -8.3, Math.PI / 8, () => {
+			K.add(CY(1.36, 1.4, 3.4, 8), DK, { p: [0, 0.4, 0], m: 5 }).add(CY(1.26, 1.26, 9.2, 8), ST, { p: [0, 6.2, 0], m: 5 });
+			[[2.1, 1.42], [8.7, 1.38], [10.75, 1.42]].forEach(([h, r]) => K.add(CY(r, r, 0.16, 8), BELT, { p: [0, h, 0] }));
+			K.add(CY(0.03, 1.42, 2.4, 8), RED, { p: [0, 12.02, 0], m: 3 }).add(SP(0.12, 6, 5), RED, { p: [0, 13.25, 0] });
+			for (let i = 0; i < 8; i++) put(0, 0, 0, (i * Math.PI) / 4 + Math.PI / 8, () => put(0, 0, 1.17, 0, () => {
+				K.add(BX(0.36, 0.9, 0.06), TAN, { p: [0, 9.6, 0.02] }).add(BX(0.26, 0.86, 0.05), GL, { p: [0, 9.6, 0.04], m: 4 }).add(new T.CircleGeometry(0.18, 8, 0, Math.PI), TAN, { p: [0, 10.05, 0.05] });
+				if (i === 1) [6.6, 4, 2.4].forEach((h) => slot(0, h, 0.95, 0.3));
+			}));
+		});
+		// the porch: a small gable with a deep arch, facing west like the turret
+		put(6.6, 0, -9.35, Math.PI / 2, () => {
+			K.add(BX(1.9, 4.2, 1.7), ST, { p: [0, 1, -0.6], m: 5 });
+			flat([[-0.95, 3.1, 0.25], [0.95, 3.1, 0.25], [0, 3.85, 0.25]], ST, { m: 5 });
+			[-1, 1].forEach((s) => { bar([s * 1.05, 3.05, 0.27], [0, 3.95, 0.27], 0.09, BELT); flat(s > 0 ? [[1.05, 3.06, 0.3], [1.05, 3.06, -1.4], [0, 3.94, -1.4], [0, 3.94, 0.3]] : [[-1.05, 3.06, -1.4], [-1.05, 3.06, 0.3], [0, 3.94, 0.3], [0, 3.94, -1.4]], CAP, { m: 5 }); });
+			K.add(BX(1.1, 1.8, 0.08), '#2b2421', { p: [0, 1.2, 0.24] }).add(new T.CircleGeometry(0.55, 12, 0, Math.PI), '#2b2421', { p: [0, 2.1, 0.285] }).add(hoop(0.55, 0.88, 0.16, 10), BELT, { p: [0, 2.1, 0.27] });
+			K.add(BX(1.5, 0.3, 0.5), '#c9c0b0', { p: [0, 0.1, 0.5] });
+		});
+		// a chimney by the tower, one at the end of the west wing
+		block(-7.9, -7.1, 1.6, 2.4, 9.4, 12, ST);
+		block(-8, -7, 1.5, 2.5, 12, 12.2, BELT);
+		block(9.4, 10.1, 1.7, 2.4, 9, 10.9, ST);
 		K.base.identity();
-		solids.box(x, z, ry, 15.8, 10, y - 3, y + 7.2, 1.5, 0);
-		solids.box(x, z, ry, 15.8, 5, y + 7, y + 10.8, 1.5, 0);
-		solids.box(x, z, ry, 6.9, 7, y - 3, y + 19, -6.2, 2.6);
-		solids.box(x, z, ry, 4, 4, y + 18, y + 23.3, -6.2, 2.6);
+
+		box(-3.2, 4.6, -10, 9.6, -3, 9.1);
+		solidRoof(box, -3.35, 4.75, -10.2, 9.5, 9, 3, { turn: 1, hi: 0 });
+		box(4, 11.35, 0.9, 7.5, -3, 8.5);
+		solidRoof(box, 2.2, 11.32, 0.88, 7.52, 8.4, 2.5, { lo: 0 });
+		box(-11.5, -4, 0.5, 6.7, -3, 8.5);
+		solidRoof(box, -11.52, -4, 0.48, 6.72, 8.4, 2.4, { hi: 0 });
+		box(-9.2, -3, -10.4, 0.8, -3, 8.5);
+		solidRoof(box, -9.22, -4, -10.4, 2, 8.4, 1.5, { turn: 1, hi: 0 });
+		box(-6.5, -2.4, -7.8, 2.8, 8, 10.6);
+		box(-9.2, 7.5, -15.3, -9.8, -3, 8.5);
+		solidRoof(box, -9.22, 7.52, -15.32, -9.78, 8.4, 2.3);
+		box(-7.7, -2.7, 5, 10, -3, 5.6);
+		box(-7.7, -2.7, 5, 10, 5.6, 17.3);
+		box(-7, -3.4, 5.7, 9.3, 17.2, 19.2);
+		box(-6.2, -4.2, 6.5, 8.5, 19, 22.2);
+		const spot = (px, pz, r, hi) => solids.round(x + px * Math.cos(ry) + pz * Math.sin(ry), z - px * Math.sin(ry) + pz * Math.cos(ry), r, y - 3, y + hi);
+		spot(5.1, 8.05, 1.75, 10.9);
+		spot(5.2, 0.75, 1.15, 8.1);
+		spot(5.4, -8.3, 1.45, 13.3);
+		box(5.4, 7, -10.4, -8.3, -3, 4);
+		box(-8, -7, 1.5, 2.5, 8, 12.3);
+		box(9.3, 10.2, 1.6, 2.5, 8, 11);
+		box(c - 1.95, c + 1.95, 9.3, 10.5, -3, 0.9);
+		box(c - 1.95, c + 1.95, 10.5, 11.4, -3, 0.4);
+		[-1, 1].forEach((s) => box(c + s * 2.45 - 0.62, c + s * 2.45 + 0.62, 9.3, 10.4, -3, 1));
 	};
-	/** Alma Mater: a robed figure with her arms open, Learning and Labor behind her. */
+	/**
+	 * Alma Mater, after photographs from both sides: she stands forward on a pedestal of her own with open arms;
+	 * behind her is the empty throne, and over its back Labor (a workman in an apron, on the viewer's left) and
+	 * Learning (a woman in classical dress, on the right) clasp hands. Restored bronze on dark granite.
+	 */
 	const alma = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
-			br = '#96714a',
-			dk = '#7a5a3b';
+			br = '#7a5846',
+			dk = '#573d32',
+			hi = '#8d6a54',
+			stone = '#5a5a5e',
+			TOP = 2.35,
+			B1 = { k: 1 },
+			/** A body part: rings through the points [x, y, z, half-width, half-height], the last two across its way. */
+			limb = (P, c = br, seg = 9, per = 3) => {
+				const C = new T.CatmullRomCurve3(P.map((p) => new T.Vector3(p[0], p[1], p[2]))),
+					n = (P.length - 1) * per,
+					across = new T.Vector3(1, 0, 0),
+					// at each ring: its middle, the two ways across it, and half its size in both
+					R = Array.from({ length: n + 1 }, (_, k) => {
+						const t = k / n, d = C.getTangent(t), f = Math.min(P.length - 1.0001, t * (P.length - 1)), i = Math.floor(f), e = f - i, s = new T.Vector3(0, 1, 0).cross(d);
+						if (s.length() > 0.3) across.copy(s.multiplyScalar(s.dot(across) < 0 ? -1 : 1).normalize());
+						const m = (q) => (P[i][q] ?? P[i][3]) + ((P[i + 1][q] ?? P[i + 1][3]) - (P[i][q] ?? P[i][3])) * e, side = across.clone().addScaledVector(d, -across.dot(d)).normalize();
+						return [C.getPoint(t), side, d.clone().cross(side).normalize(), m(3), m(4)];
+					});
+				// both ends are closed
+				R.unshift([...R[0].slice(0, 3), 0, 0]);
+				R.push([...R[n + 1].slice(0, 3), 0, 0]);
+				K.add(cloth(seg, n + 2, (u, v) => {
+					const [q, side, up, w, h] = R[Math.round(v * (n + 2))];
+					return q.clone().addScaledVector(side, Math.cos(u * TAU) * w).addScaledVector(up, -Math.sin(u * TAU) * h).toArray();
+				}), c, B1);
+			},
+			/** Cloth hanging round the body in folds: rows of [height, half-width, half-depth, depth of fold]. `from` and `to` leave it open. */
+			drape = (R, n, c = br, { from = 0, to = 1, seg = n * 4 } = {}) => {
+				const side = (flip) => K.add(cloth(seg, (R.length - 1) * 2, (u, v) => {
+					const f = Math.min(0.9999, 1 - v) * (R.length - 1), i = Math.floor(f), e = f - i, m = (k) => R[i][k] + (R[i + 1][k] - R[i][k]) * e,
+						a = (from + (flip ? 1 - u : u) * (to - from)) * TAU, k = 1 + m(3) * (Math.cos(a * n) + 0.4 * Math.cos(a * n * 0.5 + 1));
+					return [Math.sin(a) * m(1) * k, m(0), Math.cos(a) * m(2) * k];
+				}), c, B1);
+				side(false);
+				// an open cloth is seen from inside too
+				if (to - from < 1) side(true);
+			},
+			/** A head looking along +z: brow, nose, lips, chin, ears, and hair that is short (`man`) or gathered at the back. */
+			head = (r, man) => {
+				K.add(SP(r, 14, 11), br, { s: [0.84, 1.12, 0.96], ...B1 }).add(SP(r * 0.5, 9, 7), br, { p: [0, -r * 0.62, r * 0.42], s: [1.05, 0.8, 0.9], ...B1 })
+					.add(BX(r * 0.2, r * 0.46, r * 0.24), br, { p: [0, -r * 0.08, r * 0.9], r: [-0.2, 0, 0], ...B1 }).add(BX(r * 0.42, r * 0.09, r * 0.12), dk, { p: [0, -r * 0.5, r * 0.86], ...B1 })
+					.add(BX(r * 0.9, r * 0.08, r * 0.2), br, { p: [0, r * 0.24, r * 0.82], ...B1 });
+				[-1, 1].forEach((s) => K.add(SP(r * 0.13, 6, 5), dk, { p: [s * r * 0.34, r * 0.1, r * 0.82], ...B1 }).add(SP(r * 0.2, 6, 5), br, { p: [s * r * 0.84, 0, 0], s: [0.5, 1, 0.8], ...B1 }));
+				K.add(SP(r * 1.06, 14, 8), dk, { p: [0, r * 0.26, -r * 0.16], s: [0.88, 1, 0.96], r: [-0.35, 0, 0], ...B1 });
+				if (man) for (let i = 0; i < 9; i++) K.add(SP(r * 0.2, 5, 4), dk, { p: [Math.sin(i * 2.4) * r * 0.55, r * (1.12 - (i % 3) * 0.06), r * (0.42 - (i % 4) * 0.3)], ...B1 });
+				else {
+					for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; K.add(SP(r * 0.21, 6, 5), dk, { p: [Math.sin(a) * r * 0.86, r * (0.42 + 0.44 * Math.cos(a)), r * 0.74 * Math.cos(a)], ...B1 }); }
+					K.add(SP(r * 0.46, 8, 7), dk, { p: [0, -r * 0.05, -r * 1.12], ...B1 });
+				}
+			},
+			/** An open hand at the end of an arm, palm up. */
+			hand = (px, py, pz, a, s) => put(px, py, pz, a, () => {
+				K.add(SP(0.1, 8, 6), br, { p: [0, 0, 0.08], s: [0.85, 0.42, 1.2], ...B1 });
+				for (let i = 0; i < 4; i++) limb([[(i - 1.5) * 0.045, 0, 0.17, 0.022], [(i - 1.5) * 0.055, 0.02, 0.27, 0.02], [(i - 1.5) * 0.06, 0.055, 0.34, 0.014]], br, 5, 1);
+				limb([[s * 0.07, 0.01, 0.05, 0.026], [s * 0.13, 0.06, 0.13, 0.022], [s * 0.15, 0.1, 0.19, 0.014]], br, 5, 1);
+			});
 		O(x, y, z, ry);
-		const robe = (px, pz, h, w) =>
-			K.add(LA([[w, 0], [w * 0.92, h * 0.12], [w * 0.68, h * 0.45], [w * 0.5, h * 0.64], [w * 0.62, h * 0.78], [w * 0.5, h * 0.9], [w * 0.17, h * 0.95], [0.01, h * 0.96]], 22), br, { p: [px, 2, pz], k: 1 });
-		const head = (px, py, pz, r) =>
-			K.add(SP(r, 18, 14), br, { p: [px, py, pz], s: [0.9, 1.1, 0.95], k: 1 })
-				.add(SP(r * 1.08, 14, 10), dk, { p: [px, py + r * 0.22, pz - r * 0.22], k: 1 })
-				.add(SP(r * 0.45, 10, 8), dk, { p: [px, py + r * 0.3, pz - r * 1.2], k: 1 })
-				// brow, eyes, nose, lips and chin, and the hair parted over the forehead
-				.add(BX(r * 0.3, r * 0.42, r * 0.3), br, { p: [px, py - r * 0.05, pz + r * 0.92], r: [0.2, 0, 0], k: 1 })
-				.add(SP(r * 0.24, 8, 6), br, { p: [px, py - r * 0.62, pz + r * 0.68], k: 1 })
-				.add(BX(r * 0.42, r * 0.09, r * 0.2), dk, { p: [px, py - r * 0.38, pz + r * 0.86], k: 1 })
-				.add(BX(r * 0.36, r * 0.1, r * 0.2), dk, { p: [px - r * 0.36, py + r * 0.14, pz + r * 0.8], r: [0, -0.3, 0], k: 1 })
-				.add(BX(r * 0.36, r * 0.1, r * 0.2), dk, { p: [px + r * 0.36, py + r * 0.14, pz + r * 0.8], r: [0, 0.3, 0], k: 1 })
-				.add(CY(r * 0.3, r * 0.36, r * 1.2, 10), br, { p: [px, py - r * 1.3, pz - r * 0.1], k: 1 })
-				.add(TUBE([[px - r * 0.95, py, pz + r * 0.2], [px - r * 0.6, py + r * 0.66, pz + r * 0.62], [px, py + r * 0.86, pz + r * 0.68], [px + r * 0.6, py + r * 0.66, pz + r * 0.62], [px + r * 0.95, py, pz + r * 0.2]], r * 0.2, 16, 7), dk, { k: 1 });
-		K.add(BX(5.4, 0.5, 3.8), '#c4bcae', { p: [0, 0.1, 0], m: 5 })
-			.add(BX(4.6, 1.7, 3), '#b3aca3', { p: [0, 1.1, 0], m: 5 })
-			.add(BX(4.9, 0.2, 3.3), '#d2cabb', { p: [0, 1.95, 0] });
-		sign('alma', 2.6, 0.43, [0, 1.2, 1.52]);
-		robe(0, 0.35, 3.3, 0.95);
-		for (let i = 0; i < 11; i++) {
-			const a = -1.4 + i * 0.28;
-			K.add(TUBE([[Math.sin(a) * 0.9, 2.05, 0.35 + Math.cos(a) * 0.9], [Math.sin(a) * 0.66, 3.3, 0.35 + Math.cos(a) * 0.66], [Math.sin(a) * 0.5, 4.1, 0.35 + Math.cos(a) * 0.5]], 0.055, 8, 5), dk, { k: 1 });
-		}
-		head(0, 5.45, 0.4, 0.36);
+
+		// ── a low step, then two blocks of granite: a wide one behind and a narrower one before it
+		K.add(BX(7.6, 0.4, 6.2), '#c9c2b6', { p: [0, 0.02, 0.1], m: 5 });
+		[[4.1, -0.75, 1.9], [2.45, 0.75, 2.1]].forEach(([w, q, d]) => K.add(BX(w + 0.95, 0.3, d + 0.95), stone, { p: [0, 0.34, q] }).add(BX(w + 0.6, 0.12, d + 0.6), stone, { p: [0, 0.54, q] }).add(CY(w / Math.SQRT2, (w + 0.12) / Math.SQRT2, 1.62, 4).rotateY(Math.PI / 4), '#64646a', { p: [0, 1.37, q], s: [1, 1, (d + 0.06) / (w + 0.06)] }).add(BX(w + 0.02, 0.16, d + 0.02), br, { p: [0, 2.24, q], ...B1 }));
+		sign('alma', 1.95, 0.32, [0, 1.72, 1.84]);
+
+		// ── the throne: a panelled seat, its arms ending in scrolls over lions' legs
+		K.add(BX(1.7, 0.95, 1.1), dk, { p: [0, TOP + 0.45, -0.95], ...B1 }).add(BX(1.9, 0.14, 1.25), br, { p: [0, TOP + 0.98, -0.92], ...B1 }).add(BX(1.8, 1.05, 0.22), br, { p: [0, TOP + 1.5, -1.42], ...B1 }).add(BX(1.5, 0.75, 0.06), dk, { p: [0, TOP + 1.5, -1.3], ...B1 }).add(CY(0.12, 0.12, 1.96, 9), br, { p: [0, TOP + 2.06, -1.42], r: [0, 0, Math.PI / 2], ...B1 });
 		[-1, 1].forEach((s) => {
-			K.add(TUBE([[s * 0.45, 4.75, 0.35], [s * 1.15, 4.62, 0.6], [s * 2.1, 5.0, 0.85]], 0.14, 12, 9), br, { k: 1 })
-				.add(SP(0.15, 10, 8), br, { p: [s * 2.18, 5.04, 0.88], s: [1.2, 0.6, 1], k: 1 })
-				.add(TUBE([[s * 2.2, 5.05, 0.96], [s * 2.36, 5.1, 1], [s * 2.48, 5.06, 1.02]], 0.045, 6, 5), br, { k: 1 })
-				.add(TUBE([[s * 2.22, 5.05, 0.88], [s * 2.4, 5.11, 0.9], [s * 2.54, 5.08, 0.9]], 0.045, 6, 5), br, { k: 1 })
-				.add(TUBE([[s * 2.2, 5.05, 0.8], [s * 2.37, 5.1, 0.8], [s * 2.49, 5.07, 0.79]], 0.045, 6, 5), br, { k: 1 })
-				.add(TUBE([[s * 2.1, 5.06, 0.96], [s * 2.16, 5.18, 1.04], [s * 2.24, 5.24, 1.06]], 0.045, 6, 5), br, { k: 1 })
-				// the sleeves hang from her arms
-				.add(EX([[0, 0.05], [0.5, 0], [0.95, 0.12], [0.93, -0.3], [0.72, -0.85], [0.42, -0.78], [0.12, -0.45]], 0.12, 0.05), br, { p: [s * 0.6, 4.62, 0.5], r: [0, s > 0 ? -0.24 : Math.PI + 0.24, 0], k: 1 });
-			robe(s * 1.25, -0.75, 2.9, 0.6);
-			head(s * 1.25, 5.05, -0.7, 0.32);
+			const X = s * 0.95;
+			K.add(BX(0.24, 0.55, 1.15), br, { p: [X, TOP + 1.32, -0.92], ...B1 }).add(CY(0.23, 0.23, 0.34, 14), hi, { p: [X, TOP + 1.52, -0.3], r: [0, 0, Math.PI / 2], ...B1 }).add(new T.TorusGeometry(0.14, 0.035, 5, 12), dk, { p: [X + s * 0.18, TOP + 1.52, -0.3], r: [0, Math.PI / 2, 0], ...B1 }).add(BX(0.24, 0.16, 1.1), hi, { p: [X, TOP + 1.66, -0.88], ...B1 });
+			limb([[X, TOP + 1.06, -0.55, 0.16, 0.14], [X, TOP + 0.98, -0.12, 0.17, 0.17], [X, TOP + 0.62, -0.02, 0.16, 0.15], [X, TOP + 0.3, -0.2, 0.12, 0.1], [X, TOP + 0.1, -0.12, 0.14, 0.12]], br, 9, 3);
+			K.add(SP(0.17, 8, 6), br, { p: [X, TOP + 0.09, 0], s: [1, 0.62, 1.3], ...B1 });
+			[-1, 0, 1].forEach((i) => K.add(SP(0.055, 5, 4), hi, { p: [X + i * 0.09, TOP + 0.05, 0.2], ...B1 }));
+			K.add(BX(0.05, 0.7, 0.7), br, { p: [s * 0.87, TOP + 0.48, -0.95], ...B1 });
 		});
-		K.add(TUBE([[0.85, 4.35, -0.6], [0, 4.1, -0.45], [-0.85, 4.35, -0.6]], 0.13, 12, 8), br, { k: 1 });
-		// the folds of the other two robes, and the throne behind all three
-		[-1, 1].forEach((s) => {
-			for (let i = 0; i < 8; i++) {
-				const a = -1.3 + i * 0.37;
-				K.add(TUBE([[s * 1.25 + Math.sin(a) * 0.57, 2.05, -0.75 + Math.cos(a) * 0.57], [s * 1.25 + Math.sin(a) * 0.42, 3.2, -0.75 + Math.cos(a) * 0.42], [s * 1.25 + Math.sin(a) * 0.32, 3.8, -0.75 + Math.cos(a) * 0.32]], 0.045, 8, 5), dk, { k: 1 });
-			}
-			K.add(BX(0.34, 3.2, 0.5), dk, { p: [s * 0.86, 3.6, -1.15], k: 1 }).add(SP(0.24, 12, 9), br, { p: [s * 0.86, 5.3, -1.15], k: 1 });
+
+		// ── Alma Mater herself: a high-waisted dress under an open gown with wide sleeves
+		put(0, TOP, 0.85, 0, () => {
+			drape([[0, 0.7, 0.58, 0.05], [0.5, 0.62, 0.5, 0.05], [1.5, 0.5, 0.4, 0.045], [2.45, 0.42, 0.35, 0.035], [2.5, 0.4, 0.33, 0.01], [2.85, 0.44, 0.37, 0.01], [3.1, 0.4, 0.29, 0], [3.24, 0.16, 0.15, 0]], 13, br, { seg: 60 });
+			K.add(new T.TorusGeometry(0.38, 0.03, 5, 28), dk, { p: [0, 2.48, 0], r: [Math.PI / 2, 0, 0], s: [1.05, 0.88, 1], ...B1 }).add(new T.TorusGeometry(0.075, 0.018, 4, 12), hi, { p: [0, 2.92, 0.37], ...B1 });
+			// the gown falls from the shoulders on both sides of the dress and closes behind
+			drape([[0.02, 0.84, 0.7, 0.045], [0.6, 0.75, 0.6, 0.05], [1.6, 0.62, 0.48, 0.045], [2.5, 0.55, 0.42, 0.03], [3, 0.55, 0.38, 0.01], [3.2, 0.36, 0.27, 0], [3.3, 0.19, 0.19, 0]], 11, dk, { from: 0.105, to: 0.895, seg: 48 });
+			[-1, 1].forEach((s) => {
+				// its turned-back edge, from the neck to the hem
+				limb([[s * 0.12, 3.27, 0.16, 0.05, 0.03], [s * 0.31, 3, 0.34, 0.08, 0.04], [s * 0.35, 2.4, 0.36, 0.08, 0.04], [s * 0.4, 1.4, 0.43, 0.08, 0.05], [s * 0.5, 0.04, 0.57, 0.09, 0.06]], hi, 6, 3);
+				limb([[s * 0.36, 3.06, 0, 0.19], [s * 0.7, 2.98, 0.12, 0.16], [s * 0.98, 2.98, 0.3, 0.12], [s * 1.28, 3.08, 0.52, 0.085], [s * 1.42, 3.12, 0.62, 0.062]]);
+				hand(s * 1.42, 3.12, 0.6, s * 0.95, -s);
+				// the sleeve hangs open from the forearm
+				limb([[s * 0.36, 2.94, 0, 0.12, 0.14], [s * 0.68, 2.72, 0.1, 0.25, 0.42], [s * 0.9, 2.62, 0.22, 0.22, 0.52], [s * 1.06, 2.72, 0.34, 0.14, 0.36], [s * 1.14, 2.92, 0.4, 0.1, 0.14]], br, 11, 3);
+				[0, 1, 2].forEach((i) => limb([[s * (0.62 + i * 0.13), 3.02, 0.24 + i * 0.07, 0.03], [s * (0.68 + i * 0.13), 2.7, 0.36 + i * 0.06, 0.035], [s * (0.72 + i * 0.12), 2.3, 0.32 + i * 0.05, 0.02]], hi, 5, 2));
+				K.add(SP(0.12, 7, 5), dk, { p: [s * 0.2, 0.05, 0.62], s: [0.9, 0.5, 1.5], ...B1 });
+			});
+			limb([[0, 3.12, -0.02, 0.15], [0, 3.3, 0, 0.12], [0, 3.46, 0.02, 0.12]]);
+			put(0, 3.62, 0.05, 0, () => head(0.27, 0));
 		});
-		K.add(BX(1.9, 3, 0.3), dk, { p: [0, 3.5, -1.15], k: 1 }).add(CY(0.95, 0.95, 0.3, 24), dk, { p: [0, 5, -1.15], r: [Math.PI / 2, 0, 0], k: 1 }).add(new T.TorusGeometry(0.8, 0.07, 6, 24, Math.PI), br, { p: [0, 5, -0.98], k: 1 });
+
+		// ── Labor, turned to the middle: bare to the waist, a leather apron, a cloth thrown over the stump behind him
+		put(-1.4, TOP, -0.72, 1, () => {
+			[-1, 1].forEach((s) => { limb([[s * 0.17, 1.7, 0, 0.2], [s * 0.2, 1, 0.05 + s * 0.03, 0.17], [s * 0.21, 0.35, 0.02 + s * 0.08, 0.14], [s * 0.21, 0.06, 0.02 + s * 0.09, 0.13]], dk, 9, 3); K.add(SP(0.15, 8, 6), dk, { p: [s * 0.22, 0.07, 0.14 + s * 0.09], s: [0.9, 0.55, 1.7], ...B1 }); });
+			limb([[0, 1.6, 0, 0.36, 0.28], [0, 1.95, 0.01, 0.33, 0.25], [0, 2.35, 0.03, 0.4, 0.27], [0, 2.7, 0.03, 0.46, 0.26], [0, 2.92, 0.02, 0.32, 0.18], [0, 3.02, 0.02, 0.14, 0.13]], br, 14, 3);
+			[-1, 1].forEach((s) => K.add(SP(0.17, 8, 6), hi, { p: [s * 0.17, 2.58, 0.2], s: [1.05, 0.75, 0.5], ...B1 }).add(SP(0.16, 8, 6), br, { p: [s * 0.42, 2.74, 0.02], ...B1 }));
+			drape([[0.82, 0.42, 0.42, 0.05], [1.3, 0.42, 0.38, 0.03], [1.75, 0.4, 0.33, 0.02], [2, 0.36, 0.29, 0]], 5, hi, { from: -0.34, to: 0.34, seg: 22 });
+			K.add(new T.TorusGeometry(0.36, 0.045, 5, 22), dk, { p: [0, 1.96, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.82, 1], ...B1 });
+			// his right hand takes hers over the throne; the left lies across it
+			limb([[0.44, 2.72, 0.05, 0.14], [0.54, 2.34, 0.4, 0.12], [0.53, 2.2, 0.85, 0.09], [0.49, 2.24, 1.32, 0.065]], br, 8, 3);
+			limb([[-0.44, 2.72, 0.05, 0.14], [-0.38, 2.32, 0.34, 0.12], [0.02, 2.14, 0.72, 0.09], [0.4, 2.18, 1.08, 0.065]], br, 8, 3);
+			K.add(SP(0.11, 8, 6), br, { p: [0.48, 2.25, 1.38], s: [1, 0.85, 1.4], ...B1 });
+			limb([[0, 2.95, 0.01, 0.14], [0, 3.2, 0.05, 0.12]], br, 8, 2);
+			put(0, 3.36, 0.08, 0.2, () => head(0.25, 1));
+		});
+		put(-1.68, TOP, -1.27, 0.4, () => { K.add(CY(0.22, 0.34, 1.1, 8), dk, { p: [0, 0.55, 0], ...B1 }); drape([[0, 0.38, 0.36, 0.12], [0.5, 0.36, 0.34, 0.1], [1.15, 0.26, 0.26, 0.05], [1.3, 0.05, 0.05, 0]], 6, br, { seg: 24 }); });
+
+		// ── Learning, turned to him: a pleated peplos, the aegis with its mask on her breast, a mantle from her left shoulder
+		put(1.4, TOP, -0.68, -0.95, () => {
+			drape([[0, 0.5, 0.44, 0.07], [0.6, 0.42, 0.36, 0.07], [1.5, 0.36, 0.3, 0.05], [1.95, 0.32, 0.26, 0.03], [2.3, 0.35, 0.28, 0.02], [2.65, 0.4, 0.26, 0], [2.86, 0.3, 0.19, 0], [2.96, 0.13, 0.12, 0]], 11, br, { seg: 48 });
+			drape([[1.5, 0.45, 0.37, 0.08], [1.75, 0.38, 0.31, 0.05], [2.02, 0.32, 0.26, 0.01]], 12, hi, { seg: 48 });
+			K.add(SP(0.27, 10, 7), dk, { p: [0.02, 2.38, 0.17], s: [1.1, 0.95, 0.5], r: [0, 0, -0.3], ...B1 }).add(SP(0.085, 7, 6), hi, { p: [0.03, 2.4, 0.32], ...B1 });
+			for (let i = 0; i < 7; i++) K.add(SP(0.04, 5, 4), hi, { p: [0.03 + Math.sin(i * 0.9) * 0.16, 2.4 + Math.cos(i * 0.9) * 0.15, 0.28], ...B1 });
+			// left hand on her hip, the mantle over that arm and down her side
+			limb([[0.38, 2.7, 0, 0.13], [0.66, 2.35, -0.04, 0.11], [0.52, 2.06, 0.16, 0.08], [0.3, 2.02, 0.27, 0.06]], br, 8, 3);
+			K.add(SP(0.09, 7, 5), br, { p: [0.24, 2, 0.3], s: [1.3, 0.7, 0.8], ...B1 });
+			limb([[0.3, 2.86, -0.06, 0.14, 0.12], [0.56, 2.52, -0.1, 0.2, 0.26], [0.7, 2.05, -0.06, 0.17, 0.24], [0.6, 1.5, 0.02, 0.15, 0.2], [0.5, 0.75, -0.06, 0.12, 0.2], [0.46, 0.2, -0.12, 0.06, 0.12]], dk, 10, 3);
+			drape([[0.05, 0.58, 0.52, 0.06], [1, 0.52, 0.47, 0.05], [1.7, 0.5, 0.42, 0.04], [2.2, 0.42, 0.35, 0.02], [2.8, 0.38, 0.26, 0]], 8, dk, { from: 0.3, to: 0.72, seg: 20 });
+			limb([[-0.38, 2.7, 0, 0.13], [-0.5, 2.34, 0.36, 0.1], [-0.54, 2.2, 0.78, 0.08], [-0.52, 2.25, 1.26, 0.06]], br, 8, 3);
+			K.add(SP(0.1, 8, 6), hi, { p: [-0.52, 2.27, 1.3], s: [1, 0.85, 1.4], ...B1 });
+			limb([[0, 2.9, 0, 0.12], [0, 3.14, 0.04, 0.1]], br, 8, 2);
+			put(0, 3.3, 0.06, -0.15, () => { head(0.24, 0); K.add(new T.TorusGeometry(0.225, 0.035, 5, 18), hi, { p: [0, 0.1, -0.02], r: [Math.PI / 2 - 0.3, 0, 0], ...B1 }); });
+		});
 		K.base.identity();
-		solids.box(x, z, ry, 5.4, 3.8, y - 2, y + 2);
-		solids.box(x, z, ry, 4.2, 3, y + 1, y + 6);
+		solids.box(x, z, ry, 7.6, 6.2, y - 2, y + 0.22, 0, 0.1);
+		solids.box(x, z, ry, 5.05, 2.85, y - 2, y + 2.33, 0, -0.75);
+		solids.box(x, z, ry, 3.4, 3.05, y - 2, y + 2.33, 0, 0.75);
+		solids.box(x, z, ry, 4.5, 1.9, y + 2, y + 6.1, 0, -0.75);
+		solids.box(x, z, ry, 1.7, 1.4, y + 2, y + 6.35, 0, 0.85);
+		solids.box(x, z, ry, 3.4, 1.1, y + 4.4, y + 5.7, 0, 1.2);
 	};
 	/** The orange Block I, as tall as a person and a half, on a plinth. */
 	const blockI = (x, z, ry) => {

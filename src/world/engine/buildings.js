@@ -462,103 +462,119 @@ export function builders(K, at, solids) {
 		const g = at(x, z);
 		[[7.9, -3, 4], [5.7, 3, 14.6], [3, 14, 34], [5.6, 33, 39], [10.6, 38, 45.6], [5, 45, 49], [1.4, 48, 59.2]].forEach(([r, a, b]) => solids.round(x, z, r * 0.82, g + a * 0.82, g + b * 0.82));
 	};
+	/**
+	 * The University's round dairy barns, after photographs all round them and from the air. The large one has white
+	 * shingled walls over a brick cellar, a shingle roof in two slopes and a white louvred cupola; the smaller one
+	 * behind it has plain upright boards, two rows of small windows and no cupola.
+	 */
 	const barn = (x, z) => {
-		O(x, at(x, z) - 0.3, z);
-		const r = '#c14a38',
-			c = '#fbf3e2';
-		K.add(CY(7.3, 7.5, 1.3, 32), '#a99f92', { p: [0, 0.3, 0], m: 5 })
-			.add(CY(7, 7, 6.6, 32), r, { p: [0, 4, 0], m: 7 })
-			.add(
-				LA(
-					[
-						[8, 6.9],
-						[7.7, 7.2],
-						[6.4, 10.2],
-						[3.6, 12.8],
-						[1.7, 13.8],
-						[1.6, 13.8]
-					],
-					40
-				),
-				'#6f7f8c'
-			)
-			.add(new T.TorusGeometry(7.95, 0.16, 8, 48), c, { p: [0, 6.95, 0], r: [1.5708, 0, 0] });
-		for (let i = 0; i < 16; i++) {
-			const a = (i / 16) * 6.2832;
-			K.add(
-				TUBE(
-					[
-						[Math.sin(a) * 7.85, 7.2, Math.cos(a) * 7.85],
-						[Math.sin(a) * 6.5, 10.25, Math.cos(a) * 6.5],
-						[Math.sin(a) * 3.65, 12.88, Math.cos(a) * 3.65],
-						[Math.sin(a) * 1.7, 13.9, Math.cos(a) * 1.7]
-					],
-					0.06,
-					12,
-					5
-				),
-				'#8b9aa6'
-			);
-			if (i % 4) {
+		const y = at(x, z) - 0.1,
+			W = '#e9e8e0',
+			TRIM = '#fbfaf5',
+			SH = '#6d6661',
+			SH2 = '#746d67',
+			BRICK = '#9a4b3a',
+			GL = '#3a4850',
+			spin = (px, pz, a, r, f) => {
 				const M = K.base.clone();
-				K.base.multiply(new T.Matrix4().makeRotationY(a));
-				win(0, 4.2, 6.96, 0, c, null, 0, 0.9, 1.1);
+				K.base.multiply(new T.Matrix4().makeTranslation(px, 0, pz)).multiply(new T.Matrix4().makeRotationY(a)).multiply(new T.Matrix4().makeTranslation(0, 0, r));
+				f();
 				K.base.copy(M);
-			}
-		}
-		K.add(CY(1.6, 1.6, 2.2, 16), r, { p: [0, 14.8, 0], m: 7 });
-		for (let i = 0; i < 8; i++)
-			K.add(BX(0.7, 1.1, 0.1), '#5b3a2a', {
-				p: [Math.sin(i * 0.785) * 1.58, 14.8, Math.cos(i * 0.785) * 1.58],
-				r: [0, i * 0.785, 0],
-				m: 7
-			});
-		K.add(new T.ConeGeometry(2.3, 2, 16), '#6f7f8c', { p: [0, 16.9, 0] })
-			.add(CY(0.05, 0.05, 1.8, 6), '#4d4a52', { p: [0, 18.5, 0] })
-			.add(
-				EX(
-					[
-						[-0.7, 0],
-						[0.5, 0.24],
-						[0.5, -0.24]
-					],
-					0.05
-				),
-				'#e9c46a',
-				{ p: [0, 19, 0] }
-			);
-		K.add(BX(3.8, 4.6, 0.5), c, { p: [0, 2.8, 6.95] })
-			.add(BX(3.3, 4.2, 0.2), r, { p: [0, 2.6, 7.18], m: 7 })
-			.add(BX(0.14, 4.2, 0.1), c, { p: [0, 2.6, 7.3] });
-		[-1, 1].forEach((s) =>
-			K.add(BX(0.16, 4.4, 0.1), c, { p: [s * 0.82, 2.6, 7.3], r: [0, 0, 0.36] }).add(BX(0.16, 4.4, 0.1), c, {
-				p: [s * 0.82, 2.6, 7.31],
-				r: [0, 0, -0.36]
-			})
-		);
-		[
-			[11.6, -1, 15],
-			[13.4, -6.2, 11.5]
-		].forEach(([a, b, h]) => {
-			K.add(CY(2.3, 2.3, h, 28), '#d9dcd6', { p: [a, h / 2, b], m: 5 })
-				.add(SP(2.32, 24, 14), '#8b9aa6', { p: [a, h, b], s: [1, 0.8, 1] })
-				.add(BX(0.5, h, 0.25), '#b7bab5', { p: [a, h / 2, b + 2.35] });
-			for (let i = 1; i < h / 1.4; i++)
-				K.add(new T.TorusGeometry(2.32, 0.045, 5, 32), '#9aa0a0', { p: [a, i * 1.4, b], r: [1.5708, 0, 0] });
+			},
+			pane = (h, w, t, nx, ny) => {
+				K.add(BX(w + 0.24, t + 0.24, 0.12), TRIM, { p: [0, h, 0.02] }).add(BX(w, t, 0.05), GL, { p: [0, h, 0.07], m: 4 }).add(BX(w + 0.36, 0.1, 0.2), TRIM, { p: [0, h - t / 2 - 0.14, 0.06] });
+				for (let i = 1; i < nx; i++) K.add(BX(0.04, t, 0.04), TRIM, { p: [(i / nx - 0.5) * w, h, 0.1] });
+				for (let i = 1; i < ny; i++) K.add(BX(w, i * 2 === ny ? 0.09 : 0.04, 0.04), TRIM, { p: [0, h + (i / ny - 0.5) * t, 0.1] });
+			},
+			/** Bands of shingles between the points of a profile, each lapping over the one below. */
+			shingles = (P, px, pz, n) => {
+				for (let i = 0; i < P.length - 1; i++) {
+					const [[a, h], [b, k]] = [P[i], P[i + 1]], m = Math.max(1, Math.round(Math.hypot(a - b, k - h) / 0.62));
+					for (let j = 0; j < m; j++) {
+						const r0 = a + ((b - a) * j) / m, r1 = a + ((b - a) * (j + 1)) / m, h0 = h + ((k - h) * j) / m, h1 = h + ((k - h) * (j + 1)) / m;
+						K.add(CY(r1, r0 + 0.05, h1 - h0 + 0.02, n, true), (i + j) % 2 ? SH : SH2, { p: [px, (h0 + h1) / 2, pz], m: 3 });
+					}
+				}
+			};
+		O(x, y, z);
+
+		// ── the large barn
+		const N = 48, F = 1.3, E = 6.3;
+		K.add(CY(7.12, 7.2, 2.6, N), BRICK, { p: [0, 0.2, 0], m: 10 }).add(CY(7.3, 7.3, 0.16, N), TRIM, { p: [0, F + 0.18, 0] }).add(CY(7.24, 7.28, E - F, N), W, { p: [0, (E + F) / 2 + 0.1, 0], m: 12 }).add(CY(7.34, 7.34, 0.2, N), TRIM, { p: [0, 5.15, 0] })
+			.add(CY(7.86, 7.86, 0.16, N), TRIM, { p: [0, E, 0] }).add(CY(7.8, 7.26, 0.3, N, true), '#d3d0c6', { p: [0, E - 0.2, 0] });
+		shingles([[7.92, E + 0.06], [7.45, E + 0.75], [7.05, E + 1.7], [6.6, E + 2.55], [6.42, E + 2.8]], 0, 0, N);
+		// the break in the slope, then the flatter upper roof
+		K.add(CY(6.62, 6.62, 0.1, N), '#57504c', { p: [0, E + 2.82, 0] });
+		shingles([[6.5, E + 2.86], [5.5, E + 3.85], [4.3, E + 4.7], [3, E + 5.3], [1.6, E + 5.7]], 0, 0, N);
+		K.add(CY(1.62, 1.62, 1.5, 12), TRIM, { p: [0, E + 6.2, 0], m: 7 }).add(CY(1.95, 1.72, 0.16, 24), TRIM, { p: [0, E + 7, 0] }).add(CY(0.1, 2.02, 0.34, 24), SH, { p: [0, E + 7.24, 0] }).add(CY(0.03, 0.05, 0.6, 5), '#4d4a52', { p: [0, E + 7.6, 0] });
+		for (let i = 0; i < 6; i++) spin(0, 0, (i * Math.PI) / 3 + 0.26, 1.57, () => { K.add(BX(0.62, 0.86, 0.06), '#8d9696', { p: [0, E + 6.28, 0.02] }); for (let k = 0; k < 6; k++) K.add(BX(0.62, 0.05, 0.1), TRIM, { p: [0, E + 5.92 + k * 0.145, 0.05], r: [0.5, 0, 0] }); });
+		// round the front: three tall windows between two wide doors under shingled hoods, small square ones under the eaves
+		const tall = () => pane(3.2, 0.78, 1.75, 3, 4), small = () => pane(5.72, 0.62, 0.5, 3, 2);
+		[-0.36, 0, 0.36, 1.62, 2.1, 2.62, 3.14, 3.66, 4.18, 4.66].forEach((a) => { spin(0, 0, a, 7.27, tall); spin(0, 0, a, 7.27, small); });
+		[-0.98, 0.98].forEach((a) => spin(0, 0, a, 7.2, () => {
+			K.add(BX(2.9, 3.1, 0.3), TRIM, { p: [0, F + 1.65, -0.04] }).add(BX(2.6, 2.95, 0.2), '#dedcd2', { p: [0, F + 1.5, 0.07], m: 7 }).add(BX(0.06, 2.95, 0.06), '#a9a699', { p: [0, F + 1.5, 0.19] }).add(BX(3.3, 0.12, 0.12), '#8b8a83', { p: [0, F + 3.12, 0.22] });
+			[-0.16, 0.16].forEach((q) => K.add(BX(0.07, 0.3, 0.06), '#5d5a55', { p: [q, F + 1.4, 0.2] }));
+			K.add(BX(3.9, 0.12, 1.25), SH, { p: [0, F + 3.62, 0.62], r: [0.38, 0, 0], m: 3 }).add(BX(3.9, 0.16, 0.08), TRIM, { p: [0, F + 3.36, 1.2] });
+			[-1.75, 1.75].forEach((q) => K.add(BX(0.12, 1.25, 0.12), TRIM, { p: [q, F + 2.95, 0.12] }).add(BX(0.12, 0.12, 1.1), TRIM, { p: [q, F + 3.36, 0.62] }).add(BX(0.12, 0.12, 1.25), TRIM, { p: [q, F + 2.92, 0.55], r: [-0.72, 0, 0] }));
+		}));
+		// the concrete deck that joins the two doors, on a brick wall with cellar windows, steps at its left end
+		const ring = new T.Shape();
+		ring.absarc(0, 0, 9.7, Math.PI / 2 - 1.3, Math.PI / 2 + 1.3, false);
+		ring.absarc(0, 0, 7, Math.PI / 2 + 1.3, Math.PI / 2 - 1.3, true);
+		K.add(new T.ExtrudeGeometry(ring, { depth: 0.2, bevelEnabled: false, curveSegments: 20 }).rotateX(Math.PI / 2), '#cfcabe', { p: [0, F + 0.16, 0] });
+		for (let i = 0; i < 9; i++) spin(0, 0, (i - 4) * 0.285, 9.5, () => {
+			K.add(BX(2.74, 1.9, 0.24), BRICK, { p: [0, 0.2, 0], m: 10 });
+			if (i % 2) K.add(BX(0.9, 0.62, 0.1), TRIM, { p: [0, 0.7, 0.1] }).add(BX(0.74, 0.46, 0.06), GL, { p: [0, 0.7, 0.14], m: 4 }).add(BX(0.04, 0.46, 0.04), TRIM, { p: [0, 0.7, 0.18] });
+			// a pipe rail along the edge
+			K.add(BX(2.74, 0.05, 0.05), '#8f938f', { p: [0, F + 0.98, 0] }).add(BX(2.74, 0.05, 0.05), '#8f938f', { p: [0, F + 0.58, 0] }).add(BX(0.06, 0.9, 0.06), '#8f938f', { p: [-1.3, F + 0.58, 0] });
 		});
+		// they run on round the wall and down to the grass
+		for (let i = 0; i < 6; i++) K.add(BX(0.86, F + 0.76 - i * 0.22, 2.55), i % 2 ? '#c4bfb2' : '#cfcabe', { p: [-Math.sin(1.3) * 8.4 - Math.cos(1.3) * (i + 0.45) * 0.8, (F - 0.44 - i * 0.22) / 2, Math.cos(1.3) * 8.4 - Math.sin(1.3) * (i + 0.45) * 0.8], r: [0, -1.3, 0] });
+		// the right end of the deck is closed by a wall
+		spin(0, 0, 1.3, 8.4, () => K.add(BX(0.24, 1.9, 2.5), BRICK, { p: [0, 0.2, 0], m: 10 }));
+
+		// the cellar shows behind: a band of windows in the brick
+		for (let i = 0; i < 15; i++) spin(0, 0, Math.PI + (i - 7) * 0.2, 7.12, () => { if (i !== 10) pane(0.72, 0.84, 0.95, 4, 2); });
+		// a lean-to at the back
+		spin(0, 0, Math.PI + 0.55, 7, () => { K.add(BX(3, 3.4, 3), W, { p: [0, 1, 0.8], m: 7 }).add(BX(1, 1.9, 0.1), '#8d8a80', { p: [-0.6, 0.95, 2.32], m: 7 }).add(BX(3.4, 0.14, 2.2), SH, { p: [0, 3.05, 1.6], r: [0.42, 0, 0], m: 3 }); });
+
+		// ── the small barn behind, to the right
+		const X = 14, Z = -3.6, R = 4.4;
+		K.add(CY(R, R + 0.05, 4.4, 36), W, { p: [X, 1.6, Z], m: 7 }).add(CY(R + 0.05, R + 0.08, 0.5, 36), '#a7a196', { p: [X, 0.1, Z], m: 5 }).add(CY(R + 0.42, R + 0.42, 0.13, 36), TRIM, { p: [X, 3.8, Z] }).add(CY(R + 0.4, R, 0.26, 36, true), '#cdc9be', { p: [X, 3.62, Z] });
+		shingles([[R + 0.46, 3.86], [R - 0.2, 4.5], [R - 0.95, 5.35], [R - 1.55, 6]], X, Z, 36);
+		K.add(CY(R - 1.42, R - 1.42, 0.08, 36), '#57504c', { p: [X, 6.02, Z] });
+		shingles([[R - 1.5, 6.05], [R - 2.4, 6.55], [R - 3.4, 6.85]], X, Z, 32);
+		K.add(CY(0.1, R - 3.38, 0.12, 24), SH2, { p: [X, 6.9, Z] });
+		for (let i = 0; i < 18; i++) {
+			if (i > 14) break;
+			spin(X, Z, i * 0.349 - 2.35, R, () => { pane(1.65, 0.46, 0.5, 2, 2); });
+			spin(X, Z, i * 0.349 - 2.18, R, () => { pane(3.1, 0.42, 0.42, 2, 2); });
+		}
+		// its big door in a square porch, boarded in chevrons, facing away from the large barn
+		spin(X, Z, 2.98, R - 0.4, () => {
+			K.add(BX(3, 3.3, 1.6), W, { p: [0, 1.4, 0.4], m: 7 }).add(BX(3.4, 0.13, 1.8), SH, { p: [0, 3.25, 0.5], r: [0.3, 0, 0], m: 3 }).add(BX(2.2, 2.5, 0.1), '#d8d5ca', { p: [0, 1.25, 1.22], m: 7 }).add(BX(0.05, 2.5, 0.06), '#a9a699', { p: [0, 1.25, 1.29] });
+			[-1, 1].forEach((s) => [0.5, 1.1, 1.7, 2.2].forEach((h) => K.add(BX(1.05, 0.05, 0.05), '#a9a699', { p: [s * 0.55, h, 1.29], r: [0, 0, s * 0.42] })));
+		});
+		// round bales on the grass to the left
 		for (let i = 0; i < 7; i++) {
-			const a = -10.5 - (i % 3) * 1.9,
-				b = 3 + ((i / 3) | 0) * 1.7;
-			K.add(CY(0.85, 0.85, 1.5, 20), '#e6bd62', { p: [a, 0.95, b], r: [1.5708, 0, rnd(i) * 0.5], m: 2 });
+			const a = -11.6 - (i % 3) * 1.9,
+				b = -3.6 + ((i / 3) | 0) * 1.7;
+			K.add(CY(0.85, 0.85, 1.5, 20), '#e6bd62', { p: [a, 0.8, b], r: [1.5708, 0, rnd(i) * 0.5], m: 2 });
 		}
 		K.base.identity();
-		const g = at(x, z);
-		solids.round(x, z, 7.9, g - 3, g + 9);
-		solids.round(x, z, 6, g + 8, g + 18);
-		solids.box(x, z, 0, 4, 1, g - 1, g + 5, 0, 7);
-		solids.round(x + 11.6, z - 1, 2.5, g - 3, g + 16.6);
-		solids.round(x + 13.4, z - 6.2, 2.5, g - 3, g + 13);
-		solids.box(x, z, 0, 5.8, 5.4, g - 2, g + 1.6, -12.4, 4.7);
+		solids.round(x, z, 7.9, y - 3, y + 7.2);
+		[[7.5, 7, 8.2], [7, 8, 9.2], [5.7, 9.1, 10.4], [4.2, 10.3, 11.4], [2.8, 11.3, 12.2], [2.05, 12, 13.9]].forEach(([r, a, b]) => solids.round(x, z, r, y + a, y + b));
+		// the deck and its steps, in pieces that follow the wall
+		for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.285; solids.box(x, z, a, 2.85, 2.7, y - 3, y + F + 0.16, 0, 8.35); }
+		for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.285; solids.box(x, z, a, 2.75, 0.2, y - 3, y + F + 1.05, 0, 9.5); }
+		solids.box(x, z, -1.3, 2.4, 2.6, y - 3, y + 1.3, -1.2, 8.4);
+		solids.box(x, z, -1.3, 2.4, 2.6, y - 3, y + 0.7, -3.6, 8.4);
+		[-0.98, 0.98].forEach((a) => solids.box(x, z, a, 3.9, 1.4, y + F + 2.6, y + F + 4, 0, 7.8));
+		solids.box(x, z, Math.PI + 0.55, 3.4, 3.4, y - 3, y + 3.8, 0, 7.8);
+		solids.round(x + X, z + Z, R + 0.45, y - 3, y + 4.5);
+		[[R - 0.1, 4.4, 5.4], [R - 0.9, 5.3, 6.2], [R - 1.5, 6.1, 7.1]].forEach(([r, a, b]) => solids.round(x + X, z + Z, r, y + a, y + b));
+		solids.box(x + X, z + Z, 2.98, 3.4, 1.9, y - 3, y + 3.6, 0, R + 0.1);
+		solids.box(x, z, 0, 5.8, 5.6, y - 2, y + 1.7, -13.5, -1.9);
 	};
 	const dome = (x, z) => {
 		O(x, at(x, z) - 0.3, z);
