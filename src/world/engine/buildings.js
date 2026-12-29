@@ -274,7 +274,7 @@ export function builders(K, at, solids) {
 		const g = at(x, z);
 		O(x, g - 0.1, z);
 		const { block, quad } = palace(K, { BX, CY, SP, TUBE, EX }),
-			gl = '#37767f', gl2 = '#3f838a', dark = '#28545d', steel = '#c3cbcc', grey = '#8d9896', stone = '#e6e4dc',
+			gl = '#3f6f72', gl2 = '#48797b', dark = '#2d5053', steel = '#c3cbcc', grey = '#8d9896', stone = '#e6e4dc',
 			// a square of half width s with a notch at each corner, that has a small step in it
 			ring = (s, n) => { const a = s - n, b = s - n * 0.55; return [[-a, s], [a, s], [a, b], [b, b], [b, a], [s, a], [s, -a], [b, -a], [b, -b], [a, -b], [a, -s], [-a, -s], [-a, -b], [-b, -b], [-b, -a], [-s, -a], [-s, a], [-b, a], [-b, b], [-a, b]]; },
 			tier = (a, b, y0, y1, n, c, m) => K.add(block(ring(a, n), ring(b, n), y0, y1), c, { m }),

@@ -107,7 +107,7 @@ export function landmarks(K, at, B, solids, signs) {
 		for (let i = 0; i < ARCHES; i++) turned(i * ARCH, () => {
 			// between two arches: a pier of stone, a lamp on the beam, and a post under the terrace
 			K.add(BX(0.24, 0.95, 0.3), '#8d8577', { p: [0, 5.2, 12.42] });
-			K.add(CY(0.05, 0.07, 0.2, 6), '#2a2d2f', { p: [0, 6.34, 13.3] }).add(SP(0.075, 6, 4), '#2a2d2f', { p: [0, 6.48, 13.33] });
+			K.add(CY(0.05, 0.07, 0.2, 6), '#2a2d2f', { p: [0, 6.34, 13.3] }).add(SP(0.075, 5, 3), '#2a2d2f', { p: [0, 6.48, 13.33] });
 			if (i % 2) K.add(BX(0.2, 1.5, 0.2), '#a8a294', { p: [0, 0.7, 13.75] });
 		});
 		// the lantern on the top: a ring of windows under a flat cone with folds of its own
@@ -124,7 +124,7 @@ export function landmarks(K, at, B, solids, signs) {
 		// screens of white blocks with round holes: one on each side of every gate, and one half way to the next
 		GATES.forEach((g) => [-24.6, 24.6, 45].forEach((deg) => turned(g + (deg * Math.PI) / 180, () => {
 			K.add(BX(2.35, 2.62, 0.16), white, { p: [0, F + 1.36, 12.46] });
-			for (let u = 0; u < 11; u++) for (let v = 0; v < 12; v++) K.add(new T.CircleGeometry(0.078, 7), '#2b383e', { p: [(u - 5) * 0.206, F + 0.2 + v * 0.21, 12.55] });
+			for (let u = 0; u < 11; u++) for (let v = 0; v < 12; v++) K.add(new T.CircleGeometry(0.08, 6), '#2b383e', { p: [(u - 5) * 0.206, F + 0.2 + v * 0.21, 12.55] });
 		})));
 		const door = (r, h) => new T.ExtrudeGeometry(new T.Shape().moveTo(-r, 0).lineTo(r, 0).lineTo(r, h).absarc(0, h, r, 0, Math.PI, false).lineTo(-r, 0), { depth: 0.1, bevelEnabled: false, curveSegments: 16 }),
 			RED = '#c31c22',
@@ -221,7 +221,7 @@ export function landmarks(K, at, B, solids, signs) {
 					K.add(TUBE(Array.from({ length: 8 }, (_, i) => [...way(i / 7).slice(0, 2), 0.06]), 0.018, 14, 4), cut);
 					for (let i = 0; i < 12; i++) {
 						const [px, py, a] = way(i / 11.5);
-						[-1, 1].forEach((e) => K.add(SP(1, 6, 4), cut, { p: [px + Math.cos(a) * e * 0.085, py + Math.sin(a) * e * 0.085, 0.055], r: [0, 0, a + (s > 0 ? 0 : Math.PI) - e * s * 0.6 * (s > 0 ? 1 : -1)], s: [0.042, 0.115, 0.03] }));
+						[-1, 1].forEach((e) => K.add(SP(1, 5, 3), cut, { p: [px + Math.cos(a) * e * 0.085, py + Math.sin(a) * e * 0.085, 0.055], r: [0, 0, a + (s > 0 ? 0 : Math.PI) - e * s * 0.6 * (s > 0 ? 1 : -1)], s: [0.042, 0.115, 0.03] }));
 					}
 					// the ribbon under the wreath, in three folds
 					K.add(BX(0.5, 0.11, 0.06), cut, { p: [s * 0.52, -0.98, 0.05], r: [0, 0, s * 0.16] });
@@ -287,7 +287,7 @@ export function landmarks(K, at, B, solids, signs) {
 		K.add(BX(19.4, 1.6, 14), '#9a6455', { p: [0, -0.62, 0.4], m: 10 });
 		/** A stretch of the arcade w long: posts, dark hall, stalls and lamps, its front at z = 0 here. */
 		const arcade = (w, n, first) => {
-			K.add(BX(w, 4.2, 0.2), '#3b332b', { p: [0, 2.2, -2.2] }).add(BX(w, 0.14, 2.4), '#c9b48a', { p: [0, 3.95, -1.1], m: 7 }).add(BX(w, 1.2, 0.08), '#ffd694', { p: [0, 2.4, -2.08], m: 6 }).add(BX(w, 0.12, 2.6), '#8d5243', { p: [0, 0.22, -0.95], m: 10 });
+			K.add(BX(w, 4.2, 0.2), '#3b332b', { p: [0, 2.2, -2.2] }).add(BX(w, 0.14, 2.4), '#c9b48a', { p: [0, 3.95, -1.1], m: 7 }).add(BX(w, 1.2, 0.08), '#b0843f', { p: [0, 2.4, -2.08], m: 6 }).add(BX(w, 0.12, 2.6), '#8d5243', { p: [0, 0.22, -0.95], m: 10 });
 			for (let i = 0; i <= n; i++) {
 				const q = -w / 2 + 0.16 + (i * (w - 0.32)) / n;
 				K.add(CY(0.1, 0.13, 3.7, 8), green, { p: [q, 2, -0.12] }).add(CY(0.24, 0.12, 0.3, 8), '#c9a64e', { p: [q, 3.7, -0.12] }).add(BX(0.36, 0.3, 0.36), green, { p: [q, 0.32, -0.12] });
@@ -437,7 +437,7 @@ export function landmarks(K, at, B, solids, signs) {
 		K.add(BX(w + 0.2, 0.34, 0.3), green, { p: [0, H + 0.05, F] }).add(BX(0.3, 0.3, d + 0.1), green, { p: [-w / 2, H + 0.05, 0] }).add(BX(0.3, 0.3, d + 0.1), green, { p: [w / 2, H + 0.05, 0] }).add(BX(w, 0.3, 0.3), green, { p: [0, H + 0.05, -F] }).add(BX(w - 0.2, 0.1, d - 0.2), '#dcdad2', { p: [0, H + 0.02, 0] });
 		// STARBUCKS on nine dark panes over the canopy
 		K.add(BX(6.2, 0.86, 0.1), green, { p: [0, 3.98, F + 0.02] });
-		[...'STARBUCKS'].forEach((c, i) => K.add(BX(0.6, 0.66, 0.06), '#8d9ea0', { p: [-2.64 + i * 0.66, 3.99, F + 0.06], m: 4 }).add(capitals(c, 0.52, { fat: 0.26, deep: 0.03, wide: c === 'T' || c === 'S' ? 0.95 : 0.85 }), white, { p: [-2.64 + i * 0.66, 3.98, F + 0.12] }));
+		[...'STARBUCKS'].forEach((c, i) => K.add(BX(0.6, 0.66, 0.06), '#4f6063', { p: [-2.64 + i * 0.66, 3.99, F + 0.06] }).add(capitals(c, 0.52, { fat: 0.26, deep: 0.03, wide: c === 'T' || c === 'S' ? 0.95 : 0.85 }), white, { p: [-2.64 + i * 0.66, 3.98, F + 0.12] }));
 		// the canopy: ribbed boards within a green edge, on three rods, with bare bulbs below
 		K.add(BX(w, 0.08, 1.9), '#dfe2dc', { p: [0, 3.36, F + 0.95], m: 7 }).add(BX(w + 0.1, 0.28, 0.12), green, { p: [0, 3.4, F + 1.92] });
 		[-1, 1].forEach((s) => K.add(BX(0.12, 0.28, 1.95), green, { p: [s * (w / 2), 3.4, F + 0.98] }));
@@ -459,7 +459,7 @@ export function landmarks(K, at, B, solids, signs) {
 		// the shopfront: two show windows with green panels below, their inner cheeks running back to the door
 		K.add(BX(6, 0.16, 1), '#8c857a', { p: [0, 0.2, F - 0.5] });
 		[-1, 1].forEach((s) => {
-			K.add(BX(2.16, 2.1, 0.06), '#ffdf9f', { p: [s * 1.88, 2.05, F - 0.9], m: 6 }).add(BX(2.16, 0.1, 0.9), '#7a5a3d', { p: [s * 1.88, 0.98, F - 0.5] });
+			K.add(BX(2.16, 2.1, 0.06), '#a8783f', { p: [s * 1.88, 2.05, F - 0.9], m: 6 }).add(BX(2.16, 0.1, 0.9), '#7a5a3d', { p: [s * 1.88, 0.98, F - 0.5] });
 			K.add(BX(2.22, 0.84, 0.12), green, { p: [s * 1.88, 0.56, F - 0.06] });
 			[-0.55, 0.55].forEach((q) => K.add(BX(0.92, 0.56, 0.05), '#2a6e5a', { p: [s * 1.88 + q, 0.56, F + 0.01] }));
 			[[s * 2.94, 0.12], [s * 0.82, 0.12]].forEach(([q, t]) => K.add(BX(t, 2.94, 0.14), green, { p: [q, 1.62, F - 0.05] }));
@@ -477,7 +477,7 @@ export function landmarks(K, at, B, solids, signs) {
 		});
 		put(2.34, 2.42, F - 0.02, 0, () => roundel(0.46, '#4d3a31'));
 		// the door stands back, the number 1912 in the light over it
-		K.add(BX(1.36, 2.8, 0.06), '#ffd98f', { p: [0, 1.7, F - 1], m: 6 }).add(BX(1.4, 0.12, 0.12), green, { p: [0, 2.52, F - 0.92] }).add(BX(1.4, 0.12, 0.12), green, { p: [0, 3.02, F - 0.92] }).add(BX(1, 0.34, 0.08), '#7a5c33', { p: [0, 2.77, F - 0.93] }).add(capitals('1912', 0.24, { fat: 0.2, deep: 0, gap: 0.3 }), '#f0dba0', { p: [0, 2.77, F - 0.88] });
+		K.add(BX(1.36, 2.8, 0.06), '#a8783f', { p: [0, 1.7, F - 1], m: 6 }).add(BX(1.4, 0.12, 0.12), green, { p: [0, 2.52, F - 0.92] }).add(BX(1.4, 0.12, 0.12), green, { p: [0, 3.02, F - 0.92] }).add(BX(1, 0.34, 0.08), '#7a5c33', { p: [0, 2.77, F - 0.93] }).add(capitals('1912', 0.24, { fat: 0.2, deep: 0, gap: 0.3 }), '#f0dba0', { p: [0, 2.77, F - 0.88] });
 		[-1, 1].forEach((s) => K.add(BX(0.1, 2.3, 0.08), green, { p: [s * 0.6, 1.4, F - 0.92] }));
 		K.add(BX(0.5, 2, 0.06), '#5d3c28', { p: [0.02, 1.2, F - 0.95], m: 7 }).add(BX(1.1, 0.14, 0.08), green, { p: [0, 0.36, F - 0.9] }).add(BX(1.1, 0.1, 0.08), green, { p: [0, 1.2, F - 0.9] }).add(BX(0.05, 0.4, 0.08), '#d9b25a', { p: [0.4, 1.3, F - 0.86], k: 1 });
 		// the sign with three roundels hangs across the pavement, the same from both sides
