@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { capitals } from './capitals.js';
 import { rnd } from './terrain.js';
 
 // Houses, two of the landmarks, the barn and the observatory, fences, lamps and waypoints. Each one
@@ -380,87 +381,244 @@ export function builders(K, at, solids) {
 		// half width, from, to: base, waist, the eight tiers, and the crown
 		[[10.1, -3, 5.1], [6.6, 5, 16.6], [5.6, 16, 44.6], [3.6, 44, 52.6], [1.3, 52, 58], [0.6, 57, 60]].forEach(([w, a, b]) => solids.box(x, z, 0, w * 2, w * 2, g + a, g + b));
 	};
+	/** Builds `f` in a place of its own: moved to (x, y, z) and turned by ry inside the building. */
+	const put = (x, y, z, ry, f) => {
+		const M = K.base.clone();
+		K.base.multiply(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z));
+		f();
+		K.base.copy(M);
+	};
+	/** Flat faces: each a list of corners, seen from the side where they run anticlockwise. */
+	const faces = (list) => {
+		const P = [],
+			U = [],
+			N = [];
+		list.forEach((q) => {
+			const [a, b, c] = q.map((e) => V(...e)),
+				n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(),
+				u = Math.abs(n.y) > 0.9 ? V(1, 0, 0) : V(n.z, 0, -n.x).normalize(),
+				v = n.clone().cross(u);
+			for (let i = 1; i < q.length - 1; i++)
+				[q[0], q[i], q[i + 1]].forEach((e) => {
+					const w = V(...e);
+					P.push(...e);
+					N.push(n.x, n.y, n.z);
+					U.push(w.dot(u), w.dot(v));
+				});
+		});
+		const g = new T.BufferGeometry();
+		g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+		g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+		g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+		return g;
+	};
+	/** A straight bar from a to b, w wide and d deep. */
+	const bar = (a, b, w, c, d = w, o = {}) => {
+		const p = V(...a),
+			q = V(...b),
+			g = BX(w, p.distanceTo(q), d);
+		g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()));
+		K.add(g, c, { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], ...o });
+	};
+	/**
+	 * The Space Needle, in metres and then made small: three legs, each of two steel beams that lean together
+	 * like a ladder, grow into one at the waist and part again under the saucer. One leg faces those who arrive.
+	 */
 	const needle = (x, z) => {
-		O(x, at(x, z) - 0.3, z);
-		K.base.scale(new T.Vector3(0.82, 0.82, 0.82));
-		const c = '#f7f1e4',
-			sh = '#d9d3c6';
-		K.add(CY(7.4, 7.8, 0.8, 40), '#b9afa1', { p: [0, 0.2, 0], m: 5 })
-			.add(CY(6, 6.2, 3.2, 40), '#5f97b4', { p: [0, 2, 0], m: 8 })
-			.add(CY(6.7, 6.5, 0.4, 40), c, { p: [0, 3.8, 0] });
-		for (let i = 0; i < 3; i++) {
-			[-0.17, 0.17].forEach((e) => {
-				const a = i * 2.0944 + e,
-					a2 = i * 2.0944 + e * 1.7;
-				K.add(
-					TUBE(
-						[
-							[Math.cos(a) * 5.8, 0, Math.sin(a) * 5.8],
-							[Math.cos(a) * 3.3, 11, Math.sin(a) * 3.3],
-							[Math.cos(a) * 1.75, 24, Math.sin(a) * 1.75],
-							[Math.cos(a) * 2.1, 33, Math.sin(a) * 2.1],
-							[Math.cos(a2) * 5, 40.2, Math.sin(a2) * 5]
-						],
-						0.4,
-						44,
-						8
-					),
-					c
-				);
+		const s = 0.263,
+			c = '#f6f3ea',
+			shade = '#dedacd',
+			steel = '#55524a',
+			glass = '#4b7486';
+		O(x, at(x, z) - 0.1, z, Math.atan2(-18, -32));
+		K.base.scale(V(s, s, s));
+		// height, how far the leg's middle is out from the axis, half the way between its beams, and half a beam's width and depth
+		const L = [
+			[0, 17, 4.3, 1.2, 1.5],
+			[10, 15.3, 4, 1.16, 1.45],
+			[20, 13.7, 3.7, 1.12, 1.4],
+			[30, 12.2, 3.35, 1.08, 1.35],
+			[45, 10.3, 2.95, 1.02, 1.25],
+			[60, 8.7, 2.6, 0.97, 1.15],
+			[75, 7.4, 2.3, 0.92, 1.1],
+			[90, 6.4, 2.08, 0.9, 1.05],
+			[102, 5.9, 1.96, 0.88, 1],
+			[114, 5.65, 1.92, 0.86, 1],
+			[123, 5.8, 2.05, 0.82, 1],
+			[128, 6.1, 2.45, 0.76, 0.95],
+			[134, 6.65, 3.1, 0.7, 0.9],
+			[141, 7.4, 3.9, 0.66, 0.85],
+			[149.6, 8.3, 4.75, 0.62, 0.8]
+		];
+		const leg = (h) => {
+			let i = 0;
+			while (i < L.length - 2 && L[i + 1][0] < h) i++;
+			const t = (h - L[i][0]) / (L[i + 1][0] - L[i][0]);
+			return L[i].map((v, k) => v + (L[i + 1][k] - v) * t);
+		};
+		for (let k = 0; k < 3; k++)
+			put(0, 0, 0, (k * Math.PI * 2) / 3, () => {
+				[-1, 1].forEach((e) => {
+					const ring = L.map(([h, r, t, w, d]) => [
+						[e * t - w, h, r - d],
+						[e * t + w, h, r - d],
+						[e * t + w, h, r + d],
+						[e * t - w, h, r + d]
+					]);
+					const F = [];
+					for (let i = 0; i < ring.length - 1; i++) for (let j = 0; j < 4; j++) F.push([ring[i][(j + 1) % 4], ring[i][j], ring[i + 1][j], ring[i + 1][(j + 1) % 4]]);
+					K.add(faces(F), c);
+					// the shoe on the ground
+					K.add(BX(3.6, 2.4, 4.4), shade, { p: [e * 4.35, 0.6, 17.1] });
+				});
+				// the rungs between the two beams, closer together as they climb
+				[15, 24.5, 34, 43.5, 52, 60, 67.5, 74.5, 81].forEach((h) => {
+					const [, r, t, , d] = leg(h);
+					K.add(BX(2 * t, 1.5 - h * 0.007, d * 1.7), c, { p: [0, h, r] });
+				});
+				// the waist, one plate, its ends cut in arches
+				const cut = (u, v) => {
+					const q = 1 - Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)),
+						lo = 89 - q * 5,
+						hi = 119 + q * 6,
+						h = lo + (hi - lo) * v,
+						[, r, t, w] = leg(h);
+					return [(u * 2 - 1) * (t - w * 0.7), h, r];
+				};
+				const P = [];
+				for (let i = 0; i < 8; i++)
+					for (let j = 0; j < 7; j++) {
+						const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => cut(a / 8, b / 7));
+						P.push(q.map(([a, b, d]) => [a, b, d + 0.55]), [...q].reverse().map(([a, b, d]) => [a, b, d - 0.55]));
+					}
+				for (let i = 0; i < 8; i++)
+					[0, 1].forEach((v) => {
+						const [a, b] = [cut(i / 8, v), cut((i + 1) / 8, v)],
+							f = [a, b].map(([p, q, r]) => [p, q, r + 0.55]),
+							g = [b, a].map(([p, q, r]) => [p, q, r - 0.55]);
+						P.push(v ? [...f, ...g] : [...f, ...g].reverse());
+					});
+				K.add(faces(P), c);
+				// ties from the leg to the lifts
+				[63, 78, 92, 106, 120].forEach((h) => {
+					const [, r] = leg(h);
+					K.add(BX(1.1, 1.1, r - 2.6), steel, { p: [0, h, (r + 2.6) / 2] });
+				});
 			});
-			const a = i * 2.0944;
-			for (let k = 0; k < 7; k++) {
-				const y = 5 + k * 4.3,
-					r = [4.6, 3.6, 2.9, 2.3, 1.95, 1.8, 1.9][k];
-				K.add(BX(0.28, 0.28, r * 0.36 + 0.3), sh, { p: [Math.cos(a) * r, y, Math.sin(a) * r], r: [0, -a, 0] });
-			}
-		}
-		K.add(CY(0.85, 0.85, 38, 6), sh, { p: [0, 19, 0], m: 8 })
-			.add(CY(3.3, 2.9, 0.5, 40), c, { p: [0, 13, 0] })
-			.add(CY(3.0, 3.0, 1.0, 40), '#5f97b4', { p: [0, 13.7, 0], m: 8 })
-			.add(CY(3.4, 3.4, 0.3, 40), c, { p: [0, 14.3, 0] });
-		K.add(
-			LA(
-				[
-					[0, 38.6],
-					[2.4, 38.8],
-					[6, 40.2],
-					[9.2, 41.4],
-					[10.4, 41.9],
-					[10.5, 42.3],
-					[10, 42.5]
-				],
-				64
-			),
-			c
+		// the lift shaft: a six-sided cage of dark steel, and three golden cars that ride outside it
+		K.add(CY(2.35, 2.35, 150, 6, true), '#3d3b36', { p: [0, 75, 0] });
+		for (let i = 0; i < 6; i++)
+			put(0, 0, 0, (i * Math.PI) / 3, () => {
+				bar([1.55, 0, 2.7], [1.55, 149, 2.7], 0.34, steel);
+				bar([-0.75, 0, 2.95], [-0.75, 149, 2.95], 0.18, '#76726a');
+				bar([0.75, 0, 2.95], [0.75, 149, 2.95], 0.18, '#76726a');
+				for (let h = 1; h < 146; h += 6) {
+					bar([i % 2 ? -1.5 : 1.5, h, 2.62], [i % 2 ? 1.5 : -1.5, h + 6, 2.62], 0.22, steel);
+					bar([-1.6, h, 2.7], [1.6, h, 2.7], 0.3, steel);
+				}
+			});
+		[[0, 74], [1, 22], [2, 133]].forEach(([i, h]) =>
+			put(0, h, 0, Math.PI / 3 + (i * Math.PI * 2) / 3, () => {
+				K.add(CY(1.35, 1.35, 3, 10), '#c79a45', { p: [0, 0, 3.7], k: 1 }).add(CY(1.4, 1.4, 1, 10), '#33424a', { p: [0, 0.45, 3.7], m: 4 });
+				[-1, 1].forEach((e) => K.add(CY(e > 0 ? 0.7 : 1.35, e > 0 ? 1.35 : 0.7, 0.8, 10), '#b3873a', { p: [0, e * 1.9, 3.7] }));
+			})
 		);
-		for (let i = 0; i < 48; i++) {
-			const a = (i / 48) * 6.2832;
-			K.add(BX(3.6, 0.1, 0.13), sh, { p: [Math.cos(a) * 8.6, 41.3, Math.sin(a) * 8.6], r: [0, -a, 0.33] });
+		// two decks tie the legs: the lower one carries the glazed bays of the hundred-foot level between the legs
+		const deck = (h, t, cc) => {
+			const [, r, w] = leg(h),
+				P = [];
+			for (let i = 0; i < 3; i++) [-1, 1].forEach((e) => { const a = (i * Math.PI * 2) / 3; P.push([Math.sin(a) * r + Math.cos(a) * e * w, Math.cos(a) * r - Math.sin(a) * e * w]); });
+			const S = new T.Shape(P.map(([a, b]) => new T.Vector2(a, -b)));
+			S.holes.push(new T.Path([...Array(6)].map((_, i) => new T.Vector2(Math.sin((-i * Math.PI) / 3) * 4.4, Math.cos((i * Math.PI) / 3) * 4.4))));
+			K.add(new T.ExtrudeGeometry(S, { depth: t, bevelEnabled: false }), cc, { p: [0, h - t, 0], r: [-Math.PI / 2, 0, 0] });
+		};
+		deck(28.4, 1.3, c);
+		deck(47, 1, c);
+		for (let i = 0; i < 3; i++)
+			put(0, 0, 0, Math.PI / 3 + (i * Math.PI * 2) / 3, () => {
+				// a bay: a belly of boards on white ribs, a band of windows, a flat roof
+				const side = (w, q) => q.map(([d, h]) => [w, h, d]),
+					belly = [[8.6, 27.4], [10.6, 27.5], [12.6, 29.2], [13.7, 31.6]];
+				for (let j = 0; j < 3; j++) {
+					const [a, b] = [belly[j], belly[j + 1]];
+					K.add(faces([[[-8.4, a[1], a[0]], [8.4, a[1], a[0]], [8.4, b[1], b[0]], [-8.4, b[1], b[0]]]].map((q) => q)), shade, { m: 9 });
+				}
+				for (let j = 0; j < 9; j++)
+					K.add(EX([[8.6, 26.9], [10.8, 27], [12.9, 28.7], [14.1, 31.6], [13.4, 31.6], [12.3, 29.6], [10.4, 28], [8.6, 27.9]], 0.4), c, { p: [-8.4 + j * 2.1, 0, 0], r: [0, -Math.PI / 2, 0] });
+				[-1, 1].forEach((e) => K.add(faces([e > 0 ? side(8.42, [...belly, [13.7, 34], [7.6, 34]]).reverse() : side(-8.42, [...belly, [13.7, 34], [7.6, 34]])]), c));
+				K.add(BX(17.2, 0.6, 6), c, { p: [0, 31.7, 11.1] }).add(BX(16.4, 1.9, 5.4), glass, { p: [0, 32.9, 11.1], m: 4 });
+				for (let j = 0; j < 14; j++) K.add(BX(0.18, 1.9, 0.2), '#2f3a40', { p: [-8 + (j * 16) / 13, 32.9, 13.86] });
+				K.add(BX(18.4, 0.6, 8.6), c, { p: [0, 34.1, 10.4] });
+				// the beam that carries the bay from leg to leg
+				[28.4, 47].forEach((h) => {
+					const [, r, t] = leg(h),
+						f = r / 2 + (t * Math.sqrt(3)) / 2,
+						w = (r * Math.sqrt(3)) / 2 - t / 2;
+					K.add(BX(2 * w, 1.7, 1.2), c, { p: [0, h - 0.6, f] });
+				});
+			});
+		// ── the saucer ──
+		// fins on the underside, dark between them, round a white ring that stands on the six beam ends
+		K.add(LA([[9.9, 149.3], [9.9, 150.2], [8.5, 150.2], [8.5, 149.3], [9.9, 149.3]], 48), c)
+			.add(LA([[9.8, 149.8], [13.5, 151], [16.2, 152.6]], 48), '#4c4a45')
+			.add(CY(8.6, 8.6, 0.3, 36), '#36342f', { p: [0, 150.3, 0] });
+		for (let i = 0; i < 48; i++) put(0, 0, 0, (i / 48) * Math.PI * 2, () => K.add(EX([[9.6, 149.4], [13.4, 150], [17.1, 151.7], [17, 152.3], [13.4, 151.4], [9.6, 150.2]], 0.3), c, { r: [0, -Math.PI / 2, 0] }));
+		// the restaurant's windows, leaning out
+		K.add(CY(15.7, 14.9, 2.7, 48, true), '#26363f', { p: [0, 153.6, 0], m: 4 });
+		for (let i = 0; i < 48; i++) put(0, 0, 0, ((i + 0.5) / 48) * Math.PI * 2, () => bar([0, 152.3, 14.95], [0, 154.9, 15.78], 0.14, '#11181c'));
+		// the halo, a grille of slats on spokes with a rim
+		K.add(LA([[15.6, 155.3], [15.8, 154.8], [17, 155.2], [17.2, 156.4]], 64), c).add(LA([[20.2, 155.5], [21, 155.4], [21.1, 155.8], [20.2, 156.1], [20.2, 155.5]], 64), c).add(new T.TorusGeometry(21.05, 0.14, 4, 64), '#b5553a', { p: [0, 155.6, 0], r: [Math.PI / 2, 0, 0] });
+		[17.6, 18.2, 18.8, 19.4, 19.95].forEach((r) => K.add(new T.TorusGeometry(r, 0.09, 3, 64), c, { p: [0, 155.75, 0], r: [Math.PI / 2, 0, 0] }));
+		for (let i = 0; i < 48; i++) put(0, 0, 0, (i / 48) * Math.PI * 2, () => bar([0, 155.5, 17], [0, 155.6, 20.4], 0.2, shade, 0.4));
+		// the open deck behind leaning glass, its inner wall dark
+		K.add(CY(17.4, 17.2, 0.7, 64), c, { p: [0, 156.6, 0] }).add(CY(14.4, 14.4, 3.2, 48, true), '#27343b', { p: [0, 158.5, 0], m: 4 });
+		for (let i = 0; i < 48; i++)
+			put(0, 0, 0, (i / 48) * Math.PI * 2, () => {
+				bar([0, 157, 17.1], [0, 159.9, 17.9], 0.08, '#cfe0e4');
+				if (i % 2) bar([0, 157, 14.5], [0, 160.2, 14.5], 0.3, c);
+			});
+		K.add(new T.TorusGeometry(17.9, 0.07, 4, 64), '#cfe0e4', { p: [0, 159.9, 0], r: [Math.PI / 2, 0, 0] }).add(new T.TorusGeometry(17.15, 0.12, 4, 64), '#cfe0e4', { p: [0, 157.05, 0], r: [Math.PI / 2, 0, 0] });
+		// the roof sweeps up to a collar and flares again, like a cup, below the plant deck
+		K.add(LA([[14.2, 160.1], [16.1, 159.9], [16.2, 160.5], [13.6, 161.3], [10, 162.5], [7.2, 163.4], [5.8, 164.4], [5.5, 165.2], [5.8, 166.1], [6.9, 167.1], [7, 167.4], [5, 167.4]], 64), c);
+		K.add(CY(5.2, 5, 1.7, 32), '#343a3c', { p: [0, 168.2, 0] }).add(CY(5.4, 5.4, 0.25, 32), steel, { p: [0, 169.1, 0] }).add(BX(2.6, 1.8, 2.6), '#474b4b', { p: [0, 170, 0] });
+		for (let i = 0; i < 16; i++) put(0, 0, 0, (i / 16) * Math.PI * 2, () => bar([0, 169.2, 5.3], [0, 170.3, 5.3], 0.1, steel));
+		K.add(new T.TorusGeometry(5.3, 0.07, 4, 32), steel, { p: [0, 170.3, 0], r: [Math.PI / 2, 0, 0] });
+		// the mast, three-legged and open
+		for (let i = 0; i < 3; i++) {
+			const p = (h) => { const r = 0.95 - ((h - 170) / 14) * 0.78, a = (i * Math.PI * 2) / 3; return [Math.sin(a) * r, h, Math.cos(a) * r]; },
+				q = (h) => { const r = 0.95 - ((h - 170) / 14) * 0.78, a = ((i + 1) * Math.PI * 2) / 3; return [Math.sin(a) * r, h, Math.cos(a) * r]; };
+			bar(p(170), p(184), 0.24, '#d9d5c8');
+			for (let h = 171; h < 183; h += 2) bar(p(h), q(h + 1.4), 0.12, '#d9d5c8');
 		}
-		K.add(CY(7.7, 7.2, 2, 48), '#3b7b9c', { p: [0, 43.4, 0], m: 8 })
-			.add(new T.TorusGeometry(9.9, 0.07, 6, 64), c, { p: [0, 43.4, 0], r: [1.5708, 0, 0] })
-			.add(CY(8.4, 8.2, 0.4, 48), c, { p: [0, 44.6, 0] })
-			.add(
-				LA(
-					[
-						[8.6, 44.8],
-						[8.5, 45.1],
-						[5, 46.5],
-						[2.2, 47.6],
-						[1.3, 48.6]
-					],
-					64
-				),
-				'#e98a4b'
-			)
-			.add(CY(1.2, 1.5, 1.6, 20), c, { p: [0, 49, 0] })
-			.add(CY(0.85, 1, 0.4, 20), '#e98a4b', { p: [0, 50, 0] })
-			.add(CY(0.12, 0.6, 9, 10), c, { p: [0, 54.4, 0] })
-			.add(SP(0.24, 10, 8), '#ff9a6a', { p: [0, 59, 0], m: 6 });
+		K.add(SP(0.5, 10, 8), '#ff5a3c', { p: [0, 184.3, 0], m: 6 });
+		// ── the pavilion at the foot: a glass ring, and inside it a taller glass drum with a well for the lifts ──
+		K.add(CY(24.5, 25, 1.4, 48), '#b9b3a7', { p: [0, -0.1, 0], m: 5 })
+			.add(CY(21.6, 21.6, 7.8, 48, true), glass, { p: [0, 4.4, 0], m: 4 })
+			.add(LA([[13, 9], [22.8, 8.5], [23, 8.1], [21.4, 8.1]], 48), '#d7e1e0')
+			.add(CY(13.4, 13.4, 5.4, 40, true), '#32464f', { p: [0, 11, 0], m: 4 })
+			.add(LA([[13.4, 13.6], [14, 13.7], [14, 14.2], [7.2, 14.6], [7, 14.1], [7, 9]], 40), c)
+			.add(CY(7, 7, 0.2, 24), '#4d5a5e', { p: [0, 11, 0] });
+		for (let i = 0; i < 48; i++) {
+			const a = ((i + 0.5) / 48) * Math.PI * 2;
+			put(0, 0, 0, a, () => {
+				bar([0, 0.5, 21.7], [0, 8.2, 21.7], 0.22, '#59686c');
+				if (i % 2) bar([0, 8.6, 13.5], [0, 13.7, 13.5], 0.18, '#1f2a2f');
+				if (i % 2) bar([0, 8.85, 14], [0, 8.6, 22.7], 0.16, '#9fb0b1');
+			});
+		}
+		[3.4, 6].forEach((h) => K.add(new T.TorusGeometry(21.7, 0.11, 4, 48), '#59686c', { p: [0, h, 0], r: [Math.PI / 2, 0, 0] }));
+		// the way in is between the beams of the front leg, under a canopy of blue-green glass
+		K.add(BX(6.6, 8, 1.6), '#2b353a', { p: [0, 4.4, 21.6] }).add(BX(5.6, 6.6, 0.2), '#ffe2a6', { p: [0, 3.8, 22.45], m: 6 });
+		[-2.8, 0, 2.8].forEach((e) => K.add(BX(0.4, 6.8, 0.4), '#39464b', { p: [e, 3.8, 22.55] }));
+		K.add(BX(12, 0.4, 4.4), '#8fbcc0', { p: [0, 8.9, 23.4], m: 4 });
+		// the shop's straight wing, on one side
+		put(0, 0, 0, 2.1, () => K.add(BX(11, 8.4, 9), glass, { p: [0, 4.6, 19], m: 4 }).add(BX(12, 0.7, 10), c, { p: [0, 9.2, 19] }));
 		K.base.identity();
-		const g = at(x, z);
-		[[7.9, -3, 4], [5.7, 3, 14.6], [3, 14, 34], [5.6, 33, 39], [10.6, 38, 45.6], [5, 45, 49], [1.4, 48, 59.2]].forEach(([r, a, b]) => solids.round(x, z, r * 0.82, g + a * 0.82, g + b * 0.82));
+		const g = at(x, z) - 0.1;
+		// how far out, from, to: the pavilion, the legs by stages, the bays, the saucer, the cup and the mast
+		[[25, -9, 0.8], [23.4, -9, 9.3], [18.6, 9, 24], [15, 24, 35], [13.4, 35, 50], [11, 50, 70], [8.6, 70, 128], [10.4, 128, 150], [17.6, 149, 155], [21.4, 154.6, 156.4], [18.1, 156, 161], [11, 160.5, 163], [7.2, 162, 170.6], [1.4, 170, 185]].forEach(([r, a, b]) => solids.round(x, z, r * s, g + a * s, g + b * s));
+		solids.box(x, z, Math.atan2(-18, -32) + 2.1, 12 * s, 10 * s, g - 2, g + 9.6 * s, 0, 19 * s);
+		solids.box(x, z, Math.atan2(-18, -32), 12 * s, 4.4 * s, g + 8.4 * s, g + 9.2 * s, 0, 23.4 * s);
 	};
 	const barn = (x, z) => {
 		O(x, at(x, z) - 0.3, z);
@@ -560,70 +718,221 @@ export function builders(K, at, solids) {
 		solids.round(x + 13.4, z - 6.2, 2.5, g - 3, g + 13);
 		solids.box(x, z, 0, 5.8, 5.4, g - 2, g + 1.6, -12.4, 4.7);
 	};
-	const dome = (x, z) => {
-		O(x, at(x, z) - 0.3, z);
-		const c = '#fbf4e6',
-			r = '#c96a45',
-			gd = '#e9c46a';
-		K.add(CY(10.5, 11, 1.2, 48), '#b9afa1', { p: [0, 0.2, 0], m: 5 })
-			.add(CY(7, 7, 6.4, 48), c, { p: [0, 4, 0], m: 1 })
-			.add(CY(7.7, 7.4, 0.6, 48), c, { p: [0, 7.3, 0] })
-			.add(new T.TorusGeometry(7.6, 0.14, 8, 64), gd, { p: [0, 7.7, 0], r: [1.5708, 0, 0], k: 1 });
-		for (let i = 0; i < 16; i++) {
-			const a = (i / 16) * 6.2832,
-				s = Math.sin(a),
-				q = Math.cos(a);
-			K.add(CY(0.26, 0.3, 5.4, 12), '#fffaf0', { p: [s * 7.9, 3.6, q * 7.9] })
-				.add(BX(0.8, 0.34, 0.8), c, { p: [s * 7.9, 6.4, q * 7.9], r: [0, a, 0] })
-				.add(BX(0.8, 0.3, 0.8), c, { p: [s * 7.9, 0.95, q * 7.9], r: [0, a, 0] });
-			const M = K.base.clone();
-			K.base.multiply(new T.Matrix4().makeRotationY(a + 0.196));
-			K.add(BX(1.1, 2.9, 0.12), '#3f6f8e', { p: [0, 3.6, 7], m: 4 })
-				.add(new T.TorusGeometry(0.62, 0.1, 8, 18, Math.PI), c, { p: [0, 5.05, 7.04] })
-				.add(BX(0.12, 2.9, 0.16), c, { p: [0, 3.6, 7.05] });
-			K.base.copy(M);
-		}
-		K.add(CY(8.6, 8.6, 0.4, 48), c, { p: [0, 6.75, 0] }).add(new T.SphereGeometry(6.7, 56, 28, 0, 6.2832, 0, 1.5708), '#dfe9ea', {
-			p: [0, 7.6, 0]
+	/**
+	 * Lick Observatory's main building, after photographs and a satellite picture. Seen from the front, the little dome
+	 * stands at the left end and the great one at the right, with a long low hall between them, broken by a tall
+	 * porch. Behind it: a two-storey link, a gabled house, a flat-roofed hall and a third, tiny dome.
+	 */
+	const dome = (x, z, ry = 0) => {
+		// half a step aside, so that nobody is caught between the small dome and the tree beside it
+		x -= 0.4;
+		z += 0.5;
+		const y = at(x, z) - 0.1,
+			c = '#f5eedb',
+			band = '#d8ccac',
+			brick = '#a85c3c',
+			dark = '#2f3f49',
+			white = '#fafbf9',
+			roof = '#eceeea',
+			H = 3.2, // the hall's eaves
+			PX = -2.2; // the middle of the porch
+		O(x, y, z, ry);
+		K.base.multiply(new T.Matrix4().makeTranslation(0, 0, 3));
+		/** An arched outline w wide and h high, standing on 0. */
+		const arch = (w, h, rise = w / 2) => {
+			const p = [[-w / 2, 0], [w / 2, 0]];
+			for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; p.push([(Math.cos(a) * w) / 2, h - rise + Math.sin(a) * rise]); }
+			return p;
+		};
+		/** A tall window under a hood of darker plaster, on a wall that faces +z here. */
+		const pane = (w = 0.36, h = 1.3) => {
+			K.add(EX(arch(w + 0.36, 0.62 + w / 2, w / 2 + 0.16), 0.08), band, { p: [0, h - 0.36, 0], m: 1 })
+				.add(EX(arch(w, h), 0.06), dark, { p: [0, 0, 0.04], m: 4 })
+				.add(BX(w, 0.05, 0.05), '#e9e4d4', { p: [0, h * 0.48, 0.07] })
+				.add(BX(w + 0.16, 0.09, 0.16), '#7d4a35', { p: [0, -0.04, 0.05] });
+		};
+		/** Brick arches on white corbels under a parapet: w wide, on a wall that faces +z here. */
+		const corbels = (w, h) => {
+			const n = Math.round(w / 0.42);
+			K.add(BX(w + 0.1, 0.2, 0.14), brick, { p: [0, h, 0.03], m: 10 });
+			for (let i = 0; i <= n; i++) K.add(BX(0.12, 0.2, 0.16), white, { p: [-w / 2 + (i * w) / n, h - 0.18, 0.04] });
+		};
+		/** A block with a parapet, a band of brick arches and a dark foot. */
+		const tower = (w, h, d, X, Z) =>
+			put(X, 0, Z, 0, () => {
+				K.add(BX(w, h + 1, d), c, { p: [0, h / 2 - 0.5, 0], m: 1 })
+					.add(BX(w + 0.12, 1.5, d + 0.12), band, { p: [0, -0.35, 0], m: 1 })
+					.add(BX(w + 0.16, 0.14, d + 0.16), white, { p: [0, h, 0] })
+					.add(BX(w - 0.3, 0.1, d - 0.3), roof, { p: [0, h + 0.08, 0] });
+				[[w, d, 0], [d, w, 1], [w, d, 2], [d, w, 3]].forEach(([a, b, i]) => put(0, 0, 0, (i * Math.PI) / 2, () => put(0, 0, b / 2, 0, () => corbels(a, h - 0.58))));
+			});
+		// ── the hall ──
+		const x0 = -12.4,
+			x1 = 7;
+		K.add(BX(x1 - x0, H + 1, 5.8), c, { p: [(x0 + x1) / 2, H / 2 - 0.5, 0], m: 1 }).add(BX(x1 - x0 + 0.1, 1.45, 5.94), band, { p: [(x0 + x1) / 2, -0.3, 0], m: 1 });
+		[-1, 1].forEach((s) => {
+			// the string course at the springing of the arches, three fine lines above it, and the gutter
+			K.add(BX(x1 - x0, 0.22, 0.05), band, { p: [(x0 + x1) / 2, 1.95, s * 2.92] });
+			[2.62, 2.74, 2.86].forEach((h) => K.add(BX(x1 - x0, 0.04, 0.05), band, { p: [(x0 + x1) / 2, h, s * 2.92] }));
+			K.add(BX(x1 - x0 + 0.1, 0.16, 0.3), white, { p: [(x0 + x1) / 2, H, s * 3] });
+			K.add(faces([[[x0, H + 0.02, 3.1], [x1, H + 0.02, 3.1], [x1, H + 0.62, 0], [x0, H + 0.62, 0]]]), roof, { r: [0, s > 0 ? 0 : Math.PI, 0], p: [s > 0 ? 0 : x0 + x1, 0, 0] });
 		});
-		for (let i = 0; i < 24; i++) {
-			const a = (i / 24) * 6.2832;
-			K.add(new T.TorusGeometry(6.72, 0.05, 5, 20, 1.5), '#b7c7cb', { p: [0, 7.6, 0], r: [0, a, 0] });
+		K.add(faces([[[x0, H, -3], [x0, H, 3], [x0, H + 0.6, 0]]]), c);
+		// a row of vents along the ridge, on the side of the great dome
+		K.add(BX(5.6, 0.16, 0.24), '#8f9693', { p: [2.6, H + 0.68, 0] });
+		for (let i = 0; i < 14; i++) K.add(BX(0.1, 0.24, 0.34), white, { p: [0 + i * 0.4, H + 0.7, 0] });
+		// ten windows on the left of the porch; on the right one, a pair, a pair, one and a hooded one
+		for (let i = 0; i < 10; i++) put(-11.05 + i * 0.7, 0.85, 2.9, 0, () => pane());
+		[0.35, 1.45, 2.1, 3.15, 3.7, 4.45].forEach((q) => put(q, 0.85, 2.9, 0, () => pane()));
+		for (let i = 0; i < 5; i++) put(-0.1 - i * -1.05, 0.85, -2.9, Math.PI, () => pane());
+		for (let i = 0; i < 6; i++) put(-9.4 + i * 1.02, 0.85, -2.9, Math.PI, () => pane());
+		[-7.55, 0.95, 2.62].forEach((q) => K.add(BX(0.09, H, 0.1), white, { p: [q, H / 2, 2.98] }));
+		// the plant room and a lattice rail on the roof, against the great dome
+		K.add(BX(0.9, 1.1, 1.1), white, { p: [4.9, H + 0.75, 1.5] });
+		for (let i = 0; i < 4; i++) {
+			bar([2.7 + i * 0.44, H + 0.2, 2.05], [3.14 + i * 0.44, H + 0.75, 2.05], 0.05, white);
+			bar([3.14 + i * 0.44, H + 0.2, 2.05], [2.7 + i * 0.44, H + 0.75, 2.05], 0.05, white);
 		}
-		const M = K.base.clone();
-		K.base.multiply(new T.Matrix4().makeRotationY(0.45));
-		K.add(new T.SphereGeometry(6.8, 8, 24, 1.42, 0.3, 0.12, 1.3), '#2c3f55', { p: [0, 7.6, 0] });
-		[-1, 1].forEach((s) => K.add(new T.TorusGeometry(6.82, 0.13, 8, 24, 1.35), c, { p: [s * 1.0, 7.6, 0], r: [0, -1.5708, 0] }));
-		K.add(CY(0.75, 0.85, 7, 24), '#f3efe4', { p: [0, 12.4, 4.4], r: [0.72, 0, 0] })
-			.add(CY(0.95, 0.95, 0.6, 24), gd, { p: [0, 15, 6.7], r: [0.72, 0, 0], k: 1 })
-			.add(CY(0.7, 0.7, 0.1, 24), '#3f6f8e', { p: [0, 15.25, 6.93], r: [0.72, 0, 0], m: 4 });
-		K.base.copy(M);
-		K.add(SP(0.5, 14, 10), gd, { p: [0, 14.6, 0], k: 1 });
-		K.add(BX(13, 4.6, 7), c, { p: [14, 2.9, 0], m: 1 }).add(BX(13.4, 0.4, 7.4), '#b9afa1', { p: [14, 0.6, 0], m: 5 });
-		[-1, 1].forEach((s) => K.add(BX(14, 0.16, 4.5), r, { p: [14, 6.2, s * 2], r: [s * 0.42, 0, 0], m: 3 }));
-		K.add(
-			EX(
-				[
-					[-3.5, 0],
-					[3.5, 0],
-					[0, 1.6]
-				],
-				13
-			),
-			c,
-			{ p: [14, 5.2, 0], r: [0, 1.5708, 0], m: 1 }
-		).add(CY(0.16, 0.16, 14.2, 10), r, { p: [14, 7.2, 0], r: [0, 0, 1.5708] });
-		for (let i = 0; i < 5; i++)
-			K.add(BX(1.5, 2.7, 0.1), '#3f6f8e', { p: [9.4 + i * 2.35, 2.6, 3.52], m: 4 })
-				.add(new T.TorusGeometry(0.82, 0.12, 8, 18, Math.PI), c, { p: [9.4 + i * 2.35, 3.95, 3.56] })
-				.add(CY(0.16, 0.2, 3.2, 10), '#fffaf0', { p: [8.25 + i * 2.35, 2.5, 3.7] });
+		[0.2, 0.78].forEach((h) => K.add(BX(1.8, 0.05, 0.05), white, { p: [3.58, H + h, 2.05] }));
+		// ── the porch, standing out in front and behind ──
+		tower(4, 6.1, 7.8, PX, 0.2);
+		put(PX, 0, 4.1, 0, () => {
+			// the deep arched way in: brick round its head, a wall of small panes behind, five brick steps
+			K.add(EX(arch(2.3, 4.2, 0.62), 0.12), brick, { p: [0, 0.25, 0.02], m: 10 }).add(EX(arch(2, 3.96, 0.5), 0.12), '#c9bfa2', { p: [0, 0.3, 0.05] });
+			K.add(EX(arch(1.66, 3.68, 0.42), 0.06), dark, { p: [0, 0.4, 0.1], m: 4 });
+			[-0.5, 0, 0.5].forEach((q) => K.add(BX(0.05, 3.5, 0.05), white, { p: [q, 2.2, 0.14] }));
+			[1.4, 2, 2.6, 3.2].forEach((h) => K.add(BX(1.66, 0.05, 0.05), white, { p: [0, h, 0.14] }));
+			K.add(BX(0.9, 0.1, 0.07), white, { p: [0, 2.6, 0.15] }).add(BX(0.94, 2.1, 0.06), '#e8e3d3', { p: [0, 1.55, 0.13] });
+			[-0.22, 0.22].forEach((q) => K.add(BX(0.36, 1.9, 0.06), '#40525c', { p: [q, 1.52, 0.17], m: 4 }));
+			// the walls of the recess, folded out as a frame
+			[-1, 1].forEach((s) => K.add(BX(0.16, 3.2, 0.26), '#efe7d2', { p: [s * 1.08, 1.75, 0.06], m: 1 }));
+			for (let i = 0; i < 5; i++) K.add(BX(2.7, 0.12 * (5 - i) + 0.5, 0.3), i % 2 ? '#a9603f' : '#b66c49', { p: [0, 0.06 * (5 - i) - 0.25, 0.3 + i * 0.28], m: 10 });
+			[-1.3, 0, 1.3].forEach((q) => {
+				bar([q, 0.5, 0.35], [q, 1.35, 0.35], 0.05, '#4a5052');
+				bar([q, 0, 1.6], [q, 0.8, 1.6], 0.05, '#4a5052');
+				bar([q, 1.35, 0.35], [q, 0.8, 1.6], 0.05, '#4a5052');
+			});
+			// the panel that carries the name
+			K.add(BX(3.2, 0.62, 0.05), '#ece3cb', { p: [0, 4.92, 0.02] });
+			K.add(capitals('LICK OBSERVATORY', 0.2, { fat: 0.13, deep: 0, gap: 0.26 }), '#4c4840', { p: [0, 5.06, 0.055] }).add(capitals('UNIVERSITY OF CALIFORNIA', 0.16, { fat: 0.13, deep: 0, gap: 0.24 }), '#4c4840', { p: [0, 4.78, 0.055] });
+			[-1.62, 1.62].forEach((q) => K.add(BX(0.03, 0.66, 0.06), '#cbbf9f', { p: [q, 4.92, 0.03] }));
+			[-0.33, 0.33].forEach((q) => K.add(BX(3.26, 0.03, 0.06), '#cbbf9f', { p: [0, 4.92 + q, 0.03] }));
+		});
+		// its windows at the back and its rain pipes
+		put(PX, 0, -3.7, Math.PI, () => {
+			[-1.1, 1.1].forEach((q) => K.add(BX(0.62, 1.7, 0.08), white, { p: [q, 1.75, 0] }).add(BX(0.5, 1.58, 0.1), dark, { p: [q, 1.75, 0.02], m: 4 }).add(BX(0.8, 0.09, 0.16), brick, { p: [q, 0.86, 0.04] }).add(BX(0.6, 0.62, 0.08), white, { p: [q, 4.1, 0] }).add(BX(0.48, 0.5, 0.1), dark, { p: [q, 4.1, 0.02], m: 4 }).add(BX(0.8, 0.09, 0.16), brick, { p: [q, 3.74, 0.04] }));
+			K.add(BX(0.9, 2.2, 0.1), '#6d4b38', { p: [0, 1.3, 0], m: 7 });
+		});
+		[-1, 1].forEach((s) => K.add(BX(0.1, 5, 0.1), white, { p: [PX + s * 2.06, 2.5, 3.2] }));
+		bar([PX + 1.4, 6.1, -2.4], [PX + 1.4, 7.3, -2.4], 0.05, '#7b8285');
+		// ── the domes ──
+		/** A round tower with a dome: drum radius, height, dome radius, how many ribs, and which way its shutter faces. */
+		const round = (X, Z, r, h, R, ribs, slit, open) =>
+			put(X, 0, Z, 0, () => {
+				const h0 = h + 0.34;
+				K.add(CY(r, r, h + 1, 56), c, { p: [0, h / 2 - 0.5, 0], m: 1 })
+					.add(CY(r + 0.07, r + 0.1, 1.5, 56), band, { p: [0, -0.3, 0], m: 1 })
+					.add(LA([[r, h - 0.3], [r + 0.28, h - 0.12], [r + 0.34, h + 0.1], [R + 0.02, h + 0.1], [R + 0.12, h + 0.12], [R + 0.12, h0], [R - 0.1, h0]], 56), white);
+				K.add(new T.SphereGeometry(R, 56, 16, 0, Math.PI * 2, 0, Math.PI / 2), white, { p: [0, h0, 0] });
+				for (let i = 0; i < ribs; i++) put(0, h0, 0, (i / ribs) * Math.PI * 2, () => K.add(new T.TorusGeometry(R, ribs > 30 ? 0.025 : 0.018, 3, 12, 1.5), '#dfe5e5', { r: [0, -Math.PI / 2, 0] }));
+				// the shutter runs from the rim over the crown; `open` slides its halves apart over the dark inside
+				put(0, h0, 0, slit, () => {
+					const strip = (a, b, q, from, to) => {
+						const F = [], p = (u, t) => { const e = from + (to - from) * t, w = Math.sqrt(Math.max(0, q * q - u * u)); return [u, Math.sin(e) * w, Math.cos(e) * w]; };
+						const m = (j) => a + ((b - a) * j) / 4;
+						for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) F.push([p(m(j), i / 14), p(m(j + 1), i / 14), p(m(j + 1), (i + 1) / 14), p(m(j), (i + 1) / 14)]);
+						return faces(F);
+					};
+					const w = R * 0.15;
+					if (open) K.add(strip(-w, w, R + 0.03, 0.12, 1.62), '#1c242b');
+					[-1, 1].forEach((s) => {
+						const a = open ? s * w * 1.95 : 0;
+						K.add(strip(a - w, a + w, R + 0.12, 0.06, open ? 1.66 : 3), white);
+						[a - w, a + w].forEach((u) => K.add(new T.TorusGeometry(Math.sqrt((R + 0.08) ** 2 - u * u), R * 0.016 + 0.02, 4, 18, open ? 1.64 : 3), '#d3dbdc', { p: [u, 0, 0], r: [0, -Math.PI / 2, 0] }));
+					});
+					// the ladder over the crown
+					[-0.1, 0.1].forEach((u) => K.add(new T.TorusGeometry(R + 0.1, 0.022, 3, 14, 1.4), '#c4cccd', { p: [u, 0, 0], r: [0, Math.PI * 0.75, 0] }));
+				});
+				for (let i = 0; i < 28; i++) put(0, 0, 0, (i / 28) * Math.PI * 2, () => K.add(BX(0.035, 0.34, 0.035), white, { p: [0, h0 + 0.17, R + 0.1] }));
+				K.add(new T.TorusGeometry(R + 0.1, 0.025, 4, 56), white, { p: [0, h0 + 0.34, 0], r: [Math.PI / 2, 0, 0] });
+			});
+		// the great dome, its shutter open to the front as on a clear night, with the long telescope inside
+		round(10.4, 0, 5.15, 5.2, 5.25, 0, -0.5, 1);
+		put(10.4, 5.5, 0, -0.5, () => {
+			bar([0, 0.4, 0.9], [0, 3.62, 3.72], 0.5, '#8d9698', 0.5);
+			K.add(CY(0.32, 0.32, 0.5, 14), '#b9a05a', { p: [0, 3.5, 3.6], r: [0.72, 0, 0], k: 1 });
+		});
+		for (let i = 0; i < 3; i++) K.add(new T.TorusGeometry(5.26 * Math.cos(0.32 + i * 0.36), 0.016, 3, 48), '#dfe5e5', { p: [10.4, 5.54 + 5.26 * Math.sin(0.32 + i * 0.36), 0], r: [Math.PI / 2, 0, 0] });
+		[0.62, -0.9, 1.9, 2.6].forEach((a) => put(10.4, 3.5, 0, a, () => K.add(BX(0.3, 1, 0.1), band, { p: [0, 0, 5.14] }).add(BX(0.2, 0.86, 0.1), dark, { p: [0, 0, 5.17], m: 4 })));
+		// its great door at the back: a square portal round an arch, three steps, and a low lobby beside it
+		put(10.4, 0, 0, Math.PI + 0.42, () => {
+			K.add(BX(2.2, 3.3, 0.6), c, { p: [0, 1.5, 5.05], m: 1 }).add(BX(2.5, 0.18, 0.8), white, { p: [0, 3.2, 5.08] }).add(EX(arch(1.3, 2.5), 0.1), '#e3dcc6', { p: [0, 0.3, 5.36], m: 7 });
+			[-0.32, 0, 0.32].forEach((q) => K.add(BX(0.03, 2.2, 0.04), '#b9af93', { p: [q, 1.4, 5.42] }));
+			[0.9, 1.5, 2.1].forEach((h) => K.add(BX(1.2, 0.03, 0.04), '#b9af93', { p: [0, h, 5.42] }));
+			for (let i = 0; i < 3; i++) K.add(BX(1.9, 0.11 * (3 - i) + 0.4, 0.26), '#b9b2a4', { p: [0, 0.055 * (3 - i) - 0.2, 5.5 + i * 0.25], m: 5 });
+		});
+		put(5.3, 0, -3.3, 0.35, () => K.add(BX(1.3, 1.9, 1.2), c, { p: [0, 0.7, 0], m: 1 }).add(BX(1.45, 0.14, 1.35), white, { p: [0, 1.66, 0] }).add(BX(0.62, 1.4, 0.06), '#e3dcc6', { p: [0, 0.7, -0.62] }));
+		// the little dome, two storeys of arched windows in line, a course at each springing
+		round(-13.3, 1.9, 2.05, 5, 1.98, 32, 2.4, 0);
+		[2.05, 4.1].forEach((h) => K.add(CY(2.1, 2.1, 0.2, 40, true), band, { p: [-13.3, h, 1.9] }));
+		[0.78, -0.85, -2.45].forEach((a) => [0.85, 2.95].forEach((h) => put(-13.3, h, 1.9, a, () => put(0, 0, 2.06, 0, () => pane(0.44, 1.35)))));
+		[[0.05, 0.7], [0.05, 3.5], [-1.6, 0.7]].forEach(([a, h]) => put(-13.3, h, 1.9, a, () => K.add(BX(0.24, 0.24, 0.24), white, { p: [0, 0, 2.1] })));
+		// ── behind ──
+		// a square pier beside the little dome, then the link of two storeys
+		tower(1.5, 5.2, 1.5, -13.35, -1.2);
+		tower(3.8, 4.7, 4.6, -11.5, -4.7);
+		put(-13.4, 0, -4.7, -Math.PI / 2, () => [-1.4, 0, 1.4].forEach((q) => K.add(BX(0.62, 1.6, 0.08), white, { p: [q, 1.6, 0] }).add(BX(0.5, 1.48, 0.1), dark, { p: [q, 1.6, 0.02], m: 4 }).add(BX(0.78, 0.09, 0.16), brick, { p: [q, 0.76, 0.04] }).add(BX(0.56, 0.5, 0.08), white, { p: [q, 3.3, 0] }).add(BX(0.44, 0.38, 0.1), dark, { p: [q, 3.3, 0.02], m: 4 }).add(BX(0.72, 0.09, 0.16), brick, { p: [q, 3, 0.04] })));
+		put(-9.6, 0, -4.7, Math.PI / 2, () => K.add(EX(arch(1.5, 2, 0.3), 0.1), brick, { p: [0.5, 1.4, 0], m: 10 }).add(EX(arch(1.2, 1.75, 0.2), 0.12), dark, { p: [0.5, 1.5, 0.02], m: 4 }).add(BX(0.8, 1.9, 0.1), '#6d4b38', { p: [-1, 0.95, 0.02], m: 7 }));
+		// the gabled house, rust-red on one slope and white on the other, with a lean annex
+		put(-11.4, 0, -10.2, 0, () => {
+			const W = 4.4, D = 6.6, E = 4.2, G = 5.7;
+			K.add(BX(W, E + 1, D), c, { p: [0, E / 2 - 0.5, 0], m: 1 }).add(faces([[[-W / 2, E, D / 2], [W / 2, E, D / 2], [0, G, D / 2]], [[W / 2, E, -D / 2], [-W / 2, E, -D / 2], [0, G, -D / 2]]]), c, { m: 1 });
+			[-1, 1].forEach((s) => {
+				const w = W / 2 + 0.25, e = E - 0.16, d = D / 2 + 0.2;
+				K.add(faces([s > 0 ? [[w, e, d], [w, e, -d], [0, G + 0.04, -d], [0, G + 0.04, d]] : [[-w, e, -d], [-w, e, d], [0, G + 0.04, d], [0, G + 0.04, -d]]]), s > 0 ? roof : '#a9573f', { m: s > 0 ? 0 : 9 * 0 });
+				K.add(faces([s > 0 ? [[0, G - 0.08, d], [0, G - 0.08, -d], [w, e - 0.12, -d], [w, e - 0.12, d]] : [[0, G - 0.08, -d], [0, G - 0.08, d], [-w, e - 0.12, d], [-w, e - 0.12, -d]]]), '#b9ae95');
+				put((s * W) / 2, 0, 0, (s * Math.PI) / 2, () => {
+					for (let i = 0; i < 7; i++) [1.3, 3.2].forEach((h) => { if (s > 0 || h > 2 || i > 4) K.add(BX(0.52, 0.94, 0.08), white, { p: [-2.7 + i * 0.9, h, 0] }).add(BX(0.4, 0.82, 0.1), dark, { p: [-2.7 + i * 0.9, h, 0.02], m: 4 }); });
+				});
+			});
+			K.add(BX(0.7, 0.9, 0.1), dark, { p: [0, 4.4, -D / 2 - 0.02], m: 4 }).add(BX(0.9, 2, 0.1), '#6d4b38', { p: [-0.9, 1, -D / 2 - 0.02], m: 7 });
+			[-0.1, 1.2].forEach((q) => [1.3, 3].forEach((h) => K.add(BX(0.4, 0.82, 0.1), dark, { p: [q + 0.2, h, -D / 2 - 0.02], m: 4 })));
+			K.add(BX(1.7, 2.9, 4), c, { p: [-W / 2 - 0.8, 0.9, 0.4], m: 1 }).add(BX(1.9, 0.14, 4.2), '#9fb0b1', { p: [-W / 2 - 0.8, 2.4, 0.4] });
+			for (let i = 0; i < 4; i++) K.add(BX(0.08, 0.8, 0.5), dark, { p: [-W / 2 - 1.66, 1.3, -1 + i * 0.9], m: 4 });
+		});
+		// the hall with a flat roof across the garden, and the third dome on its drum with a rim of brick
+		tower(5.6, 4, 4, -4.9, -8);
+		[0, 1].forEach((s) => put(-4.9, 0, -8 + (s ? -2 : 2), s * Math.PI, () => [-1.9, -0.65, 0.65, 1.9].forEach((q) => K.add(EX(arch(0.8, 1.4, 0.2), 0.08), brick, { p: [q, 0.8, 0], m: 10 }).add(EX(arch(0.62, 1.24, 0.14), 0.1), dark, { p: [q, 0.84, 0.02], m: 4 }))));
+		put(-0.7, 0, -8.4, 0, () => {
+			K.add(CY(1.25, 1.25, 3.2, 28), c, { p: [0, 1, 0], m: 1 }).add(CY(1.42, 1.42, 0.2, 28), brick, { p: [0, 2.66, 0], m: 10 }).add(new T.SphereGeometry(1.3, 28, 9, 0, Math.PI * 2, 0, Math.PI / 2), white, { p: [0, 2.74, 0] });
+			for (let i = 0; i < 16; i++) K.add(new T.TorusGeometry(1.3, 0.018, 3, 8, 1.5), '#d3dbdc', { p: [0, 2.74, 0], r: [0, (i / 16) * Math.PI * 2, 0] });
+		});
+		// the garden between: a path, two lawns, a low wall
+		K.add(BX(8.6, 0.5, 3.1), '#7da35a', { p: [-5.2, -0.13, -4.4] }).add(BX(8.6, 0.06, 0.8), '#c98a63', { p: [-5.2, 0.15, -4.5], m: 10 }).add(BX(0.24, 1.2, 3.4), c, { p: [-0.85, 0.4, -4.55] });
+		// the terrace
+		K.add(BX(32, 1.6, 9.4), '#a9a59b', { p: [0, -0.66, 0.6], m: 14 }).add(BX(16.4, 1.6, 10.4), '#a9a59b', { p: [-7.6, -0.67, -8.8], m: 14 });
 		K.base.identity();
-		const g = at(x, z);
-		solids.round(x, z, 10.8, g - 3, g + 0.6);
-		solids.round(x, z, 8.8, g - 3, g + 7.8);
-		solids.round(x, z, 7.1, g + 7, g + 15.4);
-		solids.box(x, z, 0.45, 2.4, 6, g + 9, g + 15.6, 0, 5.4);
-		solids.box(x, z, 0, 14.2, 8.6, g - 3, g + 7.2, 14, 0);
+		const S = (w, d, hi, X, Z, lo = -4) => solids.box(x, z, ry, w, d, y + lo, y + hi, X, Z + 3),
+			cs = Math.cos(ry),
+			sn = Math.sin(ry),
+			U = (a, b) => [x + a * cs + (b + 3) * sn, z - a * sn + (b + 3) * cs];
+		S(x1 - x0 + 0.2, 6.4, H + 0.75, (x0 + x1) / 2, 0);
+		S(1.1, 1.3, H + 1.4, 4.9, 1.5);
+		S(4.2, 8, 6.3, PX, 0.2);
+		S(2.8, 0.7, 1, PX, 4.5);
+		S(0.1, 0.1, 7.3, PX + 1.4, -2.4, 6);
+		[[10.4, 0, 5.62, 5.7], [10.4, 0, 5.45, 7.5], [10.4, 0, 4.9, 9], [10.4, 0, 3.5, 10.4], [10.4, 0, 1.9, 11], [-13.3, 1.9, 2.45, 5.8], [-13.3, 1.9, 1.95, 6.9], [-13.3, 1.9, 1, 7.5], [-0.7, -8.4, 1.46, 4.1]].forEach(([a, b, r, h]) => solids.round(...U(a, b), r, y - 4, y + h));
+		const [gx, gz] = U(10.4, 0);
+		solids.box(gx, gz, ry + Math.PI + 0.42, 2.5, 1.2, y - 4, y + 3.4, 0, 5.1);
+		const [lx, lz] = U(5.3, -3.3);
+		solids.box(lx, lz, ry + 0.35, 1.45, 1.35, y - 4, y + 1.8);
+		S(1.7, 1.7, 5.4, -13.35, -1.2);
+		S(4, 4.8, 4.9, -11.5, -4.7);
+		S(4.9, 7, 4.5, -11.4, -10.2);
+		S(2.4, 7, 5.8, -11.4, -10.2);
+		S(1.9, 4.2, 2.5, -14.4, -9.8);
+		S(5.8, 4.2, 4.2, -4.9, -8);
+		S(0.3, 3.4, 1.1, -0.85, -4.55);
 	};
 	// a stone marker with a letter floating over it
 	const marker = (x, z) => {
@@ -671,5 +980,5 @@ export function builders(K, at, solids) {
 		K.base.identity();
 		solids.round(x, z, 0.7, at(x, z) - 1, at(x, z) + 2.8, true);
 	};
-	return { house, lamp, fence, taipei, needle, barn, dome, marker, sign, lantern, BX, CY, SP, LA, TUBE, EX, O, V, win };
+	return { house, lamp, fence, taipei, needle, barn, dome, marker, sign, lantern, BX, CY, SP, LA, TUBE, EX, O, V, win, put, faces, bar };
 }
