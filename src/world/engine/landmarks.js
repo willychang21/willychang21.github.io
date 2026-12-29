@@ -547,13 +547,18 @@ export function landmarks(K, at, B, solids, signs) {
 				t = 0.95 - m;
 			return [[-a, -h], [a, -h], [a, -t], [b, -t], [b, t], [a, t], [a, h], [-a, h], [-a, t], [-b, t], [-b, -t], [-a, -t]];
 		};
-		K.add(BX(4.2, 0.9, 2), '#c4bcae', { p: [0, 0.3, 0], m: 5 })
-			.add(EX(I(0.3), 0.62), '#13294b', { p: [0, 2.85, 0] })
-			.add(EX(I(0.12), 0.74), '#ffffff', { p: [0, 2.85, 0] })
-			.add(EX(I(0), 0.86), '#ff5f05', { p: [0, 2.85, 0], k: 1 });
+		// a dark blue body with a thin line of white and the orange letter set into both of its faces, on a dark blue base
+		K.add(BX(4.6, 0.5, 2.3), '#c4bcae', { p: [0, 0.12, 0], m: 5 })
+			.add(BX(4, 0.95, 1.6), '#13294b', { p: [0, 0.72, 0], k: 1 })
+			.add(BX(4.04, 0.07, 1.64), '#ff5f05', { p: [0, 1.17, 0] })
+			.add(EX(I(0.3), 1.05), '#13294b', { p: [0, 3.22, 0], k: 1 })
+			.add(EX(I(0.13), 1.09), '#ffffff', { p: [0, 3.22, 0] })
+			.add(EX(I(0.07), 1.13), '#ff5f05', { p: [0, 3.22, 0], k: 1 });
+		[0, Math.PI].forEach((a) => sign('illinois', 3.2, 0.64, [0, 0.76, Math.cos(a) * 0.82], [0, a, 0]));
 		K.base.identity();
-		solids.box(x, z, ry, 4.2, 2, y - 2, y + 0.8);
-		solids.box(x, z, ry, 3, 1, y, y + 5);
+		solids.box(x, z, ry, 4.6, 2.3, y - 2, y + 0.4);
+		solids.box(x, z, ry, 4.1, 1.7, y - 2, y + 1.22);
+		solids.box(x, z, ry, 3, 1.15, y, y + 5.3);
 	};
 	/** A lamp post on the Quad with an orange and a navy banner. */
 	const banner = (x, z, ry) => {
