@@ -992,7 +992,7 @@ export function taiwan(K, at, B, solids, sign) {
 			for (let i = 0; i < 9; i++) leaves(-1.9 + i * 0.45, f2 - 0.22, 0.8, 0.22, i);
 			// the long red banner at the corner
 			K.add(BX(0.06, 2.9, 0.75), '#d8281f', { p: [-W2 / 2 + 0.02, f2 + 1.45, 0.75] }).add(BX(0.07, 0.07, 1), DK, { p: [-W2 / 2 + 0.02, f2 + 2.93, 0.6] });
-			[-1, 1].forEach((s) => sign('teahouse', 0.69, 2.76, [-W2 / 2 + 0.02 + s * 0.036, f2 + 1.45, 0.75], [0, (s * Math.PI) / 2, 0], 6));
+			[-1, 1].forEach((s) => sign('teahouse', 0.92, 2.76, [-W2 / 2 + 0.02 + s * 0.036, f2 + 1.45, 0.75], [0, (s * Math.PI) / 2, 0], 6));
 		}));
 		// ---- the wall along the stairs, and the back: plain boards, a few windows, pipes
 		put(ex + 0.02, 0, (ez - 5.4) / 2, Math.PI / 2, () => {
