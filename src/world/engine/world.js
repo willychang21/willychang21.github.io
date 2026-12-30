@@ -1373,6 +1373,20 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		if (held >= 0 && !out(STOPS[held], 30, 16)) return held;
 		return S.air ? -1 : STOPS.findIndex((s) => !out(s, 20, 6));
 	};
+	/** Whether the graphics card has finished the picture it was last given; with a slow one that takes seconds. */
+	const card = gl.getContext();
+	let mark = null;
+	const settled = () => {
+		if (!mark) {
+			mark = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0);
+			card.flush();
+		}
+		// without a mark the context is lost, which is reported elsewhere
+		if (mark && card.getSyncParameter(mark, card.SYNC_STATUS) !== card.SIGNALED) return false;
+		card.deleteSync(mark);
+		mark = null;
+		return true;
+	};
 	await stage();
 	sizeRT(Math.max(1, cv.clientWidth), Math.max(1, cv.clientHeight));
 	gl.setRenderTarget(R.main);
@@ -1383,6 +1397,7 @@ export async function makeWorld({ canvas: cv, map: mapCv, still = false, lite = 
 		S,
 		step,
 		draw,
+		settled,
 		pose,
 		jump,
 		go,

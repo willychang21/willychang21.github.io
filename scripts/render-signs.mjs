@@ -15,8 +15,29 @@ const EYE = 'M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6
 const data = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
 const logo = (name) => data(new URL(`../public/logos/${name}.png`, import.meta.url), 'image/png');
 const font = (name) => data(`${process.argv[2]}/${name}.woff2`, 'font/woff2');
-const words = [...new Set(Object.values(SIGNS).flatMap(([, , , , look]) => (look.hand ? [...(look.lines ?? []), ...(look.columns ?? [])].flatMap((s) => [...s]) : [])))];
-const STROKES = Object.fromEntries(words.map((c) => [c, JSON.parse(readFileSync(`${process.argv[3]}/${c}.json`, 'utf8'))]));
+const words = [...new Set(Object.values(SIGNS).flatMap(([, , , , look]) => [...(look.hand ? [...(look.lines ?? []), ...(look.columns ?? [])] : []), ...(look.words ?? []).filter(([, , , , , o]) => !o?.font).map(([s]) => s)].concat((look.also ?? []).filter((q) => q.hand).map((q) => q.t)).flatMap((s) => [...s])))].filter((c) => c > '\u2fff');
+const strokesOf = (c) => JSON.parse(readFileSync(`${process.argv[3]}/${c}.json`, 'utf8'));
+// Dishes of Taiwan whose characters the data lacks, put together from others: [character, first stroke, last stroke, and
+// the box it is squeezed into: left, right, bottom, top].
+const MADE = {
+	鐤: [['銅', 0, 8, 0, 900, -124, 900], ['鼎', 0, 13, 400, 1000, -124, 900]],
+	趖: [['趙', 0, 7, 0, 1024, -124, 900], ['坐', 0, 7, 440, 1000, 110, 890]],
+	焿: [['炮', 0, 4, 0, 1024, -124, 900], ['庚', 0, 8, 390, 1010, -124, 900]]
+};
+const made = (parts) =>
+	parts.reduce(
+		(all, [c, a, b, x0, x1, y0, y1]) => {
+			const { strokes, medians } = strokesOf(c),
+				X = (x) => Math.round(x0 + (x / 1024) * (x1 - x0)),
+				Y = (y) => Math.round(y0 + ((y + 124) / 1024) * (y1 - y0));
+			let odd = 0;
+			all.strokes.push(...strokes.slice(a, b).map((d) => d.replace(/-?\d+(\.\d+)?/g, (n) => (odd++ % 2 ? Y(+n) : X(+n)))));
+			all.medians.push(...medians.slice(a, b).map((m) => m.map(([x, y]) => [X(x), Y(y)])));
+			return all;
+		},
+		{ strokes: [], medians: [] }
+	);
+const STROKES = Object.fromEntries(words.map((c) => [c, MADE[c] ? made(MADE[c]) : strokesOf(c)]));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await browser.newPage();
 const webp = await page.evaluate(
@@ -89,7 +110,7 @@ const webp = await page.evaluate(
 			const n = strokes.length,
 				full = Math.max(0.5, Math.min(1.12, 1.24 - n * 0.031));
 			if (hand === 'board' || hand === 'brush') {
-				const heavy = hand === 'board' ? 34 * full : 9;
+				const heavy = (hand === 'board' ? 34 * full : 9) + (o.fat ?? 0);
 				strokes.forEach((d, i) => {
 					g.save();
 					g.translate(0, 900);
@@ -110,7 +131,7 @@ const webp = await page.evaluate(
 				medians.forEach((m) => {
 					g.beginPath();
 					spine(m).forEach(([a, b]) => g.lineTo(a, b));
-					g.lineWidth = (o.thin ?? 1) * 92 * full;
+					g.lineWidth = (o.thin ?? 1) * 92 * full + (o.rim ?? 0);
 					g.stroke();
 				});
 			} else {
@@ -167,9 +188,30 @@ const webp = await page.evaluate(
 			if (look.back) {
 				g.fillStyle = look.back;
 				g.beginPath();
-				g.roundRect(x + 3, y + 3, w - 6, h - 6, look.round ?? 10);
+				// (one with square corners fills its place, or its edge would shine through)
+				if (look.round === 0) g.rect(x, y, w, h);
+				else g.roundRect(x + 3, y + 3, w - 6, h - 6, look.round ?? 10);
 				g.fill();
 			}
+			// green mountains, one range before another, under a sky with clouds: `hills` is how far up they reach
+			if (look.hills) {
+				const sky = g.createLinearGradient(0, y, 0, y + h);
+				[look.sky ?? '#3f9fd6', '#e6f4fa'].forEach((q, i) => sky.addColorStop(i * 0.75, q));
+				g.fillStyle = sky;
+				g.fillRect(x, y, w, h);
+				for (let i = 0; i < w / 9; i++) { g.globalAlpha = 0.16; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x + rnd() * w, y + h * (0.1 + rnd() * 0.45), h * (0.1 + rnd() * 0.3), h * (0.04 + rnd() * 0.1), 0, 0, 7); g.fill(); }
+				g.globalAlpha = 1;
+				(look.ranges ?? ['#8fb9a4', '#3f8a5c', '#1f5f45']).forEach((q, i, all) => {
+					const up = look.hills * h * (1 - (i / all.length) * 0.45), step = h * (0.7 + i * 0.25);
+					g.fillStyle = q;
+					g.beginPath();
+					g.moveTo(x, y + h);
+					for (let a = -step * rnd(); a < w + step; a += step) { const top = up * (0.6 + rnd() * 0.4); g.lineTo(x + a, y + h - up * 0.3); g.quadraticCurveTo(x + a + step * 0.35, y + h - top * 1.15, x + a + step * 0.5, y + h - top); g.quadraticCurveTo(x + a + step * 0.7, y + h - top * 0.95, x + a + step, y + h - up * 0.3); }
+					g.lineTo(x + w, y + h);
+					g.fill();
+				});
+			}
+			look.fields?.forEach(([a, b, c2, d, ink]) => { g.fillStyle = ink; g.fillRect(x + a, y + b, c2, d); });
 			// the grain of a wooden board; stains and creases on an old cloth
 			if (look.grain) for (let i = 0; i < 90; i++) { g.fillStyle = look.grain; g.globalAlpha = 0.25 + rnd() * 0.5; g.fillRect(x + 6, y + 6 + rnd() * (h - 12), w - 12, 1 + rnd() * 3); }
 			if (look.worn) for (let i = 0; i < 46; i++) { g.globalAlpha = 0.05 + rnd() * 0.07; g.fillStyle = i % 3 ? '#a98447' : '#fff8e0'; g.beginPath(); g.ellipse(x + rnd() * w, y + rnd() * h, 10 + rnd() * 70, 4 + rnd() * 22, rnd() * 3, 0, 7); g.fill(); }
@@ -188,6 +230,11 @@ const webp = await page.evaluate(
 				g.roundRect(x + 12, y + 12, w - 24, h - 24, 8);
 				g.stroke();
 			}
+			if (look.frame) {
+				g.strokeStyle = look.frame;
+				g.lineWidth = 2;
+				g.strokeRect(x + 8, y + 8, w - 16, h - 16);
+			}
 			if (look.logo) {
 				const m = look.inset ?? 0;
 				g.beginPath();
@@ -204,6 +251,22 @@ const webp = await page.evaluate(
 				g.fill(new Path2D(EYE));
 				g.restore();
 			}
+			// words set one by one: [text, x, y, size, colour, { rim, fat, hand, font, turn, down, step }], x and y the middle.
+			// `turn` lays them on their side, `down` writes from the top, `rim` is the colour round each character.
+			look.words?.forEach(([s, a, b, size, ink, o = {}]) => {
+				g.save();
+				g.translate(x + a, y + b);
+				g.rotate(o.turn ?? 0);
+				if (o.font) text(s, 0, size * 0.04, size, o.font, ink, o.wide);
+				else
+					[...s].forEach((c, i, all) => {
+						const at = (i - (all.length - 1) / 2) * size * (o.step ?? 1.06), p = o.down ? [0, at] : [at, 0], hand = o.hand ?? 'board', from = seed;
+						if (o.rim) glyph(c, ...p, size, 'board', o.rim, { fat: o.fat ?? 90 });
+						seed = from;
+						glyph(c, ...p, size, hand, ink, { run: hand === 'run', thin: o.thin });
+					});
+				g.restore();
+			});
 			const lines = look.lines ?? [];
 			if (look.hand)
 				lines.forEach((s, i) => {
@@ -222,6 +285,29 @@ const webp = await page.evaluate(
 				const q = [...s], cw = (w - 24) / all.length, cx = x + w - 12 - cw * (i + 0.5), size = Math.min(look.size, cw * 0.86, (h - 28) / q.length);
 				if (look.slips) { g.strokeStyle = 'rgb(0 0 0 / 0.35)'; g.lineWidth = 3; g.strokeRect(cx - cw / 2 + 3, y + 7, cw - 6, h - 14); }
 				q.forEach((c, k) => write(c, cx, y + 14 + (h - 28) * ((k + 0.5) / q.length), size, look));
+			});
+			// `d` is a line or a shape at [x, y, scale]; `t` words with their middle at (x, y), `down` for a column of them
+			look.also?.forEach((q) => {
+				g.save();
+				if (q.d) {
+					g.translate(x + q.at[0], y + q.at[1]);
+					g.scale(q.at[2], q.at[2]);
+					g.lineJoin = g.lineCap = 'round';
+					const p = new Path2D(q.d);
+					if (q.fill) g.fillStyle = q.fill, g.fill(p);
+					g.strokeStyle = q.ink;
+					g.lineWidth = q.line;
+					g.stroke(p);
+				} else {
+					g.translate(x + q.x, y + q.y);
+					g.rotate(q.turn ?? 0);
+					const cs = q.hand ? [...q.t] : [q.t], step = q.step ?? q.size * 1.08, each = (f) => cs.forEach((c, i) => { const o = (i - (cs.length - 1) / 2) * step; f(c, q.down ? 0 : o, q.down ? o : 0); });
+					if (!q.hand) text(q.t, 0, q.size * 0.04, q.size, q.font, q.ink);
+					// letters with a rim: all the rims first, so that none covers its neighbour
+					if (q.rim) each((c, a, b) => glyph(c, a, b, q.size, q.hand, q.rim, { rim: 110 }));
+					if (q.hand) each((c, a, b) => (c > '\u2fff' ? glyph(c, a, b, q.size, q.hand, q.ink, { run: q.hand === 'run' }) : text(c, a, b, q.size * 1.1, 'Sans', q.ink)));
+				}
+				g.restore();
 			});
 			g.restore();
 		}

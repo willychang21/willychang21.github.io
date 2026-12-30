@@ -3,14 +3,16 @@ import * as T from 'three';
 import { gables } from './campus.js';
 import { masonry } from './taiwan.js';
 import { capitals } from './capitals.js';
+import { stalls } from './stalls.js';
 import { rnd } from './terrain.js';
 import { SIGNS, SIZE } from './signs.js';
 import { STROKES } from './strokes.js';
 
 export function landmarks(K, at, B, solids, signs) {
-	const { BX, CY, SP, LA, TUBE, EX, O, lantern, faces, bar: beam, V } = B,
+	const { BX, CY, SP, LA, TUBE, EX, O, faces, bar: beam, V } = B,
 		{ put, slab, arch, cloth } = masonry(K, B),
 		{ flat, bar, roof, hoop, solidRoof, sash } = gables(K, B),
+		{ trim, small, words, price, card, lamp, goods, produce, ristra, florist, planter, fishmonger, bag, cup, basket, rachel } = stalls(K, B),
 		TAU = Math.PI * 2;
 	/** Lays a sign from signs.webp in the place being built. `glow` lights it by itself. */
 	const sign = (name, w, h, p, r = [0, 0, 0], glow = 0) => {
@@ -257,256 +259,531 @@ export function landmarks(K, at, B, solids, signs) {
 	// ── Seattle ─────────────────────────────────────────────────────────────
 	/** A flat window: a frame, its glass and its bars, on a wall that faces +z here. */
 	const pane = (x, y, z, w, h, frame, cols = 2, rows = 2, glass = '#46616f') => {
-		K.add(BX(w + 0.16, h + 0.16, 0.07), frame, { p: [x, y, z] }).add(BX(w, h, 0.05), glass, { p: [x, y, z + 0.03], m: 4 });
-		for (let i = 1; i < cols; i++) K.add(BX(0.05, h, 0.05), frame, { p: [x + (i / cols - 0.5) * w, y, z + 0.05] });
-		for (let i = 1; i < rows; i++) K.add(BX(w, 0.05, 0.05), frame, { p: [x, y + (i / rows - 0.5) * h, z + 0.05] });
-	};
-	/** A trough of flowers w long, spilling over its edge. */
-	const flowers = (x, y, z, w, seed = 0) => {
-		K.add(BX(w, 0.24, 0.34), '#4d6b4b', { p: [x, y, z] });
-		for (let i = 0; i < w / 0.2; i++) {
-			const q = x - w / 2 + 0.1 + i * 0.2, r = rnd(i + seed);
-			K.add(SP(0.15 + r * 0.06, 6, 4), ['#4f8a45', '#6da04a', '#3f7a44'][i % 3], { p: [q, y + 0.16 + r * 0.1, z + (rnd(i + 9) - 0.3) * 0.2] });
-			K.add(SP(0.09, 5, 3), ['#c93f86', '#e46aa6', '#f0d65c', '#8d55b8', '#f4efe6'][(i * 7 + seed) % 5], { p: [q + 0.06, y + 0.24 + r * 0.14 - (i % 3) * 0.16, z + 0.17] });
-		}
+		K.add(cols * rows > 9 ? new T.PlaneGeometry(w + 0.16, h + 0.16) : BX(w + 0.16, h + 0.16, 0.07), frame, { p: [x, y, z + (cols * rows > 9 ? 0.034 : 0)] }).add(new T.PlaneGeometry(w, h), glass, { p: [x, y, z + 0.056], m: 4 });
+		for (let i = 1; i < cols; i++) K.add(new T.PlaneGeometry(0.05, h), frame, { p: [x + (i / cols - 0.5) * w, y, z + 0.078] });
+		for (let i = 1; i < rows; i++) K.add(new T.PlaneGeometry(w, 0.05), frame, { p: [x, y + (i / rows - 0.5) * h, z + 0.078] });
 	};
 	/**
-	 * Pike Place Market where Pike Street meets it: the neon letters and the clock on their iron frame, the arcade that
-	 * bends away on the left under its white fascia and flowers, the FARMERS MARKET board on the right, the two old
-	 * hotels behind, and on the back the windows that look out over the water.
+	 * Pike Place Market, Pike Street and Pike Place, Seattle, as seen down Pike Street. The arcade is one deep hall, open to
+	 * the street: on the left its wing follows Pike Place under a white fascia and flowers, on the right is the portal under
+	 * FARMERS MARKET, with the fish market in it and Rachel the bronze pig before it. On the roof stand the neon letters and
+	 * the clock; behind are the LaSalle Hotel on the left and the Leland on the right, whose roof says MEET THE PRODUCER.
 	 */
 	const market = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
 			green = '#27493f',
 			cream = '#e9e6da',
+			white = '#f6f4ea',
 			iron = '#262b2f',
 			red = '#d4202e',
+			neon = '#ff6a50',
 			beige = '#cfc4a6',
-			roof = '#7d9a83';
-		O(x, y, z, ry);
-		K.add(BX(19.4, 1.6, 14), '#9a6455', { p: [0, -0.62, 0.4], m: 10 });
-		/** A stretch of the arcade w long: posts, dark hall, stalls and lamps, its front at z = 0 here. */
-		const arcade = (w, n, first) => {
-			K.add(BX(w, 4.2, 0.2), '#3b332b', { p: [0, 2.2, -2.2] }).add(BX(w, 0.14, 2.4), '#c9b48a', { p: [0, 3.95, -1.1], m: 7 }).add(BX(w, 1.2, 0.08), '#b0843f', { p: [0, 2.4, -2.08], m: 6 }).add(BX(w, 0.12, 2.6), '#8d5243', { p: [0, 0.22, -0.95], m: 10 });
-			for (let i = 0; i <= n; i++) {
-				const q = -w / 2 + 0.16 + (i * (w - 0.32)) / n;
-				K.add(CY(0.1, 0.13, 3.7, 8), green, { p: [q, 2, -0.12] }).add(CY(0.24, 0.12, 0.3, 8), '#c9a64e', { p: [q, 3.7, -0.12] }).add(BX(0.36, 0.3, 0.36), green, { p: [q, 0.32, -0.12] });
-			}
-			const s = (w - 0.32) / n;
-			for (let i = 0; i < n; i++) {
-				const q = -w / 2 + 0.16 + (i + 0.5) * s, kind = (i + first) % 3;
-				lantern(q, 3.25, -0.5, '#fff0c4', 0.8);
-				// a stall on trestles, its goods sloping to the street: fish on ice, flowers, fruit
-				K.add(BX(s - 0.5, 0.7, 1), kind === 0 ? '#dfe5e6' : '#7d5a40', { p: [q, 0.6, -0.9], m: kind ? 7 : 0 }).add(BX(s - 0.4, 0.1, 1.2), kind === 0 ? '#eef8fb' : '#5b4433', { p: [q, 1.06, -0.85], r: [0.25, 0, 0] });
-				for (let k = 0; k < 15; k++) {
-					const a = q + ((k % 5) / 4 - 0.5) * (s - 0.9), row = (k / 5) | 0, b = -1.25 + row * 0.4, h = 1.24 - row * 0.1;
-					if (kind === 0) K.add(SP(0.15, 6, 4), k % 3 ? '#ef8a6c' : '#93a8b5', { p: [a, h, b], s: [0.6, 0.45, 1.6], k: 1 });
-					else if (kind === 1) K.add(new T.ConeGeometry(0.2, 0.5, 6), '#f4ede0', { p: [a, h + 0.12, b], r: [Math.PI + 0.25, 0, 0] }).add(SP(0.2, 6, 4), ['#e35a7a', '#f3c443', '#b471c9', '#f0885a'][(k * 3) % 4], { p: [a, h + 0.42, b + 0.05], s: [1, 0.7, 1] });
-					else K.add(SP(0.17, 6, 4), ['#d8402f', '#f0a233', '#86b84a', '#f3d14a'][(k + ((k / 5) | 0)) % 4], { p: [a, h + 0.06, b] });
-				}
-				if (kind !== 1) K.add(BX(0.5, 0.34, 0.03), '#fffdf4', { p: [q, 1.62, -1.5] }).add(BX(0.34, 0.05, 0.03), red, { p: [q, 1.66, -1.48] });
-			}
-		};
-		/** The white fascia with its row of studs, flowers on top. */
-		const fascia = (w, seed) => {
-			K.add(BX(w, 0.56, 0.24), cream, { p: [0, 4.1, 0.05] }).add(BX(w, 0.1, 0.42), '#f6f4ea', { p: [0, 4.42, 0.1] }).add(BX(w, 0.08, 0.32), '#f6f4ea', { p: [0, 3.82, 0.07] }).add(BX(w, 0.14, 2.7), roof, { p: [0, 4.36, -1.2] });
-			for (let i = 0; i < w / 0.44; i++) K.add(CY(0.05, 0.05, 0.05, 6), '#6b675c', { p: [-w / 2 + 0.24 + i * 0.44, 4.1, 0.19], r: [Math.PI / 2, 0, 0] });
-			flowers(0, 4.58, 0.02, w - 0.5, seed);
-		};
-		const Z = 3.6, // the front of the arcade
+			roof = '#7d9a83',
+			Z = 3.6, // the front of the arcade
+			BACK = -0.6, // the wall behind the hall
 			bend = 0.34, // how far its left wing turns towards the street
-			wing = (f) => put(-3.4, 0, Z, 0, () => put(0, 0, 0, bend, () => put(-3, 0, 0, 0, f)));
-		wing(() => { arcade(6, 3, 0); fascia(6.05, 3); });
-		put(-0.95, 0, Z, 0, () => { arcade(4.9, 2, 1); fascia(4.9, 40); });
-		// the hall behind the wing's end, so that the bend is closed
-		wing(() => K.add(BX(0.2, 4.3, 2.5), beige, { p: [-3, 2.2, -1.15], m: 1 }));
-		// ── the FARMERS MARKET board between two green piers with red heads ──
-		put(5.2, 0, Z, 0, () => arcade(7.4, 3, 2));
-		K.add(BX(7.5, 0.16, 3), roof, { p: [5.2, 5.2, Z - 1.3] }).add(BX(7.3, 1.36, 0.2), green, { p: [5.2, 4.5, Z + 0.1] }).add(BX(6.7, 1.04, 0.08), '#dcd9cf', { p: [5.2, 4.48, Z + 0.22] });
-		[1.55, 8.85].forEach((q) => K.add(BX(0.46, 5.2, 0.5), green, { p: [q, 2.6, Z + 0.1] }).add(BX(0.52, 0.8, 0.56), '#8f2230', { p: [q, 4.86, Z + 0.1] }).add(BX(0.6, 0.12, 0.64), green, { p: [q, 5.3, Z + 0.1] }).add(BX(0.24, 0.24, 0.06), '#d8c98f', { p: [q, 4.9, Z + 0.4] }));
-		for (let i = 0; i < 28; i++) K.add(BX(0.05, 0.14, 0.05), '#3f6f63', { p: [1.8 + i * 0.252, 5.32, Z + 0.12] });
-		K.add(BX(7, 0.05, 0.06), '#3f6f63', { p: [5.2, 5.4, Z + 0.12] });
-		put(5.2, 4.48, Z + 0.3, 0, () => K.add(capitals('FARMERS MARKET', 0.66, { fat: 0.17, deep: 0.08, gap: 0.21 }), red).add(capitals('FARMERS MARKET', 0.66, { fat: 0.05, deep: 0.04, gap: 0.21 }), '#ff7a58', { p: [0, 0, 0.06], m: 6 }));
+			wing = (f) => put(-3.4, 0, Z, 0, () => put(0, 0, 0, bend, () => put(-3, 0, 0, 0, f))),
+			END = [-3.4 - 6 * Math.cos(bend), Z + 6 * Math.sin(bend)],
+			/** A flat plate from height h to h + t over the outline P of [x, z]. */
+			plate = (P, h, t, c, o) => K.add(new T.ExtrudeGeometry(new T.Shape(P.map(([a, b]) => new T.Vector2(a, -b))), { depth: t, bevelEnabled: false }).rotateX(-Math.PI / 2), c, { p: [0, h, 0], ...o }),
+			HALL = [END, [-3.4, Z], [8.88, Z], [8.88, BACK], [-8.7, BACK]];
+		O(x, y, z, ry);
+		// the brick street, the pavement along the arcade with its kerb, and the red tiles of the hall
+		K.add(BX(19.4, 1.6, 14), '#9a6455', { p: [0, -0.62, 0.4], m: 10 });
+		plate([[END[0] - 0.1, END[1] + 1.5], [-3, Z + 1.95], [9.3, Z + 1.95], [9.3, Z - 1], [-9.3, Z - 1]], -0.2, 0.42, '#a7a49c', { m: 14 });
+		plate(HALL, 0.1, 0.18, '#a4553f', { m: 12 });
+		plate(HALL, 3.9, 0.1, '#a9c2ae', { m: 7 });
+
+		// ── inside: the wall towards the water with its long windows, beams, posts and bulbs ──
+		K.add(BX(17.5, 2, 0.1), '#66705a', { p: [0.1, 1.28, BACK + 0.05], m: 7 }).add(BX(17.5, 0.12, 0.2), '#3c5647', { p: [0.1, 2.3, BACK + 0.12] }).add(BX(17.5, 0.5, 0.1), '#5a6a58', { p: [0.1, 3.7, BACK + 0.05] });
+		for (let i = 0; i < 8; i++) pane(-7.6 + i * 2.2, 2.9, BACK + 0.06, 1.96, 1, '#dfe3d8', 5, 3, '#b8d8e6');
+		/** A post of the arcade: green iron, a gilded capital of leaves, a bracket to either side. */
+		const post = (a, b, foot = 1) => {
+			K.add(CY(0.1, 0.12, 2.9, 8), green, { p: [a, 1.72, b] }).add(CY(0.15, 0.15, 0.07, 8), '#c9a64e', { p: [a, 2.98, b] }).add(CY(0.23, 0.12, 0.34, 8), '#d2b45e', { p: [a, 3.2, b] }).add(BX(0.5, 0.1, 0.5), '#e2c878', { p: [a, 3.42, b] });
+			for (let i = 0; i < (foot ? 8 : 0); i++) { const q = (i / 8) * TAU; K.add(trim(new T.ConeGeometry(0.07, 0.24, 4, 1, true)), '#f0d98f', { p: [a + Math.sin(q) * 0.18, 3.2, b + Math.cos(q) * 0.18], r: [0.4 * Math.cos(q), 0, -0.4 * Math.sin(q)] }); }
+			if (foot) K.add(BX(0.34, 0.34, 0.34), green, { p: [a, 0.42, b] }).add(BX(0.4, 0.06, 0.4), '#1e3a32', { p: [a, 0.61, b] });
+			[-1, 1].forEach((s) => { beam([a + s * 0.2, 3.46, b], [a + s * 0.62, 3.84, b], 0.07, green); K.add(BX(0.05, 0.3, 0.07), green, { p: [a + s * 0.62, 3.72, b] }); });
+		};
+		[-7.4, -3.4, 0.4, 5.2].forEach((q) => post(q, 1, 0));
+		K.add(BX(17.4, 0.22, 0.2), '#4d7461', { p: [0.1, 3.8, 1] });
+		for (let i = 0; i < 11; i++) K.add(BX(0.14, 0.16, 3.9), '#5c8570', { p: [-8 + i * 1.65, 3.83, 1.5] }).add(SP(0.06, 5, 3), '#fff0c4', { p: [-7.2 + i * 1.6, 3.62, 1.9], m: 6 }).add(CY(0.035, 0.05, 0.08, 5, true), '#efece2', { p: [-7.2 + i * 1.6, 3.7, 1.9] });
+		/** Shelves w long against the back wall, with what is packed on them. */
+		const shelves = (q, w, seed) =>
+			put(q, 0.28, BACK + 0.45, 0, () => {
+				K.add(BX(w, 0.9, 0.55), '#6d5138', { p: [0, 0.45, 0.02], m: 7 }).add(BX(w + 0.06, 0.06, 0.62), '#b28d5e', { p: [0, 0.93, 0.02] });
+				[1.32, 1.7].forEach((h) => K.add(BX(w, 0.04, 0.26), '#8a6844', { p: [0, h, -0.16] }));
+				for (let i = 0; i < w / 0.32; i++) {
+					const e = -w / 2 + 0.16 + i * 0.32, k = (i * 5 + seed) % 7;
+					K.add(CY(0.06, 0.07, 0.2, 6, true), ['#c9462e', '#e0a93c', '#5b8f4a', '#8d3f56', '#d8cfae'][k % 5], { p: [e, 1.44, -0.16] }).add(trim(new T.ConeGeometry(0.06, 0.05, 6, 1, true)), '#e9dfc4', { p: [e, 1.565, -0.16] });
+					if (i % 2) K.add(BX(0.3, 0.22, 0.2), ['#c79b68', '#ece7d8', '#b98a55'][k % 3], { p: [e, 1.83, -0.16] });
+					if (i % 4 === 1) K.add(BX(0.5, 0.26, 0.4), ['#c79b68', '#d8c49a'][k % 2], { p: [e, 1.09, 0.04], m: 7 });
+				}
+			});
+		shelves(-6.6, 3, 1);
+		shelves(-1.4, 3.4, 4);
+		shelves(3.3, 2.8, 2);
+		/** A board that hangs from the beams, its words on both sides. */
+		const board = (q, h, b, w, t, color, ink, text, size, o = {}) => {
+			K.add(BX(w, t, 0.06), color, { p: [q, h, b] }).add(BX(w + 0.06, 0.04, 0.1), o.trim ?? '#e8dfc6', { p: [q, h + t / 2, b] }).add(BX(w + 0.06, 0.04, 0.1), o.trim ?? '#e8dfc6', { p: [q, h - t / 2, b] });
+			[-1, 1].forEach((s) => K.add(BX(0.02, 3.95 - h - t / 2, 0.02), iron, { p: [q + s * w * 0.4, (3.95 + h + t / 2) / 2, b] }));
+			words(text, size, ink, [q, h + (o.up ?? 0), b + 0.03], o);
+		};
+
+		// ── the stalls ──
+		const inWing = (6 - 0.32) / 3;
+		wing(() => {
+			for (let i = 0; i <= 3; i++) post(-2.84 + i * inWing, -0.14);
+			const bay = (i, f) => put(-2.84 + (i + 0.5) * inWing, 0.28, -0.34, 0, f);
+			bay(0, () => florist(inWing - 0.42, 1));
+			bay(1, () => produce(inWing - 0.44, [[['apple', 'APPLES', '2.99'], ['orange'], ['green']], [['berries', 'BERRIES', '4.50'], ['pear'], ['lemon']], [['orange', 'NAVELS', '1.99'], ['banana'], ['apple']]], 3));
+			bay(2, () => florist(inWing - 0.42, 4));
+			[-1.9, 0, 1.9].forEach((q, i) => { lamp(q - 0.4, 3.9, -0.95, 0.62); lamp(q + 0.42, 3.9, -0.95, 0.62); if (i !== 1) card(i ? 'DAHLIAS' : 'FRESH CUT/TULIPS', i ? '12' : '10', q, 2.62, -0.7, { stick: 0, w: 0.62, h: 0.44, paper: i ? '#a88460' : '#a39d8c', tilt: 0 }); });
+			board(0, 3.05, -0.55, 1.35, 0.32, '#234f3c', '#f6edcf', 'MANZO BROS', 0.15);
+			// green awnings over the two flower stalls, with a scalloped edge
+			[-1, 1].forEach((s) => put(s * inWing, 0, 0, 0, () => {
+				const w = inWing - 0.34;
+				K.add(faces([[[-w / 2, 3.22, 0.82], [w / 2, 3.22, 0.82], [w / 2, 3.66, 0.04], [-w / 2, 3.66, 0.04]]]), '#2f7a5c').add(faces([[[-w / 2, 3.64, 0.04], [w / 2, 3.64, 0.04], [w / 2, 3.2, 0.82], [-w / 2, 3.2, 0.82]]]), '#9cc4ae');
+				for (let i = 0; i < 9; i++) K.add(new T.CircleGeometry(w / 18, 6, Math.PI, Math.PI), i % 2 ? '#f4f1e4' : '#2f7a5c', { p: [((i + 0.5) / 9 - 0.5) * w, 3.21, 0.825] });
+				[-1, 1].forEach((e) => beam([e * (w / 2 - 0.02), 3.21, 0.8], [e * (w / 2 - 0.02), 3.0, 0], 0.025, iron));
+			}));
+		});
+		put(-0.95, 0, Z, 0, () => {
+			[-2.1, 0.02].forEach((q) => post(q, -0.14));
+			put(-1.04, 0.28, -0.34, 0, () => produce(1.72, [[['pepper', 'PEPPERS', '1.99'], ['tomato']], [['corn', 'CORN', '1.00'], ['carrot']], [['cauliflower'], ['lettuce', 'LETTUCE', '1.99']]], 8));
+			put(1.16, 0.28, -0.34, 0, () => produce(1.86, [[['green', 'FUJI', '2.49'], ['apple'], ['tomato', 'TOMATO', '2.99']], [['banana', 'BANANAS', '0.99'], ['aubergine'], ['lemon']], [['pear', 'COMICE', '2.49'], ['orange'], ['berries']]], 14));
+			[-1.5, -0.6, 0.7, 1.6].forEach((q) => lamp(q, 3.9, -0.95, 0.62));
+			// the neon salmon of the Market Grill
+			put(1.15, 2.98, -0.62, 0, () => {
+				const way = [[-0.86, 0, 0], [-0.6, 0.2, 0], [-0.1, 0.27, 0], [0.4, 0.13, 0], [0.62, 0.06, 0], [0.9, 0.22, 0], [0.82, 0, 0], [0.9, -0.2, 0], [0.62, -0.06, 0], [0.3, -0.17, 0], [-0.2, -0.25, 0], [-0.62, -0.18, 0], [-0.86, 0, 0]];
+				K.add(new T.ExtrudeGeometry(new T.Shape(way.map(([a, b]) => new T.Vector2(a, b))), { depth: 0.06, bevelEnabled: false }).translate(0, 0, -0.08), '#1d2a30').add(TUBE(way.map(([a, b]) => [a * 0.97, b * 0.94, 0.02]), 0.027, 36, 4), '#3fe08a', { m: 6 });
+				words('MARKET', 0.14, neon, [-0.12, 0.075, 0], { m: 6 }).add(capitals('GRILL', 0.13, { fat: 0.17, deep: 0, gap: 0.24 }), neon, { p: [-0.1, -0.1, 0.022], m: 6 });
+				[-0.4, 0.4].forEach((q) => K.add(BX(0.02, 0.75, 0.02), iron, { p: [q, 0.56, -0.05] }));
+			});
+			board(-1.04, 3.02, -0.55, 1.5, 0.3, '#f4ecd2', '#a3241f', 'FRUIT - PRODUCE', 0.12, { trim: green });
+		});
+		// the fish market, first in the portal
+		put(3.4, 0.28, Z - 0.42, 0, () => {
+			fishmonger(3.05);
+			[-1.15, -0.4, 0.4, 1.15].forEach((q, i) => lamp(q, 3.62, -0.8 - (i % 2) * 0.3, 0.56, '#f2f3ee', 1.1));
+		});
+		// its board, hung from the beams in front of the lamps, and the papers with prices behind the ice
+		K.add(BX(3, 0.56, 0.08), '#4d8f93', { p: [3.4, 3.48, 2.9] }).add(BX(3.08, 0.05, 0.12), '#e9d9a6', { p: [3.4, 3.77, 2.9] }).add(BX(3.08, 0.05, 0.12), '#e9d9a6', { p: [3.4, 3.19, 2.9] });
+		words('PIKE PLACE FISH CO', 0.22, '#fbf3d6', [3.4, 3.56, 2.94], { fat: 0.17 });
+		words('WE PACK FISH TO KEEP FRESH 48 HOURS', 0.075, '#e6f4ef', [3.4, 3.3, 2.94]);
+		K.add(BX(3.1, 0.05, 0.05), '#8d989d', { p: [3.4, 2.68, 1.6] });
+		[-1.05, -0.35, 0.35, 1.05].forEach((q, i) => card(['HALIBUT', 'CLAMS', 'COD', 'LOBSTER'][i], ['27.99', '8.99', '14.99', '69.50'][i], 3.4 + q, 2.34, 1.62, { stick: 0, w: 0.4, h: 0.32, edge: 1, tilt: 0 }));
+		// beside it a stand of vegetables under strings of chillies, and the bakery and the butcher behind
+		put(7.05, 0.28, Z - 0.75, 0, () => {
+			produce(2.7, [[['corn', 'CORN', '1.00'], ['pepper', 'PEPPERS', '1.99'], ['lettuce'], ['tomato']], [['apple'], ['banana'], ['aubergine', 'EGGPLANT', '2.00'], ['orange']], [['lemon', 'LEMONS', '0.75'], ['berries'], ['green'], ['cauliflower', 'SNOW CROWN', '3.00']]], 21);
+			beam([-1.4, 2.84, -0.42], [1.4, 2.84, -0.42], 0.04, '#6b4a30');
+			for (let i = 0; i < 6; i++) ristra(-1.25 + i * 0.5, 2.82, -0.42, i % 2 ? 0.45 : 0.62, i);
+			[-1, 0, 1].forEach((q) => lamp(q, 3.62, -0.95, 0.56));
+		});
+		K.add(BX(3, 0.66, 0.1), '#2a2422', { p: [7.05, 3.44, 2.75] }).add(BX(3.06, 0.05, 0.14), red, { p: [7.05, 3.79, 2.75] }).add(BX(3.06, 0.05, 0.14), red, { p: [7.05, 3.09, 2.75] });
+		words('LOBACK MEAT CO', 0.24, neon, [7.05, 3.53, 2.81], { m: 6 });
+		words('QUALITY ALWAYS', 0.13, '#ffb84a', [7.05, 3.24, 2.81], { m: 6 });
+		K.add(BX(3, 1.9, 0.12), '#f0e9d6', { p: [7.1, 1.23, BACK + 0.26], m: 12 });
+		for (let i = 0; i < 12; i++) K.add(BX(2.3, 0.1, 0.03), i % 2 ? '#8b9490' : '#a4ada9', { p: [7.1, 1 + i * 0.1, BACK + 0.35] });
+
+		// ── the fascia: white, a row of dark studs, a lip above and below, flowers on top ──
+		const fascia = (w, seed) => {
+			K.add(BX(w, 0.5, 0.2), cream, { p: [0, 4.07, 0.05] }).add(BX(w + 0.02, 0.1, 0.36), white, { p: [0, 4.36, 0.09] }).add(BX(w + 0.02, 0.06, 0.28), white, { p: [0, 4.27, 0.07] }).add(BX(w + 0.02, 0.1, 0.3), white, { p: [0, 3.79, 0.06] });
+			for (let i = 0; i < Math.floor(w / 0.6); i++) K.add(new T.CircleGeometry(0.068, 8), '#2e322f', { p: [(i - (Math.floor(w / 0.6) - 1) / 2) * 0.6, 4.06, 0.18] });
+			put(0, 4.41, 0.02, 0, () => planter(w - 0.3, seed));
+		};
+		wing(() => fascia(6.06, 3));
+		put(-0.95, 0, Z, 0, () => fascia(4.8, 40));
+
+		// ── the portal: two ribbed piers with carved red heads, one thin post between, the board with its neon ──
+		[1.55, 8.85].forEach((q) => {
+			K.add(BX(0.5, 5.1, 0.5), green, { p: [q, 2.65, Z + 0.1] }).add(BX(0.64, 0.34, 0.64), '#1e3a32', { p: [q, 0.3, Z + 0.1] }).add(BX(0.6, 0.12, 0.6), '#1e3a32', { p: [q, 5.24, Z + 0.1] });
+			for (let i = 0; i < 5; i++) K.add(BX(0.045, 3.55, 0.05), '#386a5b', { p: [q - 0.18 + i * 0.09, 2.3, Z + 0.36] });
+			K.add(BX(0.42, 0.98, 0.05), '#a23a45', { p: [q, 4.62, Z + 0.37] });
+			// a fan at the foot of the panel, plumes over it
+			for (let i = 0; i < 7; i++) { const a = ((i - 3) * Math.PI) / 7; K.add(trim(new T.ConeGeometry(0.04, 0.2, 4, 1, true)), '#d8737a', { p: [q + Math.sin(a) * 0.11, 4.24 + Math.cos(a) * 0.11, Z + 0.4], r: [0, 0, -a], s: [1, 1, 0.5] }); }
+			for (let i = 0; i < 3; i++) [-1, 1].forEach((s) => K.add(SP(0.075, 6, 4), i % 2 ? '#c9565f' : '#d8737a', { p: [q + s * 0.09, 4.55 + i * 0.17, Z + 0.4], r: [0, 0, s * 0.7], s: [0.7, 1.3, 0.35] }));
+		});
+		K.add(BX(0.26, 3.8, 0.3), green, { p: [5.2, 1.95, Z + 0.05] }).add(BX(0.34, 0.3, 0.38), '#1e3a32', { p: [5.2, 0.4, Z + 0.05] }).add(BX(0.24, 0.34, 0.03), '#f7f5ee', { p: [5.2, 1.75, Z + 0.225] });
+		words('NO', 0.07, red, [5.2, 1.84, Z + 0.24]);
+		words('STOPS', 0.05, red, [5.2, 1.73, Z + 0.24]);
+		put(5.2, 0, Z, 0, () => {
+			// The board, a frame round it, a corrugated coping above and a fringe of points below.
+			K.add(BX(6.8, 1.44, 0.2), green, { p: [0, 4.52, 0.06] }).add(BX(6.62, 1.06, 0.1), '#dcdcd6', { p: [0, 4.5, 0.17] }).add(BX(6.8, 0.1, 0.3), '#1e3a32', { p: [0, 3.82, 0.08] }).add(BX(7.5, 0.12, 2.9), roof, { p: [0, 5.36, -1.3] });
+			for (let i = 0; i < 22; i++) K.add(BX(0.13, 0.2, 0.06), '#386a5b', { p: [-3.31 + i * 0.3152, 5.16, 0.18] });
+			for (let i = 0; i < 40; i++) K.add(trim(new T.ConeGeometry(0.07, 0.1, 4, 1, true)), '#7fa08f', { p: [-3.3 + i * 0.1692, 3.92, 0.2], r: [Math.PI, 0, 0], s: [1, 1, 0.4] });
+			put(0, 4.5, 0.22, 0, () => {
+				const o = { gap: 0.24 };
+				K.add(capitals('FARMERS MARKET', 0.6, { fat: 0.22, deep: 0, ...o }), '#8d1c22', { p: [0, 0, 0.025] }).add(capitals('FARMERS MARKET', 0.6, { fat: 0.15, deep: 0.05, ...o }), '#e2402f', { p: [0, 0, 0.075] }).add(capitals('FARMERS MARKET', 0.6, { fat: 0.085, deep: 0, ...o }), '#ff8a62', { p: [0, 0, 0.13], m: 6 });
+			});
+			// tubes round the board: a green one inside, a red one that runs over the coping
+			const tube = (P, c) => { for (let i = 0; i < P.length - 1; i++) beam([...P[i], 0.3], [...P[i + 1], 0.3], 0.052, c, 0.052, { m: 6 }); };
+			tube([[-3.36, 3.98], [-3.36, 5.06], [3.36, 5.06], [3.36, 3.98]], '#3fcf86');
+			tube([[-3.44, 3.9], [-3.44, 5.18], [0.9, 5.18], [0.9, 5.4], [1.05, 5.4], [1.05, 5.18], [3.44, 5.18], [3.44, 3.9]], neon);
+			// lamps under the board and the row of painted panels in the shadow behind
+			for (let i = 0; i < 6; i++) K.add(SP(0.065, 7, 5), '#fff0c4', { p: [-2.9 + i * 1.16, 3.66, -0.2], m: 6 }).add(CY(0.05, 0.05, 0.1, 6), '#e9e6da', { p: [-2.9 + i * 1.16, 3.74, -0.2] });
+		});
+
 		// ── the great sign: three rows of red letters on an iron frame, the clock at the end of the middle one ──
 		put(0, 0, Z - 1.7, 0, () => {
-			const x0 = -5.2, x1 = 1.2, xs = [x0, -3.6, -2, -0.4, x1];
+			const x0 = -5.2, x1 = 1.3, xs = [x0, -3.55, -1.95, -0.35, x1];
 			xs.forEach((q, i) => {
-				beam([q, 4.3, 0], [q, 9.55, 0], i % 2 ? 0.07 : 0.13, iron);
-				if (i % 2 === 0) { beam([q, 4.3, -1.3], [q, 9.4, -0.06], 0.1, iron); for (let k = 0; k < 4; k++) beam([q, 5 + k * 1.1, 0], [q, 5.6 + k * 1.1, -0.95 + k * 0.25], 0.05, iron); }
+				beam([q, 4.3, 0], [q, 9.62, 0], i % 2 ? 0.07 : 0.14, iron);
+				if (i % 2 === 0) { beam([q, 4.3, -1.3], [q, 9.4, -0.06], 0.1, iron); for (let k = 0; k < 4; k++) { beam([q, 5 + k * 1.1, 0], [q, 5.6 + k * 1.1, -0.95 + k * 0.25], 0.05, iron); } }
 			});
-			[4.98, 6.4, 6.52, 7.98, 8.1, 9.5].forEach((h) => K.add(BX(x1 - x0 + 0.5, 0.06, 0.06), iron, { p: [(x0 + x1) / 2, h, 0] }));
-			for (let i = 0; i < 4; i++) [4.98, 6.52, 8.1].forEach((h) => beam([xs[i + (i % 2)], h, -0.03], [xs[i + 1 - (i % 2)], h + 1.42, -0.03], 0.04, iron));
-			[['PUBLIC', -2.05, 8.8, 1.2, 0.2], ['MARKET', -3.1, 7.25, 1.27, 0.13], ['CENTER', -2.1, 5.69, 1.2, 0.2]].forEach(([t, q, h, size, gap]) => K.add(capitals(t, size, { fat: 0.17, deep: 0.16, gap }), red, { p: [q, h, 0.16] }).add(capitals(t, size, { fat: 0.045, deep: 0.05, gap }), '#ff8066', { p: [q, h, 0.26], m: 6 }));
-			// the clock: white, ringed with a black and white cord, red figures and hands
-			put(0.46, 7.25, 0.2, 0, () => {
-				K.add(CY(1, 1, 0.24, 40), '#f7f6f0', { p: [0, 0, 0], r: [Math.PI / 2, 0, 0] }).add(CY(0.98, 0.98, 0.06, 40), '#2b2e31', { p: [0, 0, -0.15], r: [Math.PI / 2, 0, 0] });
-				for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU; K.add(BX(0.075, 0.09, 0.08), i % 2 ? '#1c1e20' : '#ffffff', { p: [Math.sin(a) * 1.01, Math.cos(a) * 1.01, 0.1], r: [0, 0, -a] }); }
-				for (let i = 1; i <= 12; i++) { const a = (i / 12) * TAU; K.add(capitals(String(i), 0.24, { fat: 0.2, deep: 0, gap: 0.28 }), red, { p: [Math.sin(a) * 0.76, Math.cos(a) * 0.76, 0.13] }); }
-				[[10.27, 0.46, 0.1], [3.2, 0.66, 0.07]].forEach(([h, l, w]) => { const a = (h / 12) * TAU; K.add(BX(w, l, 0.04), red, { p: [Math.sin(a) * l * 0.42, Math.cos(a) * l * 0.42, 0.17], r: [0, 0, -a] }); });
-				K.add(CY(0.09, 0.09, 0.08, 10), red, { p: [0, 0, 0.18], r: [Math.PI / 2, 0, 0] });
+			// rails that carry the letters, stubs at their ends, and the walk along each row for whoever mends the tubes
+			[4.98, 6.4, 6.52, 7.98, 8.1, 9.5].forEach((h) => K.add(BX(x1 - x0 + 0.9, 0.07, 0.07), iron, { p: [(x0 + x1) / 2, h, 0.01] }));
+			[6.46, 8.04].forEach((h) => K.add(BX(x1 - x0, 0.04, 0.34), '#3a4146', { p: [(x0 + x1) / 2, h, -0.24] }));
+			for (let i = 0; i < 4; i++) [4.98, 6.52, 8.1].forEach((h) => beam([xs[i + (i % 2)], h, -0.06], [xs[i + 1 - (i % 2)], h + 1.42, -0.06], 0.045, iron));
+			// the ladder up the middle
+			[-2.13, -1.79].forEach((q) => beam([q, 4.6, -0.42], [q, 9.5, -0.42], 0.04, iron));
+			for (let i = 0; i < 16; i++) K.add(BX(0.34, 0.035, 0.035), iron, { p: [-1.96, 4.75 + i * 0.3, -0.42] });
+			[['PUBLIC', -1.86, 8.8, 1.2, 0.26], ['MARKET', -3.02, 7.25, 1.27, 0.13], ['CENTER', -1.94, 5.69, 1.2, 0.21]].forEach(([t, q, h, size, gap]) =>
+				K.add(capitals(t, size, { fat: 0.205, deep: 0, gap }), '#8d141e', { p: [q, h, 0.09] }).add(capitals(t, size, { fat: 0.165, deep: 0.1, gap }), red, { p: [q, h, 0.17] }).add(capitals(t, size, { fat: 0.058, deep: 0, gap }), '#ff8066', { p: [q, h, 0.255], m: 6 }));
+			// The clock: a white ring with red figures round a sunken dial, edged with a black and white cord.
+			put(0.56, 7.25, 0.2, 0, () => {
+				K.add(LA([[0.62, 0.02], [0.68, 0.12], [0.99, 0.12], [0.99, -0.1], [0, -0.1]], 28), '#f7f6f0', { r: [Math.PI / 2, 0, 0] }).add(new T.CircleGeometry(0.64, 32), '#e9e9e2', { p: [0, 0, 0.025] }).add(CY(0.9, 0.9, 0.06, 32), '#2b2e31', { p: [0, 0, -0.15], r: [Math.PI / 2, 0, 0] });
+				for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; K.add(BX(0.095, 0.09, 0.1), i % 2 ? '#1c1e20' : '#ffffff', { p: [Math.sin(a) * 1.02, Math.cos(a) * 1.02, 0.08], r: [0, 0, -a] }); }
+				for (let i = 1; i <= 12; i++) { const a = (i / 12) * TAU; K.add(capitals(String(i), 0.2, { fat: 0.24, deep: 0, gap: 0.28 }), '#c81c28', { p: [Math.sin(a) * 0.82, Math.cos(a) * 0.82, 0.145] }); }
+				// hands like paddles, with a weight at their other end
+				[[10.27, 0.46, 0.13, 0.17], [3.2, 0.74, 0.1, 0.2]].forEach(([h, l, w, f]) => { const a = -(h / 12) * TAU; K.add(new T.ShapeGeometry(new T.Shape().moveTo(-0.03, -0.24).lineTo(0.03, -0.24).lineTo(0.035, 0).lineTo(w / 2, l * 0.72).lineTo(0, l).lineTo(-w / 2, l * 0.72).lineTo(-0.035, 0)), red, { p: [0, 0, f], r: [0, 0, a] }).add(BX(0.13, 0.1, 0.03), red, { p: [Math.sin(a) * 0.24, -Math.cos(a) * 0.24, f], r: [0, 0, a] }); });
+				K.add(CY(0.07, 0.07, 0.24, 10), red, { p: [0, 0, 0.13], r: [Math.PI / 2, 0, 0] });
 			});
 		});
+
 		// ── the old hotels behind ──
-		/** A stucco block with a cornice, windows on its front and sides. */
-		const hotel = (X, w, h, d, zb, wall, trim, f) =>
+		/** A stucco block with a deep cornice over dentils, windows on its front and sides. */
+		const hotel = (X, w, h, d, zb, wall, edge, f) =>
 			put(X, 0, zb + d / 2, 0, () => {
-				K.add(BX(w, h, d), wall, { p: [0, h / 2, 0], m: 1 }).add(BX(w + 0.7, 0.16, d + 0.7), trim, { p: [0, h, 0] }).add(BX(w + 0.4, 0.2, d + 0.4), wall, { p: [0, h - 0.2, 0] }).add(BX(w + 0.12, 0.1, d + 0.12), trim, { p: [0, h - 0.95, 0] }).add(BX(w - 0.3, 0.1, d - 0.3), '#c9c6bb', { p: [0, h + 0.1, 0] });
+				K.add(BX(w, h - 4.2, d), wall, { p: [0, (h + 4.2) / 2, 0], m: 1 }).add(BX(w + 0.8, 0.14, d + 0.8), edge, { p: [0, h, 0] }).add(BX(w + 0.5, 0.12, d + 0.5), wall, { p: [0, h - 0.13, 0] }).add(BX(w + 0.2, 0.1, d + 0.2), edge, { p: [0, h - 0.24, 0] }).add(BX(w - 0.3, 0.1, d - 0.3), '#c9c6bb', { p: [0, h + 0.06, 0] });
+				[0, 1, 3].forEach((s) => turned((s * Math.PI) / 2, () => { const a = s % 2 ? d : w, b = s % 2 ? w : d; for (let i = 0; i < a / 0.5; i++) K.add(new T.PlaneGeometry(0.22, 0.1), edge, { p: [(i - (Math.ceil(a / 0.5) - 1) / 2) * 0.5, h - 0.36, b / 2 + 0.03] }); }));
 				f(w, h, d);
 			});
-		const sides = (d, f) => [-1, 1].forEach((s) => turned((s * Math.PI) / 2, () => f(d, s)));
+		const sides = (d, f) => [-1, 1].forEach((s) => turned((s * Math.PI) / 2, () => f(d, s))),
+			stud = (q, h, b, r = 0.05) => K.add(new T.CircleGeometry(r, 6), '#5f5946', { p: [q, h, b + 0.02] });
 		hotel(5.4, 7, 9, 5.4, -5.4, beige, '#6d7a6b', (w, h, d) => {
-			// flat piers, pairs of dark red windows between them, studs in the frieze
-			const front = () => {
-				[-3.4, -1.15, 1.15, 3.4].forEach((q) => { K.add(BX(0.42, h - 1, 0.1), '#c4b896', { p: [q, h / 2 - 0.5, d / 2 + 0.03], m: 1 }); [-0.1, 0.1].forEach((e) => K.add(CY(0.05, 0.05, 0.05, 6), '#6f6853', { p: [q + e, h - 0.55, d / 2 + 0.02], r: [Math.PI / 2, 0, 0] })); });
-				[6.15, 7.5].forEach((v) => [-2.27, 0, 2.27].forEach((q) => { pane(q, v, d / 2 + 0.02, 1.2, 0.92, '#8b2f33', 2, 2); K.add(BX(1.5, 0.08, 0.16), '#c4b896', { p: [q, v - 0.57, d / 2 + 0.05] }); }));
-			};
-			front();
-			sides(d, () => [[6.15], [7.5]].forEach(([v]) => [-1.5, 0.2, 1.8].forEach((q) => pane(q, v, w / 2 + 0.02, 0.8, 0.92, '#8b2f33', 1, 2))));
-			turned(Math.PI, () => [6.15, 7.5].forEach((v) => [-2.6, -1.3, 0, 1.3, 2.6].forEach((q) => pane(q, v, d / 2 + 0.02, 0.76, 0.92, '#8b2f33', 1, 2))));
-			// the green board on the roof
-			K.add(BX(6.7, 0.96, 0.14), '#2f7a63', { p: [0, h + 0.72, d / 2 - 0.1] }).add(BX(6.8, 0.07, 0.2), '#1d4a3e', { p: [0, h + 1.22, d / 2 - 0.1] }).add(BX(6.8, 0.07, 0.2), '#1d4a3e', { p: [0, h + 0.22, d / 2 - 0.1] }).add(capitals('MEET THE PRODUCER', 0.5, { fat: 0.16, deep: 0.05, gap: 0.24 }), '#f7f5ec', { p: [0, h + 0.72, d / 2] });
-			[-3, -1, 1, 3].forEach((q) => beam([q, h + 1, d / 2 - 0.2], [q, h + 0.1, d / 2 - 1.1], 0.07, iron));
+			// Wide windows in pairs, narrow ones and one small one, out of step as they are; piers with four studs in their heads.
+			const pier = (q, b) => { K.add(BX(0.66, h - 4.92, 0.09), '#c4b896', { p: [q, (h + 3.68) / 2, b + 0.03], m: 1 }).add(BX(0.74, 0.06, 0.14), '#6d7a6b', { p: [q, h - 0.86, b + 0.05] }); [-0.21, -0.07, 0.07, 0.21].forEach((e) => stud(q + e, h - 0.68, b + 0.09, 0.048)); },
+				hole = (q, v, b, wide, n) => { pane(q, v, b + 0.02, wide, 0.98, '#8b2f33', n, 2); K.add(BX(wide + 0.3, 0.08, 0.16), '#7d2a2f', { p: [q, v - 0.58, b + 0.06] }); if (n > 1) K.add(BX(0.1, 0.98, 0.07), '#8b2f33', { p: [q, v, b + 0.065] }); };
+			[-3.1, -1.28, 1.75, 3.1].forEach((q) => pier(q, d / 2));
+			[6.15, 7.62].forEach((v) => { hole(-2.2, v, d / 2, 0.92, 2); hole(-0.58, v, d / 2, 0.46, 1); hole(0.02, v, d / 2, 0.2, 1); hole(0.84, v, d / 2, 0.86, 2); hole(2.43, v, d / 2, 0.46, 1); });
+			sides(d, () => { [-2.3, 2.3].forEach((q) => pier(q, w / 2)); [6.15, 7.62].forEach((v) => [-1.2, 0.2, 1.4].forEach((q, i) => hole(q, v, w / 2, i === 1 ? 0.46 : 0.8, i === 1 ? 1 : 2))); });
+			turned(Math.PI, () => [6.15, 7.62].forEach((v) => [-2.6, -1.3, 0, 1.3, 2.6].forEach((q) => hole(q, v, d / 2, 0.76, 1))));
+			// the green board on the roof, letters on its front, struts and a gravel roof behind
+			K.add(BX(6.3, 0.94, 0.14), '#2f7a63', { p: [0.1, h + 0.72, d / 2 - 0.1] }).add(BX(6.4, 0.07, 0.22), '#1d4a3e', { p: [0.1, h + 1.22, d / 2 - 0.1] }).add(BX(6.4, 0.07, 0.22), '#1d4a3e', { p: [0.1, h + 0.22, d / 2 - 0.1] }).add(capitals('MEET THE PRODUCER', 0.5, { fat: 0.18, deep: 0.05, gap: 0.21 }), '#f7f5ec', { p: [0.1, h + 0.72, d / 2 + 0.01] });
+			[-2.8, -1, 1, 2.9].forEach((q) => { beam([q, h + 1, d / 2 - 0.2], [q, h + 0.1, d / 2 - 1.1], 0.07, iron); beam([q, h + 0.08, d / 2 - 0.22], [q, h + 1.15, d / 2 - 0.22], 0.06, iron); });
+			K.add(BX(1.5, 1, 1.3), beige, { p: [-1.6, h + 0.6, -1.2], m: 1 }).add(BX(1.7, 0.1, 1.5), '#6d7a6b', { p: [-1.6, h + 1.14, -1.2] }).add(BX(0.5, 0.8, 0.04), '#5a4636', { p: [-1.6, h + 0.5, -0.53] });
+			[[1.3, -0.6], [2.2, -1.7]].forEach(([a, b]) => K.add(BX(0.9, 0.5, 0.7), '#b5bab8', { p: [a, h + 0.35, b] }).add(CY(0.25, 0.25, 0.06, 10), '#70777a', { p: [a, h + 0.63, b] }));
+			K.add(CY(0.07, 0.07, 0.9, 6), '#8d9290', { p: [0.2, h + 0.5, -2] }).add(BX(0.5, 0.9, 0.5), '#8f4d3c', { p: [3, h + 0.5, 0.6], m: 10 });
 		});
-		hotel(-6.6, 4.4, 8, 4.6, -5.4, '#e3dcc2', '#7f9188', (w, h, d) => {
-			// green bays three windows wide with red panels, plain windows beside them
-			const bay = (q, a) => put(q, 0, a, 0, () => {
-				K.add(new T.CylinderGeometry(0.72, 0.72, 2.7, 6, 1).rotateY(Math.PI / 6), '#7f9188', { p: [0, 6.1, -0.18], s: [1, 1, 0.8] });
-				[5.55, 6.85].forEach((v) => { K.add(BX(0.5, 0.78, 0.06), '#50707c', { p: [0, v, 0.32], m: 4 }); [-1, 1].forEach((s) => K.add(BX(0.42, 0.78, 0.05), '#50707c', { p: [s * 0.53, v, 0.06], r: [0, s * 0.95, 0], m: 4 })); });
-				K.add(BX(0.46, 0.3, 0.06), '#a5453d', { p: [0, 6.2, 0.33] });
+		hotel(-6.6, 4.4, 8.2, 4.6, -5.4, '#e3dcc2', '#7f9188', (w, h, d) => {
+			// Grey-green bays three windows wide with red panels between the floors, plain windows beside them.
+			const G = '#71857b', bay = (q, a) => put(q, 0, a, 0, () => {
+				K.add(faces([[[-0.72, 4.6, 0], [-0.36, 4.6, 0.42], [-0.36, 7.7, 0.42], [-0.72, 7.7, 0]], [[-0.36, 4.6, 0.42], [0.36, 4.6, 0.42], [0.36, 7.7, 0.42], [-0.36, 7.7, 0.42]], [[0.36, 4.6, 0.42], [0.72, 4.6, 0], [0.72, 7.7, 0], [0.36, 7.7, 0.42]], [[-0.72, 7.7, 0], [-0.36, 7.7, 0.42], [0.36, 7.7, 0.42], [0.72, 7.7, 0]], [[0.72, 4.6, 0], [0.36, 4.6, 0.42], [-0.36, 4.6, 0.42], [-0.72, 4.6, 0]]]), G);
+				[[0, 0.42, 0, 0.56], [-0.54, 0.21, -0.862, 0.4], [0.54, 0.21, 0.862, 0.4]].forEach(([e, b, r, l]) => put(e, 0, b, r, () => {
+					const flat = (a, h, c, v, f, m = 0) => K.add(new T.PlaneGeometry(a, h), c, { p: [0, v, f], m });
+					[5.5, 6.9].forEach((v) => { flat(l, 0.86, '#50707c', v, 0.03, 4); flat(l, 0.05, '#92a59b', v, 0.055); K.add(BX(l + 0.06, 0.05, 0.07), '#92a59b', { p: [0, v - 0.46, 0.03] }); });
+					[4.84, 6.2].forEach((v) => { flat(l - 0.06, 0.38, '#a5453d', v, 0.025); flat(l - 0.16, 0.26, '#d8d3c0', v, 0.05); flat(l - 0.24, 0.17, G, v, 0.075); });
+				}));
 			});
-			bay(0.9, d / 2);
-			[5.55, 6.85].forEach((v) => [-1.4].forEach((q) => pane(q, v, d / 2 + 0.02, 0.62, 0.9, '#5f7d74', 1, 2)));
-			sides(d, () => { bay(0, w / 2); [5.55, 6.85].forEach((v) => [-1.6, 1.6].forEach((q) => pane(q, v, w / 2 + 0.02, 0.6, 0.9, '#5f7d74', 1, 2))); });
-			turned(Math.PI, () => { bay(-0.9, d / 2); bay(0.9, d / 2); });
+			const plain = (q, b) => [5.5, 6.9].forEach((v) => { pane(q, v, b + 0.02, 0.56, 0.9, '#6f7f76', 1, 2); K.add(BX(0.8, 0.07, 0.14), '#cfc7ab', { p: [q, v - 0.53, b + 0.05] }); });
+			/** LA SALLE HOTEL, its letters one under the other. */
+			const upright = (q, b, wide, a) => { K.add(BX(wide + 0.1, 3.1, 0.06), '#f3f1e8', { p: [q, 6.05, b + 0.03] }).add(BX(wide, 3, 0.06), '#191b1d', { p: [q, 6.05, b + 0.055] }); [...'LA SALLE HOTEL'].forEach((c, i) => c !== ' ' && K.add(capitals(c, 0.165, { fat: 0.24, deep: 0, wide: a }), '#ffffff', { p: [q, 7.42 - i * 0.211, b + 0.107] })); };
+			bay(0.95, d / 2);
+			plain(-0.4, d / 2);
+			upright(-1.8, d / 2, 0.42, 1.4);
+			sides(d, (_, s) => { bay(0.1 * s, w / 2); plain(-1.05, w / 2); plain(1.3 + (s > 0 ? 0 : 0.3), w / 2); if (s > 0) upright(-1.85, w / 2, 0.3, 1); });
+			turned(Math.PI, () => { bay(-0.95, d / 2); plain(0, d / 2); bay(0.95, d / 2); });
+			K.add(BX(1, 0.8, 1), '#d8d0b4', { p: [0.9, h + 0.5, -0.9] }).add(BX(1.2, 0.08, 1.2), '#7f9188', { p: [0.9, h + 0.92, -0.9] }).add(BX(0.5, 1, 0.5), '#8f4d3c', { p: [-1.2, h + 0.55, 0.3], m: 10 });
 		});
-		// ── the low roofs between and behind, and the wall over the water: open below, blue windows above ──
-		K.add(BX(17.6, 4.3, 7), beige, { p: [0.1, 2.15, -2], m: 1 }).add(faces([[[-9, 4.3, 1.4], [9, 4.3, 1.4], [9, 5, -1.9], [-9, 5, -1.9]], [[9, 4.3, -5.9], [-9, 4.3, -5.9], [-9, 5, -1.9], [9, 5, -1.9]], [[9, 4.3, 1.4], [9, 4.3, -5.9], [9, 5, -1.9]], [[-9, 4.3, -5.9], [-9, 4.3, 1.4], [-9, 5, -1.9]]]), roof, { m: 7 });
-		K.add(BX(18.2, 0.16, 0.4), '#6e8c92', { p: [0, 4.32, -5.75] });
+
+		// ── the low roofs, and the wall over the water: open below, blue windows above ──
+		K.add(BX(17.6, 2.7, 4.9), beige, { p: [0.1, 2.95, -3.05], m: 1 }).add(BX(17.4, 1.7, 4.2), '#2a2c2c', { p: [0.1, 0.9, -2.72] });
+		const [ex, ez] = END, e = 4.46;
+		K.add(faces([[[ex, e, ez - 0.05], [-3.4, e, Z - 0.05], [-3.4, 5, -1.9]], [[ex, e, ez - 0.05], [-3.4, 5, -1.9], [-8.78, 5, -1.9]], [[-3.4, e, Z - 0.05], [8.98, e, Z - 0.05], [8.98, 5, -1.9], [-3.4, 5, -1.9]], [[8.98, 4.3, -5.75], [-8.78, 4.3, -5.75], [-8.78, 5, -1.9], [8.98, 5, -1.9]], [[8.98, e, Z - 0.05], [8.98, 4.3, Z - 0.05], [8.98, 4.3, -5.75], [8.98, 5, -1.9]], [[-8.78, 4.3, -5.75], [ex, 4.3, ez - 0.05], [ex, e, ez - 0.05], [-8.78, 5, -1.9]]]), roof, { m: 7 });
+		K.add(BX(18.1, 0.16, 0.4), '#6e8c92', { p: [0.1, 4.28, -5.72] });
 		put(0.1, 0, -5.5, Math.PI, () => {
-			K.add(BX(17.6, 1.6, 0.06), '#2a2c2c', { p: [0, 0.8, 0.02] }).add(BX(17.6, 0.22, 0.2), '#d9d8d0', { p: [0, 1.72, 0.06] }).add(BX(17.6, 1, 0.08), '#dbdad2', { p: [0, 2.2, 0.02], m: 1 });
+			K.add(BX(17.7, 0.22, 0.24), '#d9d8d0', { p: [0, 1.72, 0.02] }).add(BX(17.7, 0.08, 0.3), '#b9bab2', { p: [0, 2.6, 0.02] });
 			for (let i = 0; i < 7; i++) {
 				const q = -8.65 + i * 2.88;
-				K.add(BX(0.3, 4.3, 0.22), '#e6e4db', { p: [q, 2.15, 0.08] });
-				if (i < 6) pane(q + 1.44, 3.3, 0.05, 2.1, 1.05, '#4d7f9c', 6, 3, '#3e4f58');
+				K.add(BX(0.34, 4.2, 0.6), '#dedcd2', { p: [q, 2.1, -0.14] }).add(BX(0.46, 0.4, 0.72), '#b9bab2', { p: [q, 0.36, -0.14] });
+				if (i > 5) continue;
+				// four casements of twelve panes in a blue frame, now and then one stands open
+				K.add(BX(2.42, 1.22, 0.08), '#5f85a5', { p: [q + 1.44, 3.32, 0.02] });
+				for (let k = 0; k < 4; k++) put(q + 0.55 + k * 0.59, 3.32, 0.06, 0, () => pane((k === i % 4 ? -1 : 0) * 0, 0, k === i % 4 ? 0.05 : 0, 0.42, 0.98, '#6f95b5', 3, 4, '#3e4f58'));
+				// what stands in the open ground floor: steel doors, a lamp
+				K.add(BX(1.9, 1.3, 0.06), i % 2 ? '#48575c' : '#5a4f45', { p: [q + 1.44, 0.85, -0.62], m: 7 }).add(SP(0.07, 6, 4), '#ffe2a0', { p: [q + 1.44, 1.5, -0.4], m: 6 });
 			}
+			[-5.2, 3.6].forEach((q) => K.add(CY(0.06, 0.06, 4, 6), '#8d9290', { p: [q - 0.05, 2.2, 0.36] }));
 		});
-		[-1, 1].forEach((s) => put(0.1 + s * 8.8, 0, -2, (s * Math.PI) / 2, () => [-2, 0.4].forEach((q) => { pane(q, 2.9, 0.02, 1.7, 0.9, cream, 4, 2); K.add(BX(2, 1.5, 0.05), '#4f7d6a', { p: [q, 1, 0.02], m: 7 }); })));
-		// Rachel, the bronze piggy bank under the clock
-		put(1.1, 0, Z + 1.3, 0.5, () => {
-			const b = '#9b7440';
-			K.add(BX(1.2, 0.26, 0.8), '#b0aba0', { p: [0, 0.28, 0], m: 5 }).add(SP(0.42, 12, 8), b, { p: [0, 0.95, 0], s: [1.25, 0.95, 0.9], k: 1 }).add(SP(0.27, 10, 7), b, { p: [0.55, 1.05, 0], k: 1 }).add(CY(0.12, 0.13, 0.16, 10), b, { p: [0.84, 1, 0], r: [0, 0, Math.PI / 2], k: 1 });
-			[-1, 1].forEach((s) => { K.add(new T.ConeGeometry(0.1, 0.2, 5), b, { p: [0.52, 1.32, s * 0.15], r: [s * 0.3, 0, -0.4], k: 1 }); [-0.3, 0.32].forEach((q) => K.add(CY(0.09, 0.08, 0.34, 7), b, { p: [q, 0.55, s * 0.2], k: 1 })); });
+
+		// ── the two ends, as the sides of the market are: green boards, a band of windows, the white fascia with flowers ──
+		const side = (l, seed) => {
+			K.add(BX(l - 0.04, 2.24, 0.1), '#3f8064', { p: [0, 1.2, 0.05], m: 7 }).add(BX(l, 0.08, 0.16), '#2d6650', { p: [0, 2.34, 0.08] }).add(BX(l, 0.3, 0.16), '#2d6650', { p: [0, 0.32, 0.07] }).add(BX(l, 1.5, 0.08), cream, { p: [0, 3.1, 0.04] }).add(BX(l, 0.42, 0.24), cream, { p: [0, 4.02, 0.08] }).add(BX(l + 0.04, 0.09, 0.4), white, { p: [0, 4.27, 0.12] }).add(BX(l + 0.04, 0.09, 0.32), white, { p: [0, 3.78, 0.1] });
+			const n = Math.round(l / 1.5), s = l / n;
+			for (let i = 0; i < n; i++) { const q = (i + 0.5) * s - l / 2; pane(q, 3.02, 0.1, s - 0.34, 0.9, white, 6, 3, '#4c6470'); K.add(BX(0.08, 1.9, 0.06), '#2d6650', { p: [q - s / 2 + 0.05, 1.35, 0.12] }); }
+			for (let i = 0; i < l / 0.6 - 1; i++) K.add(new T.CircleGeometry(0.068, 8), '#2e322f', { p: [-l / 2 + 0.5 + i * 0.6, 4.02, 0.23] });
+			// a door in the boards with a lamp on a bent arm over it
+			K.add(BX(1.1, 2.12, 0.1), '#2d6650', { p: [l * 0.22, 1.26, 0.1] }).add(BX(0.92, 1.98, 0.06), '#24302d', { p: [l * 0.22, 1.24, 0.15] }).add(BX(0.62, 0.9, 0.03), '#6d8a94', { p: [l * 0.22, 1.68, 0.19], m: 4 }).add(BX(0.04, 0.22, 0.07), '#d2b45e', { p: [l * 0.22 + 0.36, 1.16, 0.2], k: 1 });
+			K.add(TUBE([[l * 0.22, 3.78, 0.2], [l * 0.22, 3.95, 0.55], [l * 0.22, 3.62, 0.62]], 0.025, 8, 5), iron);
+			lamp(l * 0.22, 3.68, 0.62, 0.05, '#2f5a48', 0.9);
+			put(0, 4.31, 0.02, 0, () => planter(l - 0.5, seed));
+		};
+		put(8.9, 0, (Z - 5.5) / 2 - 0.05, Math.PI / 2, () => side(9, 60));
+		const [lx, lz] = [ex + 8.7, ez + 5.5];
+		put((ex - 8.7) / 2, 0, (ez - 5.5) / 2, -Math.PI / 2 + Math.atan2(lx, lz), () => side(Math.hypot(lx, lz) - 0.05, 80));
+
+		// Rachel under the clock, where the whole market meets, and the way she came: her footprints in bronze
+		put(1.1, 0.24, Z + 1.05, -0.45, () => {
+			put(0, -0.02, 0, 0, rachel);
 		});
+		K.add(BX(0.5, 0.02, 0.32), '#6f5a35', { p: [2.45, 0.23, Z + 1.55], k: 1 });
+		[[2.15, 1.15], [2.42, 0.98], [2.7, 1.16], [2.97, 1], [3.24, 1.18]].forEach(([a, b]) => [-1, 1].forEach((s) => K.add(CY(0.038, 0.038, 0.012, 6), '#a07c40', { p: [a, 0.23, Z + b + s * 0.036], s: [1.4, 1, 0.75], k: 1 })));
 		K.base.identity();
 		const c = Math.cos(ry),
 			s = Math.sin(ry),
 			U = (a, b) => [x + a * c + b * s, z - a * s + b * c],
 			S = (w, d, lo, hi, a, b) => solids.box(x, z, ry, w, d, y + lo, y + hi, a, b);
 		S(18.3, 9.7, -3, 4.6, 0, -1);
+		S(18.4, 9.3, 3.6, 4.95, 0, -1);
 		S(18, 3, 4, 5.05, 0, -1.9);
 		S(7.9, 3.2, 3, 5.5, 5.2, 2.4);
-		S(7.7, 6.1, 4, 9.2, 5.4, -2.7);
+		S(7.8, 6.2, 4, 9.2, 5.4, -2.7);
 		S(7, 1.4, 9, 10.4, 5.4, -0.4);
-		S(5.1, 5.3, 4, 8.2, -6.6, -3.1);
-		S(7.8, 1.5, 4, 9.6, -2.1, Z - 2.2);
+		S(5.2, 5.4, 4, 8.4, -6.6, -3.1);
+		S(7.8, 1.5, 4, 9.7, -2, Z - 2.2);
 		const [ax, az] = U(-3.4, Z);
 		solids.box(ax, az, ry + bend, 6.2, 2.8, y - 3, y + 5, -3, -1.2);
-		const [px, pz] = U(1.1, Z + 1.3);
-		solids.round(px, pz, 0.8, y - 1, y + 1.5);
+		solids.box(ax, az, ry + bend, 6.1, 1.2, y + 2.95, y + 3.9, -3, 0.25);
+		const [px, pz] = U(1.1, Z + 1.05);
+		solids.round(px, pz, 0.8, y - 1, y + 1.35);
 	};
 	/**
-	 * The first Starbucks, at 1912 Pike Place: one low storey of cream painted brick with a green coping, a canopy hung on
-	 * rods, white letters on the panes above it and a green shopfront whose door stands back between two show windows.
+	 * The first Starbucks, 1912 Pike Place, Seattle: one low storey of cream painted brick with a green coping, a canopy hung on
+	 * rods, white letters on the panes above it, and a green shopfront whose door stands back between two show windows with
+	 * slanting cheeks. One looks in through them at the counter, the lamps and the wall at the far end. The brick house on the
+	 * right and the next shop on the left are cut off at the party walls.
 	 */
 	const coffee = (x, z, ry) => {
 		const y = at(x, z) - 0.1,
 			w = 8,
 			d = 6.4,
 			H = 5.7,
-			brick = '#e8ddb4',
+			brick = '#ecdfae',
 			green = '#1f5a4a',
-			brown = '#3f2420',
+			light = '#2a6e5a',
+			brown = '#46291f',
 			white = '#f8f6ef',
-			F = d / 2;
+			GLASS = '#aaa79f', // white paint on the windows, in the light from within
+			wood = '#5a3a28',
+			red = '#9c4f3e',
+			F = d / 2,
+			G = 0.18; // the pavement
 		O(x, y, z, ry);
-		K.add(BX(w + 0.4, 1.6, d + 3.6), '#aaa59b', { p: [0, -0.62, 1.4], m: 14 });
-		K.add(BX(w, H, d - 1.1), brick, { p: [0, H / 2, -0.55], m: 10 });
-		// the front wall: piers, the wall above the canopy
-		[-1, 1].forEach((s) => K.add(BX(1, H, 1.1), brick, { p: [s * 3.5, H / 2, F - 0.55], m: 10 }));
-		K.add(BX(w, 1.5, 1.1), brick, { p: [0, H - 0.75, F - 0.55], m: 10 }).add(BX(6, 1.2, 0.8), brick, { p: [0, 3.65, F - 0.7], m: 10 });
-		K.add(BX(w + 0.2, 0.34, 0.3), green, { p: [0, H + 0.05, F] }).add(BX(0.3, 0.3, d + 0.1), green, { p: [-w / 2, H + 0.05, 0] }).add(BX(0.3, 0.3, d + 0.1), green, { p: [w / 2, H + 0.05, 0] }).add(BX(w, 0.3, 0.3), green, { p: [0, H + 0.05, -F] }).add(BX(w - 0.2, 0.1, d - 0.2), '#dcdad2', { p: [0, H + 0.02, 0] });
-		// STARBUCKS on nine dark panes over the canopy
-		K.add(BX(6.2, 0.86, 0.1), green, { p: [0, 3.98, F + 0.02] });
-		[...'STARBUCKS'].forEach((c, i) => K.add(BX(0.6, 0.66, 0.06), '#4f6063', { p: [-2.64 + i * 0.66, 3.99, F + 0.06] }).add(capitals(c, 0.52, { fat: 0.26, deep: 0.03, wide: c === 'T' || c === 'S' ? 0.95 : 0.85 }), white, { p: [-2.64 + i * 0.66, 3.98, F + 0.12] }));
-		// the canopy: ribbed boards within a green edge, on three rods, with bare bulbs below
-		K.add(BX(w, 0.08, 1.9), '#dfe2dc', { p: [0, 3.36, F + 0.95], m: 7 }).add(BX(w + 0.1, 0.28, 0.12), green, { p: [0, 3.4, F + 1.92] });
-		[-1, 1].forEach((s) => K.add(BX(0.12, 0.28, 1.95), green, { p: [s * (w / 2), 3.4, F + 0.98] }));
-		[-3.4, 0, 3.4].forEach((q) => { beam([q, 5, F], [q, 3.5, F + 1.8], 0.05, '#6c7370'); K.add(SP(0.1, 6, 5), '#6c7370', { p: [q, 5.02, F + 0.02] }); });
-		[-3, -1, 1, 3].forEach((q) => K.add(CY(0.06, 0.09, 0.12, 8), '#e9e6dd', { p: [q, 3.24, F + 1.3] }).add(SP(0.09, 8, 6), '#fff0c0', { p: [q, 3.14, F + 1.3], m: 6 }));
-		/** The brown roundel of the shop: two rings, the name round the edge and the siren with her two tails, in white. */
-		const roundel = (r, c = brown) => {
-			K.add(new T.CircleGeometry(r, 32), c).add(new T.RingGeometry(r * 0.9, r * 0.95, 32), white, { p: [0, 0, 0.012] }).add(new T.RingGeometry(r * 0.56, r * 0.6, 28), white, { p: [0, 0, 0.012] });
-			const round = (text, a0, step, up) => [...text].forEach((q, i) => { const a = a0 + i * step; if (q !== ' ') K.add(capitals(q, r * 0.2, { fat: 0.2, deep: 0 }), white, { p: [Math.sin(a) * r * 0.75, Math.cos(a) * r * 0.75, 0.014], r: [0, 0, up ? -a : Math.PI - a] }); });
-			round('STARBUCKS', -1.02, 0.255, 1);
-			round('COFFEE TEA SPICES', Math.PI + 1.44, -0.18, 0);
-			const dot = (u, v, s, t = 1) => K.add(new T.CircleGeometry(r * s, 9), white, { p: [u * r, v * r, 0.016], s: [1, t, 1] });
-			dot(0, 0.24, 0.1, 1.15);
-			dot(0, 0, 0.12, 1.5);
-			K.add(new T.ConeGeometry(r * 0.13, r * 0.14, 3), white, { p: [0, r * 0.41, 0.01], s: [1, 1, 0.01] });
-			// the tails, up on both sides to her hands, and their fins
-			[-1, 1].forEach((s) => [[0.09, -0.22, 0.12], [0.2, -0.3, 0.1], [0.31, -0.2, 0.09], [0.37, -0.04, 0.08], [0.36, 0.12, 0.07], [0.3, 0.26, 0.09], [0.4, 0.27, 0.07], [0.18, 0.06, 0.05]].forEach(([u, v, q]) => dot(s * u, v, q)));
-		};
-		// the shopfront: two show windows with green panels below, their inner cheeks running back to the door
-		K.add(BX(6, 0.16, 1), '#8c857a', { p: [0, 0.2, F - 0.5] });
-		[-1, 1].forEach((s) => {
-			K.add(BX(2.16, 2.1, 0.06), '#a8783f', { p: [s * 1.88, 2.05, F - 0.9], m: 6 }).add(BX(2.16, 0.1, 0.9), '#7a5a3d', { p: [s * 1.88, 0.98, F - 0.5] });
-			K.add(BX(2.22, 0.84, 0.12), green, { p: [s * 1.88, 0.56, F - 0.06] });
-			[-0.55, 0.55].forEach((q) => K.add(BX(0.92, 0.56, 0.05), '#2a6e5a', { p: [s * 1.88 + q, 0.56, F + 0.01] }));
-			[[s * 2.94, 0.12], [s * 0.82, 0.12]].forEach(([q, t]) => K.add(BX(t, 2.94, 0.14), green, { p: [q, 1.62, F - 0.05] }));
-			K.add(BX(2.22, 0.14, 0.14), green, { p: [s * 1.88, 3.02, F - 0.05] });
-			// the cheek towards the door
-			put(s * 0.74, 0, F - 0.45, (s * Math.PI) / 2, () => K.add(BX(0.8, 0.84, 0.1), green, { p: [0, 0.56, 0] }).add(BX(0.8, 0.12, 0.1), green, { p: [0, 3.02, 0] }));
-			K.add(BX(0.1, 2.94, 0.1), green, { p: [s * 0.68, 1.62, F - 0.88] });
-			// what stands in the window: baskets of coffee, jars, lamps
-			[-0.6, 0.1, 0.7].forEach((q, i) => {
-				K.add(CY(0.24, 0.17, 0.4, 10), '#c49a5e', { p: [s * 1.88 + q, 1.24, F - 0.5], m: 9 }).add(SP(0.2, 7, 5), i % 2 ? '#7c4a2c' : '#f0ead9', { p: [s * 1.88 + q, 1.48, F - 0.5], s: [1, 0.6, 1] });
-				K.add(new T.ConeGeometry(0.17, 0.13, 10), '#f4f2ea', { p: [s * 1.88 + q, 2.72, F - 0.5] }).add(CY(0.012, 0.012, 0.24, 4), '#4a4a48', { p: [s * 1.88 + q, 2.9, F - 0.5] });
+		K.add(BX(w + 0.4, 1.6, d + 3.6), '#aaa59b', { p: [0, -0.62, 1.4], m: 14 }).add(BX(w + 0.4, 0.1, 0.16), '#8f8c84', { p: [0, 0.16, F + 2.95] });
+
+		// ── the shell: party walls, back wall, the wall over the shopfront, floor and ceiling ──
+		[-1, 1].forEach((s) => K.add(BX(0.4, H, d), brick, { p: [s * 3.8, H / 2, 0], m: 10 }).add(BX(0.62, H, 1.1), brick, { p: [s * 3.31, H / 2, F - 0.55], m: 10 }));
+		K.add(BX(7.2, H, 0.3), brick, { p: [0, H / 2, -F + 0.15], m: 10 }).add(BX(6, H - 3.18, 1.1), brick, { p: [0, (H + 3.18) / 2, F - 0.55], m: 10 });
+		K.add(BX(7.2, 0.1, 5), '#7a5236', { p: [0, 0.23, -0.5], m: 7 }).add(BX(7.2, 0.12, 4.9), '#3a2a22', { p: [0, 3.5, -0.4] }).add(BX(7.6, 0.1, d - 0.4), '#dcdad2', { p: [0, H - 0.12, 0] });
+		// the green coping, broad in front
+		K.add(BX(w + 0.16, 0.36, 0.34), green, { p: [0, H + 0.05, F] }).add(BX(w + 0.2, 0.06, 0.42), light, { p: [0, H + 0.25, F] }).add(BX(0.34, 0.3, d - 0.34), green, { p: [-w / 2 + 0.1, H + 0.05, 0] }).add(BX(w - 0.1, 0.3, 0.3), green, { p: [-0.05, H + 0.05, -F + 0.05] });
+
+		// ── STARBUCKS on nine panes over the canopy ──
+		K.add(BX(6.1, 0.96, 0.1), green, { p: [0, 4.34, F + 0.03] }).add(BX(6.2, 0.07, 0.18), light, { p: [0, 4.85, F + 0.05] });
+		[...'STARBUCKS'].forEach((c, i) => K.add(BX(0.59, 0.76, 0.05), '#46565a', { p: [-2.64 + i * 0.66, 4.34, F + 0.075] }).add(capitals(c, 0.5, { fat: 0.27, deep: 0.03, wide: c === 'T' || c === 'S' ? 0.95 : 0.85 }), white, { p: [-2.64 + i * 0.66, 4.4, F + 0.145] }));
+
+		// ── the canopy: ribbed sheet within a green edge, on three rods, bare bulbs on a pipe below ──
+		K.add(BX(w - 0.1, 0.06, 1.86), '#e6e7e0', { p: [0, 3.42, F + 0.98] }).add(BX(w + 0.1, 0.16, 0.14), green, { p: [0, 3.5, F + 1.92] }).add(BX(w + 0.14, 0.12, 0.1), light, { p: [0, 3.35, F + 1.9] });
+		for (let i = 0; i < 36; i++) K.add(BX(0.07, 0.05, 1.8), '#f3f1e8', { p: [-3.85 + i * 0.22, 3.37, F + 0.98] });
+		[-1, 1].forEach((s) => K.add(BX(0.12, 0.26, 1.9), green, { p: [s * (w / 2 - 0.02), 3.44, F + 0.95] }));
+		[-3.35, 0, 3.35].forEach((q) => { beam([q, 5.14, F + 0.04], [q, 3.56, F + 1.8], 0.05, '#4d5a56'); K.add(CY(0.12, 0.12, 0.06, 8), '#dcd3ab', { p: [q, 5.16, F + 0.03], r: [Math.PI / 2, 0, 0] }).add(SP(0.06, 6, 4), '#4d5a56', { p: [q, 5.14, F + 0.08] }); });
+		K.add(BX(6.4, 0.03, 0.03), '#d9d4c6', { p: [0, 3.31, F + 1.25] });
+		[-3, -1, 1, 3].forEach((q) => K.add(CY(0.07, 0.1, 0.1, 8), '#e9e6dd', { p: [q, 3.28, F + 1.25] }).add(SP(0.085, 8, 6), '#fff0c0', { p: [q, 3.17, F + 1.25], m: 6 }));
+
+		/** The brown roundel of 1971: two rings, the name round the edge, the crowned siren holding up her two tails, her hair over her. */
+		const roundel = (r, big = 0, lit = 0, name = 1) => {
+			const c = brown, pale = lit ? GLASS : white, n = big ? 32 : 22, o = { m: lit };
+			K.add(new T.CircleGeometry(r, n), c).add(new T.RingGeometry(r * 0.9, r * 0.95, n), pale, { p: [0, 0, 0.02], ...o }).add(new T.RingGeometry(r * 0.56, r * 0.6, n), pale, { p: [0, 0, 0.02], ...o });
+			const round = (text, a0, step, up) => [...text].forEach((q, i) => { const a = a0 + i * step; if (q !== ' ') K.add((big ? capitals : small)(q, r * 0.2, { fat: 0.2, deep: 0 }), pale, { p: [Math.sin(a) * r * 0.75, Math.cos(a) * r * 0.75, 0.02], r: [0, 0, up ? -a : Math.PI - a], ...o }); });
+			if (name) round('STARBUCKS', -1.02, 0.255, 1);
+			if (name) round('COFFEE TEA SPICES', Math.PI + 1.44, -0.18, 0);
+			const flat = (P, col = pale, f = 0.024) => K.add(new T.ShapeGeometry(new T.Shape(P.map(([a, b]) => new T.Vector2(a * r, b * r)))), col, { p: [0, 0, f], m: col === pale ? lit : 0 }),
+				spot = (u, v, a, b = a, col = pale, f = 0.024) => K.add(new T.CircleGeometry(r * a, 8), col, { p: [u * r, v * r, f], s: [1, b / a, 1], m: col === pale ? lit : 0 });
+			[-1, 1].forEach((s) => {
+				const own = (P) => (s > 0 ? P : [...P].reverse()).map(([a, b]) => [a * s, b]);
+				spot(s * 0.75, -0.06, 0.028);
+				// a tail, from her middle down and round and up beside her, narrowing, and the feathered fin at its end
+				const way = (t) => { const a = -1.62 + t * 1.95; return [0.02 + Math.cos(a) * 0.33, -0.08 + Math.sin(a) * 0.32, a]; }, A = [], Z = [];
+				for (let i = 0; i <= 6; i++) { const [u, v, a] = way(i / 6), b = 0.1 - i * 0.0105; A.push([u + Math.cos(a) * b, v + Math.sin(a) * b]); Z.unshift([u - Math.cos(a) * b, v - Math.sin(a) * b]); }
+				flat(own([...A, ...Z]));
+				flat(own([[0.3, 0.02], [0.4, 0.03], [0.51, 0.14], [0.46, 0.17], [0.5, 0.24], [0.42, 0.24], [0.42, 0.32], [0.35, 0.27], [0.3, 0.32], [0.28, 0.24], [0.21, 0.24], [0.25, 0.14]]));
+				if (big) {
+					for (let i = 1; i < 7; i++) { const [u, v, a] = way(i / 7); [-0.05, 0, 0.05].forEach((b, k) => spot(s * (u + Math.cos(a + (k % 2) * 0.12) * b), v + Math.sin(a + (k % 2) * 0.12) * b, 0.015 - i * 0.0009, 0.015, c, 0.044)); }
+					[0.05, 0.35, 0.65].forEach((a) => K.add(new T.PlaneGeometry(0.012 * r, 0.16 * r), c, { p: [s * (0.33 + a * 0.13) * r, (0.17 - a * 0.03) * r, 0.044], r: [0, 0, -s * a] }));
+				}
+				// her arm out to the fin, her long hair down over her shoulder
+				flat(own([[0.06, 0.06], [0.17, 0], [0.29, 0.09], [0.27, 0.13], [0.17, 0.06], [0.07, 0.14]]), pale, 0.03);
+				flat(own([[0, 0.34], [0.07, 0.33], [0.11, 0.24], [0.1, 0.12], [0.13, -0.02], [0.08, -0.12], [0.02, -0.06], [0.02, 0.1]]), pale, 0.034);
+				if (big) [[0.055, 0.12, 0.2], [0.08, 0, 0.16]].forEach(([u, v, l]) => K.add(new T.PlaneGeometry(0.012 * r, l * r), c, { p: [s * u * r, v * r, 0.05], r: [0, 0, s * 0.1] }));
 			});
-			// CAPPUCCINO and CAFFE, LATTE and ESPRESSO along the foot of the glass
-			K.add(capitals(s < 0 ? 'CAPPUCCINO - CAFFE' : 'LATTE - ESPRESSO', 0.13, { fat: 0.2, deep: 0, gap: 0.24 }), white, { p: [s * 1.88, 1.16, F - 0.02] });
+			spot(0, -0.12, 0.1, 0.17);
+			spot(0, 0.25, 0.062, 0.08, pale, 0.04);
+			if (big) {
+				// a brown line round her face, eyes and mouth
+				K.add(new T.RingGeometry(0.068 * r, 0.082 * r, 12, 1, -2.6, 5.25), c, { p: [0, 0.25 * r, 0.05], r: [0, 0, -Math.PI / 2 + 0.05] });
+				[-0.024, 0.024].forEach((u) => spot(u, 0.262, 0.01, 0.01, c, 0.06));
+				flat([[-0.018, 0.212], [0.018, 0.212], [0.018, 0.221], [-0.018, 0.221]], c, 0.06);
+			}
+			flat([[-0.085, 0.34], [0.085, 0.34], [0.12, 0.46], [0.055, 0.4], [0, 0.49], [-0.055, 0.4], [-0.12, 0.46]], pale, 0.04);
+		};
+
+		// ── the shopfront ──
+		const base = 0.86, top = 3.08, IN = 0.96, DOOR = 0.6, back = F - 1.05; // sill, head, where the glass ends towards the door, half the doorway, where the door stands
+		K.add(BX(1.95, 0.08, 1.15), '#d8d2c2', { p: [0, G + 0.03, F - 0.52], m: 12 }).add(BX(1.1, 0.03, 0.7), '#4a2f28', { p: [0, G + 0.085, F - 0.55] });
+		K.add(BX(6, 0.14, 0.16), green, { p: [0, top + 0.03, F - 0.03] }).add(BX(1.9, 0.08, 1), '#2b4a40', { p: [0, top + 0.05, F - 0.52] });
+		[-1, 1].forEach((s) => {
+			const m = (s * (2.98 + IN)) / 2, l = 2.98 - IN;
+			// panels under the glass, sill and posts
+			K.add(BX(l, base - G, 0.14), green, { p: [m, (base + G) / 2, F - 0.07] }).add(BX(l + 0.06, 0.09, 0.24), light, { p: [m, base + 0.02, F - 0.05] }).add(BX(l + 0.02, 0.1, 0.18), light, { p: [m, G + 0.07, F - 0.04] });
+			[-0.48, 0.48].forEach((q) => K.add(BX(0.8, 0.42, 0.03), '#17473a', { p: [m + q, 0.56, F + 0.015] }).add(BX(0.7, 0.32, 0.04), light, { p: [m + q, 0.56, F + 0.025] }));
+			[s * 2.93, s * (IN + 0.03)].forEach((q) => K.add(BX(0.11, top - base, 0.13), green, { p: [q, (top + base) / 2, F - 0.06] }));
+			// inside the window: a cream bed, and the low back of the show case
+			K.add(faces([[[s * 2.98, base, F - 0.1], [s * IN, base, F - 0.1], [s * DOOR, base, back], [s * 2.98, base, back]]]), '#e9dfc4').add(BX(2.3, 0.72, 0.05), '#4a3022', { p: [s * 1.82, 0.52, back - 0.02], m: 7 });
+			// the cheek that slants back to the door
+			const X = s * (IN + DOOR) / 2, L = Math.hypot(IN - DOOR, 0.95), a = s * (Math.PI / 2 - Math.atan2(IN - DOOR, 0.95));
+			put(X, 0, F - 0.57, -a, () => K.add(BX(L, base - G, 0.08), green, { p: [0, (base + G) / 2, 0] }).add(BX(L, 0.08, 0.13), light, { p: [0, base + 0.02, 0] }).add(BX(L, 0.1, 0.1), green, { p: [0, top - 0.02, 0] }).add(BX(0.62, 0.36, 0.13), '#17473a', { p: [0, 0.55, 0] }));
+			K.add(BX(0.12, top - G, 0.12), green, { p: [s * (DOOR + 0.03), (top + G) / 2, back] });
+			// lamps in the window
+			[-0.62, 0.05, 0.7].forEach((q, i) => lamp(s * 1.95 + q, 3.4, F - 0.4 - (i % 2) * 0.25, 0.22, '#f4f2ea', 0.72));
+			// the words on the glass lean forward
+			const M = K.base.clone();
+			K.base.multiply(new T.Matrix4().makeTranslation(m, 1.32, F - 0.05)).multiply(new T.Matrix4().makeShear(0, 0, 0.22, 0, 0, 0));
+			words(s < 0 ? 'CAPPUCCINO' : 'LATTE', 0.135, GLASS, [s < 0 ? -0.4 : -0.5, 0, 0.02], { fat: 0.25, m: 6 });
+			words(s < 0 ? 'CAFFE' : 'ESPRESSO', 0.135, GLASS, [s < 0 ? 0.62 : 0.4, 0, 0.02], { fat: 0.25, m: 6 });
+			K.add(BX(0.035, 0.035, 0.01), GLASS, { p: [s < 0 ? 0.26 : -0.13, 0, 0.04], m: 6 });
+			K.base.copy(M);
 		});
-		put(2.34, 2.42, F - 0.02, 0, () => roundel(0.46, '#4d3a31'));
-		// the door stands back, the number 1912 in the light over it
-		K.add(BX(1.36, 2.8, 0.06), '#a8783f', { p: [0, 1.7, F - 1], m: 6 }).add(BX(1.4, 0.12, 0.12), green, { p: [0, 2.52, F - 0.92] }).add(BX(1.4, 0.12, 0.12), green, { p: [0, 3.02, F - 0.92] }).add(BX(1, 0.34, 0.08), '#7a5c33', { p: [0, 2.77, F - 0.93] }).add(capitals('1912', 0.24, { fat: 0.2, deep: 0, gap: 0.3 }), '#f0dba0', { p: [0, 2.77, F - 0.88] });
-		[-1, 1].forEach((s) => K.add(BX(0.1, 2.3, 0.08), green, { p: [s * 0.6, 1.4, F - 0.92] }));
-		K.add(BX(0.5, 2, 0.06), '#5d3c28', { p: [0.02, 1.2, F - 0.95], m: 7 }).add(BX(1.1, 0.14, 0.08), green, { p: [0, 0.36, F - 0.9] }).add(BX(1.1, 0.1, 0.08), green, { p: [0, 1.2, F - 0.9] }).add(BX(0.05, 0.4, 0.08), '#d9b25a', { p: [0.4, 1.3, F - 0.86], k: 1 });
-		// the sign with three roundels hangs across the pavement, the same from both sides
-		put(0.55, 2.78, F + 1.05, Math.PI / 2, () => {
-			K.add(BX(1.5, 0.52, 0.05), white).add(BX(1.5, 0.2, 0.07), brown);
-			[0, Math.PI].forEach((a) => turned(a, () => [-0.5, 0, 0.5].forEach((q) => put(q, 0, 0.042, 0, () => roundel(0.24)))));
-			[-0.6, 0.6].forEach((q) => K.add(BX(0.02, 0.3, 0.02), '#55524c', { p: [q, 0.4, 0] }));
+		// the standpipe in the left panel, the roundel and its brown band on the right window
+		K.add(CY(0.1, 0.1, 0.1, 10), light, { p: [-2.5, 0.5, F + 0.08], r: [Math.PI / 2, 0, 0] }).add(CY(0.06, 0.06, 0.12, 8), '#8c2f2a', { p: [-2.5, 0.5, F + 0.16], r: [Math.PI / 2, 0, 0] });
+		put(1.95, 2.42, F - 0.05, 0, () => {
+			roundel(0.43, 1, 6);
+			[-1, 1].forEach((s) => { K.add(BX(0.48, 0.3, 0.012), brown, { p: [s * 0.69, 0, -0.01] }); [-0.11, 0.11].forEach((v) => K.add(BX(0.44, 0.025, 0.012), GLASS, { p: [s * 0.7, v, 0.012], m: 6 })); });
 		});
-		// baskets of petunias under the edge of the canopy
-		[-3.4, 3.4].forEach((q) => {
-			K.add(CY(0.01, 0.01, 0.5, 4), '#55524c', { p: [q, 3.06, F + 1.7] }).add(SP(0.26, 8, 6), '#5d9148', { p: [q, 2.7, F + 1.7], s: [1.1, 0.9, 1.1] });
-			for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.28 - (i % 4) * 0.04; K.add(SP(0.085, 5, 4), i % 3 ? '#d13f92' : '#e987bd', { p: [q + Math.sin(a) * r, 2.56 + ((i * 5) % 7) * 0.05, F + 1.7 + Math.cos(a) * r] }); }
+		// Over the doorway the number of the house, a pane to each figure; the door, brass at its foot, stands open to the right.
+		K.add(BX(1.3, 0.44, 0.06), green, { p: [0, 2.78, back] }).add(BX(1.3, 0.1, 0.1), green, { p: [0, 2.52, back] });
+		[...'1912'].forEach((c, i) => K.add(BX(0.25, 0.32, 0.03), '#2f2219', { p: [-0.42 + i * 0.28, 2.79, back + 0.045] }).add(capitals(c, 0.22, { fat: 0.22, deep: 0 }), '#e0b45c', { p: [-0.42 + i * 0.28, 2.79, back + 0.085] }));
+		put(DOOR - 0.04, 0, back + 0.08, -1.18, () => {
+			[-0.02, 0.94].forEach((q) => K.add(BX(0.13, 2.2, 0.06), green, { p: [q + 0.04, G + 1.18, 0] }));
+			[[0.42, 0.62], [1.02, 0.12], [2.22, 0.14]].forEach(([v, h]) => K.add(BX(0.9, h, 0.055), green, { p: [0.5, G + v - 0.04, 0] }));
+			K.add(BX(0.98, 0.24, 0.075), '#d0a24a', { p: [0.5, G + 0.2, 0], k: 1 });
+			[-1, 1].forEach((s) => { K.add(TUBE([[0.98, G + 0.98, s * 0.03], [0.98, G + 1, s * 0.1], [0.98, G + 1.4, s * 0.1], [0.98, G + 1.42, s * 0.03]], 0.02, 10, 6), '#e0b45c', { k: 1 }).add(BX(0.07, 0.12, 0.08), '#d0a24a', { p: [0.98, G + 1.58, 0], k: 1 }); });
+			// notices on the glass
+			K.add(BX(0.34, 0.46, 0.02), '#f7f5ee', { p: [0.44, G + 1.72, 0] }).add(BX(0.34, 0.3, 0.02), '#3a231b', { p: [0.44, G + 1.3, 0] });
+			turned(Math.PI, () => { const q = -0.44; ['NEVER BE', 'WITHOUT', 'GREAT', 'COFFEE'].forEach((t, i) => words(t, 0.055, '#1c1a18', [q, G + 1.88 - i * 0.1, 0.01], { gap: 0.2 })); words('OPEN', 0.09, white, [q, G + 1.3, 0.01]); });
 		});
-		// a rain pipe, the bench by the wall; at the back a door, a window with bars and the air units on the roof
-		K.add(BX(0.08, 3.1, 0.08), white, { p: [-3.3, 1.8, F + 0.05] }).add(BX(1.1, 0.08, 0.36), '#8a5f3e', { p: [3.45, 0.62, F + 0.36], m: 2 });
-		[3, 3.9].forEach((q) => K.add(BX(0.06, 0.4, 0.3), '#3a3f3e', { p: [q, 0.38, F + 0.36] }));
+
+		// ── in the left window two baskets of coffee with chalk boards, in the right one cups, bags and a poster ──
+		put(-2.42, base - 0.02, F - 0.55, 0, () => basket(0, 0, 0));
+		put(-1.55, base - 0.02, F - 0.62, 0, () => basket(0, 0, 0));
+		[[-2.42, 'PIKE PLACE/ROAST'], [-1.55, 'TRAVEL/TUMBLER']].forEach(([q, t], i) => K.add(BX(0.42, 0.44, 0.03), '#26231f', { p: [q, 1.95, F - 0.86] }).add(BX(0.02, 0.5, 0.02), '#8a6844', { p: [q, 1.55, F - 0.88] }) && t.split('/').forEach((e, k) => words(e, 0.052, '#f2ead6', [q, 2.08 - k * 0.09, F - 0.845])) || price(i ? '14.95' : '11.95', 0.12, '#f3c98a', [q, 1.84, F - 0.845]));
+		K.add(BX(1.3, 0.2, 0.34), wood, { p: [1.75, base + 0.1, F - 0.7], m: 2 }).add(BX(0.9, 0.2, 0.2), wood, { p: [1.75, base + 0.3, F - 0.78], m: 2 });
+		[-0.5, -0.25, 0, 0.25, 0.5].forEach((q, i) => cup(1.75 + q, base + 0.2, F - 0.6, 0.14 + (i % 3) * 0.02, i % 2 ? '#6d3a2c' : '#f7f4ec'));
+		[-0.33, -0.11, 0.11, 0.33].forEach((q, i) => bag(1.75 + q, base + 0.4, F - 0.78, i % 2 ? '#efe6d2' : '#c99e66', 0.85));
+		K.add(CY(0.16, 0.13, 0.2, 10), '#c49a5e', { p: [2.62, base + 0.1, F - 0.45] });
+		for (let i = 0; i < 14; i++) K.add(SP(0.035, 5, 3), '#4a2614', { p: [2.62 + Math.sin(i * 2.4) * 0.1 * Math.sqrt(i / 14), base + 0.21, F - 0.45 + Math.cos(i * 2.4) * 0.1 * Math.sqrt(i / 14)], s: [1, 0.7, 1.3] });
+
+		// ── inside ──
+		// The far wall, yellow in the lamplight, three framed pictures, the brown band with the roundel between two words of neon.
+		put(0, 0, -F + 0.32, 0, () => {
+			K.add(BX(7.2, 1.9, 0.04), '#d8b75c', { p: [0, 1.75, 0] }).add(BX(7.2, 0.62, 0.1), brown, { p: [0, 2.98, 0.03] }).add(BX(7.2, 0.03, 0.12), white, { p: [0, 2.74, 0.03] }).add(BX(7.2, 0.03, 0.12), white, { p: [0, 3.22, 0.03] });
+			put(0, 2.98, 0.1, 0, () => roundel(0.36, 0, 0, 0));
+			words('ESPRESSO', 0.2, '#ffe9c0', [-1.25, 2.98, 0.085], { m: 6 });
+			words('CAPPUCCINO', 0.2, '#ffe9c0', [1.4, 2.98, 0.085], { m: 6 });
+			[-1.3, 0, 1.3].forEach((q, i) => K.add(BX(0.74, 0.54, 0.05), '#1f1a17', { p: [q, 2.1, 0.03] }).add(BX(0.6, 0.4, 0.03), '#e9e2cf', { p: [q, 2.1, 0.06] }).add(BX(0.42, 0.13 + i * 0.04, 0.02), '#7f7a70', { p: [q, 2.02 + i * 0.02, 0.085] }).add(BX(0.2, 0.1, 0.02), '#4d4943', { p: [q + 0.08, 2.14, 0.11] }));
+			K.add(BX(3.4, 0.9, 0.5), wood, { p: [-0.9, 0.73, 0.35], m: 7 }).add(BX(3.5, 0.06, 0.6), '#8a5c3a', { p: [-0.9, 1.2, 0.35], m: 2 });
+			// the espresso machine on it, and cups
+			K.add(BX(0.8, 0.44, 0.4), '#c9ced0', { p: [-1.4, 1.46, 0.34], k: 1 }).add(BX(0.86, 0.08, 0.44), '#8f979a', { p: [-1.4, 1.72, 0.34], k: 1 }).add(BX(0.7, 0.14, 0.06), '#3a3f41', { p: [-1.4, 1.42, 0.56] });
+			[-0.55, -0.35, -0.15, 0.1, 0.3].forEach((q) => cup(q, 1.23, 0.44, 0.15));
+		});
+		// along the right wall the long counter, menus on black boards above it, shelves and boxes behind
+		put(3.6, 0, 0, -Math.PI / 2, () => {
+			K.add(BX(3.9, 0.95, 0.5), wood, { p: [-0.5, 0.76, 1.35], m: 7 }).add(BX(4, 0.07, 0.66), '#94633d', { p: [-0.5, 1.26, 1.35], m: 2 });
+			['BREWED', 'ESPRESSO', 'TEA'].forEach((t, i) => { const q = -1.5 + i * 1.1; K.add(BX(1, 0.72, 0.05), '#6b4a30', { p: [q, 2.6, 0.12] }).add(BX(0.92, 0.64, 0.03), '#1e1c1a', { p: [q, 2.6, 0.145] }); words(t, 0.1, '#f3c98a', [q, 2.82, 0.155]); for (let k = 0; k < 4; k++) K.add(BX(0.44 - (k % 2) * 0.1, 0.025, 0.01), '#d9d2c0', { p: [q - 0.18, 2.68 - k * 0.09, 0.18] }).add(BX(0.1, 0.03, 0.01), '#f3c98a', { p: [q + 0.32, 2.68 - k * 0.09, 0.18] }); });
+			[1.3, 1.75].forEach((h) => { K.add(BX(3.6, 0.04, 0.26), '#8a5c3a', { p: [-0.5, h, 0.15] }); for (let i = 0; i < 12; i++) i % 3 === 2 ? K.add(BX(0.26, 0.24, 0.2), '#c9a876', { p: [-2.15 + i * 0.3, h + 0.14, 0.15] }) : K.add(CY(0.07, 0.07, 0.2, 7), i % 2 ? '#d9b04a' : '#f2ecdc', { p: [-2.15 + i * 0.3, h + 0.12, 0.15] }); });
+			[-1.7, -1.4, -1, 0.3].forEach((q, i) => (i < 3 ? bag(q, 1.3, 1.4, i % 2 ? '#efe6d2' : '#c99e66') : K.add(BX(0.4, 0.3, 0.3), '#3a3f41', { p: [q, 1.45, 1.35] })));
+			// the brass pillar with the seal of the first store on its slanting top
+			K.add(CY(0.17, 0.17, 1.1, 14), '#c89a40', { p: [1.62, 0.83, 1.42], k: 1 }).add(CY(0.21, 0.21, 0.05, 16), '#e0b45c', { p: [1.62, 1.42, 1.42], r: [0.4, 0, 0], k: 1 });
+		});
+		// the left wall: dark shelves up to the ceiling, bags, jars and mugs
+		put(-3.6, 0, 0, Math.PI / 2, () => {
+			K.add(BX(4, 2.8, 0.06), '#4a3022', { p: [0.4, 1.7, 0.05], m: 7 });
+			for (let r = 0; r < 5; r++) { K.add(BX(4, 0.05, 0.32), '#7a5236', { p: [0.4, 0.62 + r * 0.46, 0.2] }); for (let i = 0; i < 13; i++) { const q = -1.45 + i * 0.3, h = 0.645 + r * 0.46, k = (i + r * 2) % 5; if (k < 2) bag(q, h, 0.22, k ? '#efe6d2' : '#c99e66', 0.95); else if (k === 2) cup(q, h, 0.22, 0.17); else if (k === 3) K.add(CY(0.085, 0.085, 0.24, 7), '#d9b04a', { p: [q, h + 0.12, 0.22] }).add(CY(0.06, 0.06, 0.05, 7), '#2c2a28', { p: [q, h + 0.26, 0.22] }); } }
+		});
+		// The stand of coffee just inside the door, and two rows of enamel lamps.
+		K.add(BX(0.56, 1.5, 0.4), '#3a3a38', { p: [-0.28, 1.03, 0.85] });
+		for (let r = 0; r < 4; r++) { K.add(BX(0.6, 0.03, 0.2), '#6d6a64', { p: [-0.28, 0.42 + r * 0.34, 1.12] }); [-0.18, 0, 0.18].forEach((q) => bag(-0.28 + q, 0.435 + r * 0.34, 1.12, r % 2 ? '#c99e66' : '#d8b884', 0.95)); }
+		K.add(BX(0.44, 0.36, 0.04), '#2f1d16', { p: [-0.28, 2.0, 0.9] });
+		words('PIKE PLACE', 0.05, '#f3e6c8', [-0.28, 2.04, 0.925]);
+		[-1.6, 0.35, 1.7].forEach((q, i) => [1.3, -0.4, -2].forEach((b, k) => (i || k) && lamp(q, 3.44, b, 0.42 + ((i + k) % 2) * 0.1, '#f4f2ea', 0.95)));
+
+		// The sign with three roundels hangs across the pavement, the same from both sides.
+		put(0.68, 2.8, F + 1.02, Math.PI / 2, () => {
+			K.add(BX(1.56, 0.56, 0.04), white).add(BX(1.56, 0.03, 0.07), '#b9bcb8', { p: [0, 0.29, 0] });
+			[0, Math.PI].forEach((a) => turned(a, () => { K.add(BX(1.56, 0.22, 0.02), brown, { p: [0, 0, 0.032] }); [-0.08, 0.08].forEach((v) => K.add(BX(1.56, 0.014, 0.012), white, { p: [0, v, 0.056] })); [-0.5, 0, 0.5].forEach((q) => put(q, 0, 0.085, 0, () => roundel(0.245))); }));
+			[-0.6, 0.6].forEach((q) => K.add(BX(0.02, 0.28, 0.02), '#55524c', { p: [q, 0.44, 0] }).add(new T.TorusGeometry(0.03, 0.008, 4, 8), '#55524c', { p: [q, 0.4, 0] }));
+		});
+		// baskets of petunias under the edge of the canopy, long and trailing
+		[-3.4, 3.4].forEach((q, n) => {
+			[-1, 1].forEach((s) => beam([q, 3.3, F + 1.66], [q + s * 0.2, 2.86, F + 1.66], 0.014, '#55524c'));
+			K.add(CY(0.24, 0.14, 0.18, 9), '#5a4632', { p: [q, 2.78, F + 1.66] });
+			for (let i = 0; i < 9; i++) { const a = i * 0.7; K.add(SP(0.13, 5, 3), i % 2 ? '#5d9148' : '#4a7d3c', { p: [q + Math.sin(a) * 0.2, 2.84 - (i % 3) * 0.14, F + 1.66 + Math.cos(a) * 0.2], s: [1, 1.2, 1] }); }
+			for (let i = 0; i < 30; i++) { const a = i * 2.4, v = i / 30, r = 0.32 - v * 0.08; goods.petunia(q + Math.sin(a) * r, 2.98 - v * 0.62, F + 1.66 + Math.cos(a) * r, a, i + n); }
+		});
+		// the white rain pipe on the left pier, the rope for the queue before it
+		beam([-3.25, G, F + 0.07], [-3.25, 2.7, F + 0.07], 0.09, white);
+		beam([-3.25, 2.68, F + 0.07], [-3.62, 3.2, F + 0.07], 0.09, white);
+		K.add(BX(0.14, 0.05, 0.12), '#c9c6bb', { p: [-3.25, 0.5, F + 0.06] }).add(BX(0.14, 0.05, 0.12), '#c9c6bb', { p: [-3.25, 2.2, F + 0.06] });
+		[-3.75, -2.75].forEach((q) => K.add(CY(0.025, 0.025, 0.9, 6), '#2c2f2e', { p: [q, 0.62, F + 0.5] }).add(CY(0.14, 0.16, 0.05, 10), '#2c2f2e', { p: [q, 0.2, F + 0.5] }).add(new T.TorusGeometry(0.05, 0.014, 5, 10), '#2c2f2e', { p: [q, 1.12, F + 0.5] }));
+		K.add(TUBE([[-3.75, 1.06, F + 0.5], [-3.5, 0.82, F + 0.5], [-3.25, 0.75, F + 0.5], [-3, 0.82, F + 0.5], [-2.75, 1.06, F + 0.5]], 0.04, 14, 6), '#d9b25a');
+
+		// ── the party walls: on the right the brick house next door, white where it faces our roof; on the left what the next shop left ──
+		K.add(BX(0.42, 7.7, d + 0.1), red, { p: [w / 2 + 0.22, 3.85, 0], m: 10 }).add(BX(0.05, 7.6 - H - 0.3, d - 0.3), '#eceae2', { p: [w / 2 - 0.02, (7.6 + H + 0.3) / 2, 0], m: 1 }).add(BX(0.6, 0.14, d + 0.3), '#4d6f86', { p: [w / 2 + 0.22, 7.76, 0] });
+		K.add(BX(0.5, 3.1, 0.14), '#a7a59c', { p: [w / 2 + 0.24, 1.73, F + 0.06], m: 14 }).add(BX(0.56, 0.3, 0.2), green, { p: [w / 2 + 0.24, 3.42, F + 0.08] });
+		put(w / 2 + 0.43, 0, 0, Math.PI / 2, () => {
+			// where its floors and stairs were: a line of joist holes, a chimney flue, a bricked-up door, iron plates
+			[3.2, 5.6].forEach((h) => { K.add(BX(d - 0.2, 0.07, 0.03), '#7d3d30', { p: [0, h + 0.22, 0.01] }); for (let i = 0; i < 9; i++) K.add(BX(0.2, 0.24, 0.02), '#4a2620', { p: [-2.6 + i * 0.65, h, 0.02] }); });
+			K.add(BX(0.8, 7.5, 0.12), '#b0604c', { p: [1.7, 3.75, 0.05], m: 10 }).add(BX(1.1, 2.3, 0.05), '#c08a74', { p: [-1.2, 1.3, 0.02], m: 10 }).add(BX(1.4, 0.2, 0.08), '#a7a59c', { p: [-1.2, 2.55, 0.03] });
+			[-2.3, 0.3].forEach((q) => K.add(CY(0.17, 0.17, 0.06, 8), '#33302d', { p: [q, 4.4, 0.03], r: [Math.PI / 2, 0, 0] }).add(BX(0.5, 0.06, 0.05), '#33302d', { p: [q, 4.4, 0.05] }).add(BX(0.06, 0.5, 0.05), '#33302d', { p: [q, 4.4, 0.075] }));
+		});
+		put(-w / 2, 0, 0, -Math.PI / 2, () => {
+			K.add(BX(d - 1, H - 0.7, 0.06), '#a86a55', { p: [-0.4, H / 2 - 0.35, 0.01], m: 10 }).add(BX(d - 1.6, 2.6, 0.05), '#dcd2b2', { p: [-0.5, 1.62, 0.04], m: 1 }).add(BX(d - 0.9, 0.1, 0.12), '#8d9290', { p: [-0.4, 3.5, 0.06] }).add(BX(d - 1.5, 0.22, 0.05), '#6b4a30', { p: [-0.5, 0.42, 0.05] });
+			[-2.2, -0.4, 1.4].forEach((q) => K.add(BX(0.1, 2.6, 0.05), '#c7bb98', { p: [q, 1.62, 0.055] }));
+			[-2.2, 0.6].forEach((q) => K.add(CY(0.16, 0.16, 0.06, 8), '#33302d', { p: [q, 4.5, 0.05], r: [Math.PI / 2, 0, 0] }));
+			for (let i = 0; i < 7; i++) K.add(BX(0.2, 0.22, 0.03), '#5a3328', { p: [-2.6 + i * 0.75, 3.85, 0.035] });
+		});
+
+		// ── the back: a service door under a lamp, barred windows, meters, a drain, bins ──
 		put(0, 0, -F, Math.PI, () => {
-			K.add(BX(1.3, 2.5, 0.08), green, { p: [-2.2, 1.45, 0] }).add(BX(1.1, 2.3, 0.1), '#7c8a86', { p: [-2.2, 1.4, 0.01] });
-			[0.3, 2.3].forEach((q) => { pane(q, 2.6, 0.02, 1.2, 1.2, green, 3, 3); });
-			K.add(CY(0.16, 0.16, 0.8, 8), '#a9aeac', { p: [-0.9, 3.8, 0.3] }).add(BX(0.08, H, 0.08), white, { p: [3.6, H / 2, 0.04] });
+			K.add(BX(1.36, 2.46, 0.1), green, { p: [-2.2, 1.42, 0.02] }).add(BX(1.1, 2.26, 0.1), '#7c8a86', { p: [-2.2, 1.34, 0.045] }).add(BX(0.08, 0.2, 0.06), '#c9ced0', { p: [-1.8, 1.25, 0.12], k: 1 }).add(BX(0.8, 0.4, 0.03), '#6c7a76', { p: [-2.2, 0.62, 0.105] }).add(BX(1.6, 0.16, 0.7), '#9a968c', { p: [-2.2, 0.22, 0.34] });
+			lamp(-2.2, 3.1, 0.3, 0.05, '#2f5a48', 0.8);
+			K.add(BX(0.05, 0.05, 0.32), '#2b2e2c', { p: [-2.2, 3.1, 0.15] });
+			[0.1, 1.75].forEach((q) => { pane(q, 2.5, 0.02, 1.2, 1.2, green, 3, 2); K.add(BX(1.5, 0.1, 0.18), '#d8cfa8', { p: [q, 1.82, 0.05] }); for (let i = 0; i < 6; i++) K.add(BX(0.03, 1.36, 0.03), '#2c2f2e', { p: [q - 0.55 + i * 0.22, 2.5, 0.15] }); [1.95, 3.05].forEach((h) => K.add(BX(1.3, 0.04, 0.03), '#2c2f2e', { p: [q, h, 0.17] })); });
+			K.add(BX(0.4, 0.55, 0.16), '#8d9290', { p: [3, 1.5, 0.08] }).add(CY(0.12, 0.12, 0.05, 10), '#dfe6e8', { p: [3, 1.62, 0.18], r: [Math.PI / 2, 0, 0] }).add(BX(0.05, 3.4, 0.05), '#8d9290', { p: [3, 3.5, 0.05] });
+			K.add(BX(0.1, H - 0.3, 0.1), white, { p: [3.6, H / 2, 0.06] }).add(BX(0.9, 0.5, 0.3), '#b9bdba', { p: [-0.75, 4.3, 0.16] });
+			for (let i = 0; i < 4; i++) K.add(BX(0.8, 0.03, 0.04), '#7f8785', { p: [-0.75, 4.13 + i * 0.11, 0.33] });
 		});
-		[-1, 1].forEach((s) => put((s * w) / 2, 0, -0.6, (s * Math.PI) / 2, () => [-1.4, 1.2].forEach((q) => pane(q, 4.1, 0.02, 1.4, 0.8, green, 3, 1))));
-		[[-1.8, -1], [1.6, -1.6]].forEach(([a, b]) => K.add(BX(1.4, 0.7, 1.1), '#b9bdba', { p: [a, H + 0.4, b] }).add(CY(0.4, 0.4, 0.08, 14), '#6b7170', { p: [a, H + 0.78, b] }));
-		K.add(BX(1.6, 0.4, 1), '#9dbcc4', { p: [0, H + 0.2, 1], m: 4 });
+		// on the roof: air units on kerbs, a duct between them, a skylight, vents
+		[[-1.9, -1], [1.5, -1.7]].forEach(([a, b]) => { K.add(BX(1.5, 0.12, 1.2), '#8d9290', { p: [a, H, b] }).add(BX(1.36, 0.7, 1.06), '#b9bdba', { p: [a, H + 0.4, b] }).add(CY(0.4, 0.4, 0.06, 14), '#565c5b', { p: [a, H + 0.78, b] }); for (let i = 0; i < 4; i++) K.add(BX(1.1, 0.04, 0.03), '#7f8785', { p: [a, H + 0.22 + i * 0.13, b + 0.55] }); });
+		beam([-1.2, H + 0.3, -1.2], [0.85, H + 0.3, -1.6], 0.34, '#a4aaa7');
+		K.add(BX(1.7, 0.2, 1.1), '#8f9a92', { p: [0.1, H + 0.02, 1] }).add(BX(1.56, 0.14, 0.96), '#9dbcc4', { p: [0.1, H + 0.16, 1], m: 4 }).add(BX(0.05, 0.16, 1), '#8f9a92', { p: [0.1, H + 0.17, 1] });
+		[[-2.9, 1], [2.9, 0.8], [2.7, 1.5]].forEach(([a, b]) => K.add(CY(0.07, 0.07, 0.6, 7), '#8d9290', { p: [a, H + 0.2, b] }).add(trim(new T.ConeGeometry(0.13, 0.1, 7, 1, true)), '#70777a', { p: [a, H + 0.54, b] }));
 		K.base.identity();
-		solids.box(x, z, ry, w + 0.3, d + 0.3, y - 3, y + H + 0.25);
-		solids.box(x, z, ry, 5, 3, y + 5, y + H + 0.9, -0.1, -1.3);
+		solids.box(x, z, ry, w + 0.3, d + 0.3, y - 3, y + H + 0.3);
+		solids.box(x, z, ry, 5.4, 3, y + 5, y + H + 0.9, -0.1, -1.3);
 		solids.box(x, z, ry, w + 0.3, 2.1, y + 2.3, y + 3.6, 0, F + 1);
-		solids.box(x, z, ry, 1.2, 0.5, y - 1, y + 0.75, 3.45, F + 0.36);
+		solids.box(x, z, ry, 0.62, d + 0.3, y - 3, y + 7.85, w / 2 + 0.24, 0);
+		solids.box(x, z, ry, 1.3, 0.34, y - 1, y + 1.2, -3.25, F + 0.5);
+		solids.box(x, z, ry, w - 0.6, 0.5, y - 1, y + 2.4, 0, -F - 0.4);
 	};
 	/**
 	 * The Seattle Great Wheel at the end of its pier: 42 dark cabins between two white rims, 21 trussed spokes, a white
@@ -641,7 +918,7 @@ export function landmarks(K, at, B, solids, signs) {
 		};
 		/** One window on the ship's side. */
 		const pane = (q, y, a, h, c = dark, o = {}) => [-1, 1].forEach((s) => { const t = Math.atan2(beam(q + 0.1) - beam(q - 0.1), 0.2); put(q, y, s * (beam(q) + 0.025), s > 0 ? -t : Math.PI + t, () => K.add(BX(a, h, 0.03), c, { m: 4, ...o })); });
-		skin(-9, 9, 1.04, 1.42, g, grey);
+		skin(-9, 9, 1.08, 1.42, g, grey);
 		skin(-9, 9, 1.42, 3.4, w, grey);
 		// the sides lean out over the mouth of the car deck
 		[-1, 1].forEach((e) => [-1, 1].forEach((s) => {
@@ -746,7 +1023,7 @@ export function landmarks(K, at, B, solids, signs) {
 			[6.78, 7.02, 7.26, 7.5].forEach((h) => { const A = L(h), B2 = L(h + 0.13); [[0, 1], [7, 0], [6, 7], [2, 3], [3, 4], [4, 5]].forEach(([i, j]) => K.add(faces([[A[i], A[j], B2[j], B2[i]].map((p) => [p[0] * 1.015, p[1], p[2] * 1.015])]), black)); });
 			K.add(EX([[-1.7, -0.75], [-1.3, -1.05], [1.3, -1.05], [1.7, -0.75], [1.7, 0.75], [1.3, 1.05], [-1.3, 1.05], [-1.7, 0.75]], 0.14), black, { p: [0, 8.02, 0], r: [-Math.PI / 2, 0, 0] }).add(BX(2, 0.12, 1.2), black, { p: [0, 7.92, 0] });
 			[[-0.55, -0.3], [-0.55, 0.3], [0.3, -0.3], [0.3, 0.3]].forEach(([a, b]) => K.add(CY(0.16, 0.16, 0.42, 10), '#33393b', { p: [a, 8.25, b] }));
-			[0, Math.PI].forEach((a) => turned(a, () => { K.add(new T.CircleGeometry(0.34, 22), g, { p: [0, 7.24, 0.79], r: [-0.03, 0, 0] }).add(BX(0.62, 0.05, 0.02), w, { p: [0, 7.34, 0.79] }).add(BX(0.62, 0.04, 0.02), w, { p: [0, 7.24, 0.79] }).add(BX(0.07, 0.32, 0.02), w, { p: [0, 7.08, 0.79] }); }));
+			[0, Math.PI].forEach((a) => turned(a, () => { K.add(new T.CircleGeometry(0.34, 22), g, { p: [0, 7.24, 0.79], r: [-0.03, 0, 0] }).add(BX(0.62, 0.05, 0.05), w, { p: [0, 7.34, 0.79] }).add(BX(0.62, 0.04, 0.02), w, { p: [0, 7.24, 0.8] }).add(BX(0.07, 0.32, 0.05), w, { p: [0, 7.08, 0.79] }); }));
 		}
 		K.base.identity();
 		const S = (a, b, lo, hi, u = 0) => solids.box(x, z, ry, a, b, lo, hi, u, 0);
@@ -831,7 +1108,7 @@ export function landmarks(K, at, B, solids, signs) {
 			block(a, b, 11, 13.1, -1.5, H - 0.1);
 			block(a - 0.12, b + 0.12, 7.6, 13.24, -1.5, F, lime, 5);
 			put(s * 6.25, 0, 13.1, 0, () => {
-				K.add(BX(2.8, 0.75, 0.16), lime, { p: [0, 6.95, 0.02] }).add(BX(2.8, 0.14, 0.24), shade, { p: [0, 6.6, 0.04] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [0.85, 7.02, 0.13] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [-0.85, 7.02, 0.13] });
+				K.add(BX(2.8, 0.75, 0.16), lime, { p: [0, 6.95, 0.02] }).add(BX(2.84, 0.14, 0.24), shade, { p: [0, 6.6, 0.04] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [0.85, 7.02, 0.13] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [-0.85, 7.02, 0.13] });
 				sash(0, 5.7, 0.78, 1.2, tan, { m: 0, n: 1, glass: GL });
 				sash(0, 2.55, 0.86, 1.3, tan, { m: 0, n: 1, glass: GL });
 				K.add(BX(1.6, 0.16, 0.12), lime, { p: [0, 4.72, 0.02] }).add(BX(0.3, 0.34, 0.16), lime, { p: [0, 3.44, 0.04] }).add(BX(1.7, 0.16, 0.12), lime, { p: [0, 1.62, 0.04] });
@@ -850,7 +1127,7 @@ export function landmarks(K, at, B, solids, signs) {
 			[-3.12, 0, 3.12].forEach((q) => {
 				K.add(hoop(0.8, 1.1, 0.1, 12), deep, { p: [q, 3.7, 0.02], m: 10 }).add(BX(1.6, 0.12, 0.2), tan, { p: [q, 3.66, 0.08] })
 					.add(new T.CircleGeometry(0.8, 16, 0, Math.PI), GL, { p: [q, 3.7, 0.05], m: 4 }).add(hoop(0.72, 0.82, 0.12, 12), tan, { p: [q, 3.7, 0.06] }).add(hoop(0.3, 0.36, 0.08, 8), tan, { p: [q, 3.7, 0.08] })
-					.add(BX(1.64, 2.3, 0.08), tan, { p: [q, 2.55, 0.02] }).add(BX(2.2, 0.12, 0.12), lime, { p: [q, 4.86, 0.03] }).add(BX(0.34, 0.5, 0.26), lime, { p: [q, 4.68, 0.1] })
+					.add(BX(1.64, 2.3, 0.08), tan, { p: [q, 2.55, 0.02] }).add(BX(2.2, 0.12, 0.12), lime, { p: [q, 4.86, 0.06] }).add(BX(0.34, 0.5, 0.3), lime, { p: [q, 4.68, 0.1] })
 					.add(BX(1.5, 1.1, 0.12), lime, { p: [q, 5.62, 0.04] }).add(BX(1.24, 0.86, 0.06), shade, { p: [q, 5.62, 0.09] }).add(new T.TorusGeometry(0.28, 0.05, 5, 16), lime, { p: [q, 5.62, 0.12] }).add(BX(1.7, 0.12, 0.2), lime, { p: [q, 5.02, 0.06] });
 				for (let i = 1; i < 6; i++) bar([q + Math.cos((i * Math.PI) / 6) * 0.33, 3.7 + Math.sin((i * Math.PI) / 6) * 0.33, 0.1], [q + Math.cos((i * Math.PI) / 6) * 0.75, 3.7 + Math.sin((i * Math.PI) / 6) * 0.75, 0.1], 0.02, tan, 4);
 				[-0.52, 0, 0.52].forEach((e) => {
@@ -896,7 +1173,7 @@ export function landmarks(K, at, B, solids, signs) {
 				put(0, 0, R, 0, () => { K.add(BX(1.5, 2.5, 0.3), lime, { p: [0, 2.6, 0] }).add(BX(1.06, 2.1, 0.1), '#7a5238', { p: [0, 2.4, 0.14], m: 7 }).add(BX(1.8, 0.14, 0.44), lime, { p: [0, 3.86, 0.08] }); flat([[-0.9, 3.92, 0.24], [0.9, 3.92, 0.24], [0, 4.34, 0.24]], lime); [-1, 1].forEach((e) => bar([e * 0.92, 3.95, 0.2], [0, 4.4, 0.2], 0.07, lime)); K.add(BX(2, 1.3, 1), shade, { p: [0, 0.65, 0.5], m: 5 }).add(BX(2, 0.8, 0.5), shade, { p: [0, 0.4, 1.2], m: 5 }).add(BX(2, 0.4, 0.5), shade, { p: [0, 0.2, 1.7], m: 5 }); });
 			});
 			// the flat piece of wall that faces the Quad, a stone diamond on it
-			put(s * 8, 0, 12.1, 0, () => { K.add(BX(1.7, 6.4, 0.16), brick, { p: [0, 4.3, 0.02], m: 10 }).add(BX(1.7, 0.42, 0.4), lime, { p: [0, C + 0.1, 0.1] }).add(BX(1.8, 0.2, 0.7), lime, { p: [0, C + 0.42, 0.2] }).add(BX(1.7, 2.6, 0.3), lime, { p: [0, 0.1, 0.05], m: 5 }).add(BX(1.7, 0.14, 0.24), lime, { p: [0, 4.86, 0.04] }); K.add(BX(1, 0.95, 0.1), lime, { p: [0.1 * s, 5.75, 0.1] }).add(BX(0.4, 0.4, 0.08), shade, { p: [0.1 * s, 5.75, 0.14], r: [0, 0, Math.PI / 4] }); mosaic(0.1 * s, 4.1, 0.8); });
+			put(s * 8, 0, 12.1, 0, () => { K.add(BX(1.7, 6.4, 0.16), brick, { p: [0, 4.3, 0.02], m: 10 }).add(BX(1.74, 0.42, 0.4), lime, { p: [0, C + 0.1, 0.1] }).add(BX(1.8, 0.2, 0.7), lime, { p: [0, C + 0.42, 0.2] }).add(BX(1.74, 2.6, 0.3), lime, { p: [0, 0.1, 0.05], m: 5 }).add(BX(1.74, 0.14, 0.24), lime, { p: [0, 4.86, 0.04] }); K.add(BX(1, 0.95, 0.1), lime, { p: [0.1 * s, 5.75, 0.1] }).add(BX(0.4, 0.4, 0.08), shade, { p: [0.1 * s, 5.75, 0.14], r: [0, 0, Math.PI / 4] }); mosaic(0.1 * s, 4.1, 0.8); });
 		});
 
 		// ── the square block behind, with nothing but panels on it
@@ -963,7 +1240,7 @@ export function landmarks(K, at, B, solids, signs) {
 			arched = (q, y0, w, y1, { fan = 0.34, stone = BELT, frame = TAN } = {}) => {
 				const r = w / 2;
 				K.add(BX(w + 0.16, y1 - y0, 0.1), frame, { p: [q, (y0 + y1) / 2, 0.02] })
-					.add(BX(w, y1 - y0, 0.05), GL, { p: [q, (y0 + y1) / 2, 0.06], m: 4 })
+					.add(BX(w, y1 - y0 - 0.02, 0.05), GL, { p: [q, (y0 + y1) / 2, 0.06], m: 4 })
 					.add(new T.CircleGeometry(r + 0.08, 10, 0, Math.PI), frame, { p: [q, y1, 0.08] })
 					.add(hoop(r + 0.06, r + fan, 0.14, 8), stone, { p: [q, y1, 0.04] })
 					.add(BX(w + 0.3, 0.1, 0.18), frame, { p: [q, y0 - 0.05, 0.06] })
@@ -1006,7 +1283,7 @@ export function landmarks(K, at, B, solids, signs) {
 		// ── the walls and roofs of the wings
 		// the nave behind the entrance runs from the front to the south range; its ridge stands over the door
 		block(-3, 4.4, -9.9, 9.3, -1.5, 9);
-		block(-3.14, 4.54, -9.9, 9.44, -1.5, 0.9, DK);
+		block(-3.14, 4.54, -9.94, 9.44, -1.5, 0.9, DK);
 		roof(-3.35, 4.75, -10.2, 9.32, 8.98, 2.95, RED, { turn: 1, hi: 0 });
 		block(4.3, 4.62, -7, 1.2, 8.62, 8.98, BELT);
 		// west wing (right), four bays with a hipped roof
@@ -1432,7 +1709,7 @@ export function landmarks(K, at, B, solids, signs) {
 			H = 16.8; // the roof
 		O(x, y, z, ry);
 		K.add(BX(25, 1.4, 14.4), '#c9c3b7', { p: [0, -0.1, 0.7], m: 14 });
-		K.add(BX(W - 2, B1, D - 2), gl2, { p: [0, B1 / 2 + 0.3, 0], m: 4 }).add(BX(W, H - B1, D), gl, { p: [0, (H + B1) / 2, 0], m: 4 });
+		K.add(BX(W - 2, B1 - 0.1, D - 2), gl2, { p: [0, B1 / 2 + 0.25, 0], m: 4 }).add(BX(W, H - B1, D), gl, { p: [0, (H + B1) / 2, 0], m: 4 });
 		K.add(BX(W + 0.12, 0.5, D + 0.12), pale, { p: [0, B1 + 0.05, 0] }).add(BX(W + 0.16, 0.26, D + 0.16), '#f6f5f0', { p: [0, H, 0] }).add(BX(W - 0.3, 0.08, D - 0.3), '#fbfaf5', { p: [0, H + 0.14, 0] });
 		const storeys = (H - B1) / 4;
 		/**
@@ -1462,7 +1739,7 @@ export function landmarks(K, at, B, solids, signs) {
 		// the slot through both long sides: dark, a landing on every floor with a lamp
 		[0, Math.PI].forEach((a) => turned(a, () => {
 			const q = a ? -3.65 : 3.65;
-			K.add(BX(2.1, H - 0.8, 0.06), '#26343a', { p: [q, H / 2 + 0.5, D / 2 + 0.03], m: 4 });
+			K.add(BX(2.1, H - 0.8, 0.1), '#26343a', { p: [q, H / 2 + 0.5, D / 2 + 0.03], m: 4 });
 			[-1.05, 1.05].forEach((o) => K.add(BX(0.2, H - 0.5, 0.5), pale, { p: [q + o, H / 2 + 0.3, D / 2 + 0.16] }));
 			for (let i = 1; i < 6; i++) K.add(BX(1.9, 0.16, 0.3), pale, { p: [q, i < 2 ? 3.3 : B1 + (i - 2) * storeys, D / 2 + 0.14] }).add(BX(1.3, 0.06, 0.06), '#ffe3a8', { p: [q, (i < 2 ? 3.3 : B1 + (i - 2) * storeys) - 0.16, D / 2 + 0.2], m: 6 });
 		}));
@@ -1470,7 +1747,7 @@ export function landmarks(K, at, B, solids, signs) {
 		put(-6.3, 0, D / 2, 0, () => {
 			K.add(BX(5.4, B1 - 0.3, 0.9), pale, { p: [0, (B1 + 0.6) / 2, 0.1] }).add(BX(4.2, 4.1, 0.1), '#2b3a40', { p: [0, 2.65, 0.56], m: 4 }).add(BX(4.2, 0.5, 0.9), pale, { p: [0, 4.75, 0.6] });
 			[-1.05, 0, 1.05].forEach((q) => K.add(BX(0.08, 4, 0.06), '#aeb6b6', { p: [q, 2.6, 0.63] }));
-			K.add(BX(4.2, 0.08, 0.06), '#aeb6b6', { p: [0, 3, 0.63] }).add(BX(2, 2.3, 0.04), '#ffdf9f', { p: [0, 1.75, 0.62], m: 6 });
+			K.add(BX(4.2, 0.08, 0.06), '#aeb6b6', { p: [0, 3, 0.63] }).add(BX(2, 2.3, 0.04), '#ffdf9f', { p: [0, 1.75, 0.63], m: 6 });
 			[-0.12, 0.12].forEach((q) => K.add(BX(0.05, 0.9, 0.08), '#dfe3e2', { p: [q, 1.8, 0.7], k: 1 }));
 			K.add(capitals('1199', 0.62, { fat: 0.2, deep: 0.08, gap: 0.24 }), '#2b2f33', { p: [-1, 5.42, 0.6] }).add(BX(5, 0.08, 2), '#b7b0a3', { p: [0, 0.62, 1.5], m: 14 });
 		});
@@ -1574,7 +1851,7 @@ export function landmarks(K, at, B, solids, signs) {
 				[-0.17, 0.17].forEach((o) => { beam([o, H + 0.12, R - 0.32], [o, H + 0.34, 12.02], 0.04, white, 0.03); beam([o, H + 0.12, r + 0.32], [o, H + 0.34, 11.38], 0.04, white, 0.03); });
 				if (i) [[R - 0.36, 1], [r + 0.34, -1]].forEach(([q, s]) => {
 					K.add(BX(1.9, 2 * f - 0.36, 0.08), '#a9cbd6', { p: [0, b + f - 0.1, q], m: 4 }).add(BX(1.1, 2.1, 0.06), '#ffe6b4', { p: [0, b + 1.05, q + s * 0.03], m: 6 });
-					[-0.97, -0.55, 0, 0.55, 0.97].forEach((o) => K.add(BX(0.06, 2 * f - 0.4, 0.12), white, { p: [o, b + f - 0.12, q + s * 0.02] }));
+					[-0.97, -0.55, 0, 0.55, 0.97].forEach((o) => K.add(BX(0.06, 2 * f - 0.4, 0.14), white, { p: [o, b + f - 0.12, q + s * 0.02] }));
 				});
 			});
 		}

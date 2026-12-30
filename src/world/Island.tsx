@@ -194,11 +194,17 @@ function Stage({ support }: { support: Support }) {
 		/** The browser does not lend it: then a drag looks around, and clicks walk and attack. */
 		never: false,
 		once: false,
+		/** Asked for again before it was wholly given back. */
+		again: false,
 		alt: false,
 		firing: false
 	});
 	const grab = () => {
-		mouse.current.let = false;
+		// The browser reports a little later that the mouse was given back. Asked for before that, it would look like Escape.
+		if (mouse.current.let) {
+			mouse.current.again = true;
+			return;
+		}
 		// A refusal is reported by an event as well.
 		try {
 			void Promise.resolve(stage.current?.requestPointerLock()).catch(() => {});
@@ -207,6 +213,7 @@ function Stage({ support }: { support: Support }) {
 		}
 	};
 	const letGo = () => {
+		mouse.current.again = false;
 		if (document.pointerLockElement !== stage.current || !stage.current) return;
 		mouse.current.let = true;
 		document.exitPointerLock();
@@ -392,12 +399,20 @@ function Stage({ support }: { support: Support }) {
 			}
 			let last = performance.now();
 			let shown = false;
+			/** The first picture is with the graphics card. The loading screen stays until it is done, or it would lift on an island that does not answer. */
+			let first = false;
 			const loop = (now: number) => {
 				frame = requestAnimationFrame(loop);
 				const dt = Math.min(0.05, (now - last) / 1000);
 				last = now;
 				const w = world.current;
 				if (!w) return;
+				if (first) {
+					if (!w.settled()) return;
+					first = false;
+					shown = true;
+					return setPhase('ready');
+				}
 				player.current?.hold(shown && !running.current);
 				// The character screen is drawn while the island stands still.
 				if (shown && w.S.show) return w.draw(dt);
@@ -406,8 +421,10 @@ function Stage({ support }: { support: Support }) {
 				w.step(dt);
 				player.current?.frame(w.S, dt);
 				w.draw(dt, labels.current, notes.current);
-				if (!shown) setPhase('ready');
-				shown = true;
+				if (!shown) {
+					first = true;
+					return;
+				}
 				const at = w.standing(held.current);
 				if (at !== held.current) {
 					setOpen((held.current = at));
@@ -581,6 +598,10 @@ function Stage({ support }: { support: Support }) {
 				keys.current.show('menu');
 			}
 			m.let = false;
+			if (m.again) {
+				m.again = false;
+				if (running.current) keys.current.grab();
+			}
 		};
 		const refused = () => {
 			if (!m.once) m.never = true;

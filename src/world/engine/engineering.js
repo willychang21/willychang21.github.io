@@ -119,7 +119,7 @@ export function engineering(K, at, B, solids, sign) {
 			// and on the outer side a strip of green glass lies low in the slope
 			put(0, 0, 0, (s * Math.PI) / 2, () => {
 				const at1 = (v) => [y0 + h * v ** 1.04, mix(a, r, v)], [h1, z1] = at1(0.06), [h2, z2] = at1(0.24), tilt = Math.atan2(h2 - h1, z1 - z2), L = Math.hypot(h2 - h1, z1 - z2);
-				for (let k = 0; k < 9; k++) K.add(BX(1, 0.1, L + 0.14), '#dfe4e4', { p: [(k - 4) * 1.02, (h1 + h2) / 2 + 0.05, (z1 + z2) / 2], r: [tilt, 0, 0] }).add(BX(0.88, 0.12, L), GREEN, { p: [(k - 4) * 1.02, (h1 + h2) / 2 + 0.06, (z1 + z2) / 2], r: [tilt, 0, 0], m: 4 });
+				for (let k = 0; k < 9; k++) K.add(BX(1, 0.1, L + 0.14), '#dfe4e4', { p: [(k - 4) * 1.02, (h1 + h2) / 2 + 0.05, (z1 + z2) / 2], r: [tilt, 0, 0] }).add(BX(0.88, 0.12, L), GREEN, { p: [(k - 4) * 1.02, (h1 + h2) / 2 + 0.075, (z1 + z2) / 2], r: [tilt, 0, 0], m: 4 });
 			});
 		}));
 		// ── the middle: hollow towards the lawn, round at the back
@@ -172,7 +172,7 @@ export function engineering(K, at, B, solids, sign) {
 			// a light railing of bent iron: posts, hoops between them, a rail below and above
 			for (let i = 0; i < 29; i++) { const a = (i / 28 - 0.5) * Math.PI, p = [Math.sin(a) * 2.3, Math.cos(a) * 2.3]; K.add(CY(0.03, 0.03, 0.66, 5), '#fffdf6', { p: [p[0], 3.4, p[1]] }); if (i % 2) K.add(new T.TorusGeometry(0.1, 0.022, 4, 10), '#fffdf6', { p: [p[0], 3.52, p[1]], r: [0, a, 0] }); }
 			[3.12, 3.72].forEach((h) => K.add(new T.TorusGeometry(2.3, 0.04, 5, 32, Math.PI), '#fffdf6', { p: [0, h, 0], r: [Math.PI / 2, 0, 0] }));
-			K.add(BX(3.2, 2.3, 0.08), '#2f4d57', { p: [0, 1.3, 0.04], m: 4 }).add(BX(3.2, 0.08, 0.12), '#d8b480', { p: [0, 2.02, 0.06] });
+			K.add(BX(3.2, 2.3, 0.08), '#2f4d57', { p: [0, 1.3, 0.06], m: 4 }).add(BX(3.24, 0.08, 0.12), '#d8b480', { p: [0, 2.02, 0.09] });
 			// doors of pale wood with a tall pane in each
 			[-1.2, -0.4, 0.4, 1.2].forEach((q) => K.add(BX(0.62, 1.8, 0.1), '#d8a868', { p: [q, 1.08, 0.08], m: 2 }).add(BX(0.3, 1.15, 0.12), '#2f4d57', { p: [q, 1.25, 0.09], m: 4 }));
 		});

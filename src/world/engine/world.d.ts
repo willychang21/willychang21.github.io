@@ -104,6 +104,8 @@ export interface World {
 	/** Sends Willy to a stop, by its index in STOPS. */
 	go(stop: number): void;
 	standing(held: number): number;
+	/** Whether the graphics card has finished what it was given to draw. */
+	settled(): boolean;
 	/** Frees the GPU. The canvas cannot be used again. */
 	end(): void;
 }

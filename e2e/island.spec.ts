@@ -212,16 +212,22 @@ test('a click takes the mouse, which looks around and shoots, and Alt and the sc
 	await expect.poll(lent).toBe(true);
 	await expect(island.getByText('hold for the cursor')).toBeVisible();
 
-	// A turn to one side moves the landmarks across the picture.
-	const mark = () => page.locator('#island [aria-hidden] > button').first().evaluate((e) => e.style.transform + e.style.left);
+	// A turn to one side moves the landmarks across the picture. The event is made here: without a screen, Chromium follows
+	// each movement of a mouse it has lent with the same movement backwards.
+	const mark = () => page.locator('#island [aria-hidden] > button').first().evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).e);
 	const before = await mark();
-	await page.mouse.move(500, 400, { steps: 4 });
-	await expect.poll(mark).not.toBe(before);
+	await page.evaluate(() => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, movementX: 120 })));
+	await expect.poll(async () => Math.abs((await mark()) - before)).toBeGreaterThan(100);
 
-	await page.keyboard.down('Alt');
-	await expect.poll(lent).toBe(false);
-	await page.keyboard.up('Alt');
-	await expect.poll(lent).toBe(true);
+	// A quick tap on Alt gives the mouse back and takes it again, and is not taken for Escape, which opens the menu.
+	await page.evaluate(() => {
+		const seen: boolean[] = [];
+		document.addEventListener('pointerlockchange', () => seen.push(document.pointerLockElement !== null));
+		Object.assign(window, { seen });
+	});
+	await Promise.all([page.keyboard.down('Alt'), page.keyboard.up('Alt')]);
+	await expect.poll(() => page.evaluate(() => (window as unknown as { seen: boolean[] }).seen)).toEqual([false, true]);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 
 	await page.keyboard.press('KeyM');
 	await expect(page.getByRole('dialog', { name: 'Map of the island' })).toBeVisible();

@@ -28,7 +28,7 @@ export const PLACES = [
 	{ city: 'CMI', name: 'Round Barns', at: [336, -252], to: [322, -232] },
 	{ city: 'SJC', name: 'NVIDIA', at: [-52, -352], to: [-60, -316] },
 	{ city: 'SJC', name: 'Apple Park', at: [-118, -302], to: [-104, -278], up: 15 },
-	{ city: 'SJC', name: 'Lick Observatory', at: [-44, -290], to: [-56, -274] },
+	{ city: 'SJC', name: 'Googleplex', at: [-44, -290], to: [-56, -274] },
 	{ city: 'TPE', name: 'Chiang Kai-shek Memorial Hall', at: [-92, -42], to: [-92, 14] },
 	{ city: 'TPE', name: 'Grand Hotel', at: [-46, -126], to: [-56, -102] },
 	{ city: 'TPE', name: 'Longshan Temple', at: [-86, -92], to: [-82, -72] },
@@ -65,12 +65,13 @@ export const HOMES = [
 	[-4, -86, -1.45, { shop: 'dumplings' }],
 	[-7, -99, -1.75, { shop: 'rice' }],
 	[-15, -113, -2.3, { shop: 'books' }],
-	[-40, -486, -2.1, { w: 7.4, d: 6.2, f: 2, roof: '#4f7f9b', wall: '#eef0ea', ac: '#33586e' }],
-	[-37, -470, -1.9, { w: 7, d: 6, f: 2, roof: '#5d7a5b', wall: '#eadfce', ac: '#5d7a5b' }]
+	[-47, -484, -2.3, { w: 7.4, d: 6.2, f: 2, roof: '#4f7f9b', wall: '#eef0ea', ac: '#33586e' }],
+	[-43, -468, -1.75, { w: 7, d: 6, f: 2, roof: '#5d7a5b', wall: '#eadfce', ac: '#5d7a5b' }]
 ];
 /** Ground kept free of grass, trees and boulders for a building: x, z, radius. It is paved, or a mown lawn where there is a list of its paths. */
 export const PLOTS = [
 	[-60, -68, 20],
+	[-54, -45, 6],
 	[-92, -42, 14],
 	[-92, -8, 21],
 	[-73, -12, 12],
@@ -87,7 +88,7 @@ export const PLOTS = [
 	[-52, -354, 22],
 	[-76, -357, 15],
 	[-118, -302, 16],
-	[-44, -290, 17],
+	[-44, -290, 19],
 	[-138, -348, 5],
 	[272, -304, 4],
 	[259, -324, 11],
@@ -102,10 +103,18 @@ export const PLOTS = [
 	[336, -252, 10],
 	[349, -255, 5]
 ];
+/** Buildings whose corners reach past their plot: roads go round them and nothing grows there. x, z, radius. */
+export const CORNERS = [
+	[-92, -42, 19],
+	[292, -326, 20]
+];
 /** Ground made level: x, z, radius, height, and how wide the slope round it is. */
 const FLAT = [
 	[-34, -92, 30, 7, 26],
 	[-60, -68, 20, 7, 12],
+	[-56, -45, 12, 7, 14],
+	[-24, -29, 9, 12, 12],
+	[-8, -58, 9, 7, 8],
 	[-43, -49, 7, 7, 10],
 	[-92, -40, 20, 8, 12],
 	[-92, -6, 30, 8, 12],
@@ -118,13 +127,13 @@ const FLAT = [
 	[-130, 48, 5, 6, 10],
 	[-178, 200, 15, 4, 12],
 	[-113, 298, 7, 9, 12],
-	[-62, -466, 22, 7, 16],
+	[-60, -468, 29, 7, 18],
 	[-80, -498, 10, 7, 12],
-	[-90, -462, 16, 5, 8],
+	[-94, -464, 20, 5, 16],
 	[-88, -326, 36, 12, 24],
 	[-62, -354, 32, 12, 14],
 	[-118, -302, 18, 12, 12],
-	[-44, -290, 13, 17, 16],
+	[-44, -290, 18.5, 17, 16],
 	[290, -294, 50, 6, 22],
 	[288, -355, 25, 6, 12],
 	[341, -356, 29, 6, 12],
@@ -148,7 +157,7 @@ const RANGES = [
 	[[-30, -132, 9, 8], [-8, -132, 14, 9]],
 	// the Olympics, the Cascades and Mount Rainier
 	[[-128, -480, 16, 9], [-130, -472, 14, 9]],
-	[[-30, -500, 24, 13], [-34, -440, 22, 13], [-60, -396, 18, 12]],
+	[[-16, -500, 24, 13], [-22, -434, 22, 13], [-60, -396, 18, 12]],
 	[[-24, -424, 74, 24], [-23, -423, 74, 24]],
 	// the Sierra Nevada
 	[[-12, -376, 26, 13], [4, -330, 40, 15], [-14, -282, 26, 13]],

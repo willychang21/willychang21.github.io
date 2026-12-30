@@ -315,7 +315,7 @@ export function taiwan(K, at, B, solids, sign) {
 				[[0, ph / 2], [0, -ph / 2]].forEach(([p, q]) => K.add(BX(pw + 0.1, 0.1, 0.1), PALE, { p: [p, v + q, 0.48] }));
 				[-1, 1].forEach((e) => K.add(BX(0.1, ph, 0.1), PALE, { p: [(e * pw) / 2, v, 0.48] }));
 				if (!i) sign('liberty', 3.7, 1.27, [0, v, 0.49]);
-				else for (let k = 0; k < 7; k++) { const r = k ? 0.17 : 0.24, q = (k * TAU) / 6; K.add(new T.ConeGeometry(r, 0.09, 7), k % 2 ? CUT : PALE, { p: [k ? Math.cos(q) * pw * 0.3 : 0, v + (k ? Math.sin(q) * ph * 0.24 : 0), 0.49], r: [Math.PI / 2, 0, 0] }); }
+				else for (let k = 0; k < 7; k++) { const r = k ? 0.17 : 0.24, q = (k * TAU) / 6; K.add(new T.ConeGeometry(r, 0.09, 7), k % 2 ? CUT : PALE, { p: [k ? Math.cos(q) * pw * 0.3 : 0, v + (k ? Math.sin(q) * ph * 0.24 : 0), k ? 0.49 : 0.5], r: [Math.PI / 2, 0, 0] }); }
 			}));
 		});
 		roofs.forEach(([a, w, d, L, e, h], i) => {
@@ -580,7 +580,7 @@ export function taiwan(K, at, B, solids, sign) {
 			K.add(BX(15, 3, 2.6), '#e6dfd0', { p: [0, 1, 0], m: 1 }).add(BX(8, 2.6, 3.4), '#cfc8ba', { p: [0, 0.9, 2.6], m: 1 }).add(BX(8.2, 0.14, 3.4), '#8d8a80', { p: [0, 2.25, 2.5] });
 			for (let i = 0; i <= 10; i++) K.add(CY(0.1, 0.1, 2.4, 6, true), RED, { p: [(i - 5) * 1.48, 1.2, -1.4] });
 			for (let i = 0; i < 10; i++) K.add(new T.PlaneGeometry(1.05, 1.15), '#53646a', { p: [(i - 4.5) * 1.48, 1.25, -1.33], r: [0, Math.PI, 0], m: 4 });
-			K.add(BX(15.1, 0.2, 2.9), '#3d8f85', { p: [0, 2.4, 0] });
+			K.add(BX(15.1, 0.2, 2.9), '#3d8f85', { p: [0, 2.42, 0] });
 			tiles(16.6, 4.6, 13, 1.5, 2.6, { ...look, c: '#9c4a38', ridge: '#6f2f26', field: '#7e2620', gable: 0.45, lift: 0.3, deep: 0.8, beasts: 2, ends: 0.5, thin: 0.08 });
 		});
 		done();
@@ -663,23 +663,99 @@ export function taiwan(K, at, B, solids, sign) {
 			cord((t) => f(t, 0), rows > 1 ? 5 : 3, 0.08, edge);
 			cord((t) => { const p = f(0, t); return [p[0], p[1] + 0.07, p[2]]; }, rows, hip, ridge);
 		});
-	/** A dragon of coloured porcelain on a ridge, 1.3 s long, its head towards `s`. */
+	/** Triangles given as lists of three corners, flat shaded. */
+	const shards = (list) => {
+		const g = new T.BufferGeometry();
+		g.setAttribute('position', new T.Float32BufferAttribute(list.flat(2), 3));
+		g.computeVertexNormals();
+		return g;
+	};
+	/** One ring of `n` bent petals, open towards +z. */
+	const petals = (n, r, up, turn = 0, plain = 0) =>
+		shards(
+			[...Array(n)].flatMap((_, i) => {
+				const q = (e, l, z) => { const a = ((i + e) / n) * TAU + turn; return [Math.cos(a) * l * r, Math.sin(a) * l * r, z * r]; },
+					tip = q(0, 1, up), l = q(-0.47, 0.86, up * 0.8), m = q(0.47, 0.86, up * 0.8);
+				return plain ? [[[0, 0, 0.05], l, m]] : [[[0, 0, 0.05], l, tip], [[0, 0, 0.05], tip, m]];
+			})
+		);
+	const PETALS = petals(7, 1, 0.22),
+		SIMPLE = petals(6, 1.1, 0.22, 0, 1),
+		HEART = petals(5, 0.62, 0.5, 0.4, 1),
+		LEAF = shards([[[0, 0, 0], [0.5, 0.28, 0.12], [1.1, 0, 0]], [[0, 0, 0], [1.1, 0, 0], [0.5, -0.28, 0.12]]]);
+	/** The round end of a row of tiles, a boss in the middle, and the pointed tile between two. */
+	const DISC = new T.ConeGeometry(1, 0.35, 5, 1, true).rotateX(Math.PI / 2),
+		DRIP = shards([[[-0.8, 0.25, 0], [0, -0.95, 0], [0.8, 0.25, 0]]]);
+	/** The colours of the cut porcelain (jiannian) that covers the ridges: a petal, and what is in it. */
+	const BLOOMS = [['#d8402c', '#f2c14a'], ['#efb23a', '#d8402c'], ['#e58ba2', '#f6ecd8'], ['#f4ead6', '#d8402c'], ['#3b86bd', '#f4ead6'], ['#d8402c', '#f4ead6']];
+	/** A peony of cut porcelain with its leaves, flat on a wall that faces +z. */
+	const peony = (x, y, z, r, i, leaves = 3) => {
+		const [c, h] = BLOOMS[i % BLOOMS.length];
+		for (let l = 0; l < leaves; l++) K.add(LEAF, ['#3f9160', '#5bab6a', '#2f8a8c'][(i + l) % 3], { p: [x, y, z - 0.015], r: [0, 0, i * 1.3 + (l * TAU) / leaves], s: r * 1.45 });
+		K.add(leaves > 2 ? PETALS : SIMPLE, c, { p: [x, y, z + 0.01], r: [0, 0, i * 0.9], s: r }).add(HEART, h, { p: [x, y, z + 0.03], r: [0, 0, i], s: r });
+	};
+	/** A dragon of cut porcelain on a ridge, 1.3 s long, its head towards `s`. */
 	const wyrm = (x, y, z, s, k, c) => {
-		const M = K.base.clone();
+		const M = K.base.clone(), fine = k >= 0.8;
 		K.base.multiply(new T.Matrix4().makeTranslation(x, y, z)).multiply(new T.Matrix4().makeScale(s * k, k, k));
-		K.add(limb([[-0.75, 0.62, 0], [-0.55, 0.28, 0.05], [-0.28, 0.34, -0.05], [-0.05, 0.14, 0.05], [0.2, 0.4, 0], [0.36, 0.52, 0]], (t) => 0.03 + 0.085 * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.12)), k < 0.8 ? 7 : 12, k < 0.8 ? 4 : 5), c)
-			.add(SP(0.13, k < 0.8 ? 5 : 7, k < 0.8 ? 4 : 5), c, { p: [0.45, 0.55, 0], s: [1.35, 0.85, 0.9] })
-			.add(BX(0.2, 0.05, 0.12), '#c8452f', { p: [0.58, 0.47, 0], r: [0, 0, -0.35] });
-		if (k >= 0.8) [-1, 1].forEach((e) => K.add(limb([[0.4, 0.62, e * 0.05], [0.3, 0.8, e * 0.1], [0.34, 0.95, e * 0.12]], (t) => 0.03 * (1.1 - t), 2, 3), '#f0dfae').add(limb([[0.1, 0.2, e * 0.06], [0.2, 0.06, e * 0.18], [0.32, 0.1, e * 0.2]], () => 0.035, 2, 3), c));
-		for (let i = 0; i < 6; i += k < 0.8 ? 2 : 1) K.add(new T.ConeGeometry(0.05, 0.18, 3, 1, true), i % 2 ? '#e0a63a' : '#d9543a', { p: [-0.55 + i * 0.16, [0.42, 0.47, 0.42, 0.33, 0.33, 0.48][i], 0], r: [0, 0, 0.3] });
+		const back = [[-0.95, 0.72, 0.04], [-0.72, 0.86, 0], [-0.6, 0.5, -0.05], [-0.36, 0.28, 0.04], [-0.12, 0.42, 0.06], [0.08, 0.3, 0], [0.26, 0.44, -0.04], [0.4, 0.68, 0]],
+			spine = new T.CatmullRomCurve3(back.map((p) => new T.Vector3(...p))), R = (t) => 0.025 + 0.085 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.1));
+		K.add(limb(back, R, fine ? 18 : 8, fine ? 6 : 4), c);
+		if (fine) K.add(limb(back.map(([a, b, e]) => [a, b - 0.035, e]), (t) => R(t) * 0.86, 18, 5), '#f0dfae');
+		// a crest of flames down the whole back, red and gold in turn
+		const n = fine ? 15 : 5;
+		for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = spine.getPointAt(t), g = spine.getTangentAt(t), a = Math.atan2(g.y, g.x); K.add(new T.ConeGeometry(0.04, 0.17, 3, 1, true), i % 2 ? '#f0b93f' : '#d8402c', { p: [p.x - Math.sin(a) * (R(t) + 0.04), p.y + Math.cos(a) * (R(t) + 0.04), p.z], r: [0, 0, a + 0.45], s: [1, 1, 0.5] }); }
+		// the head: brow, open jaws, a red tongue
+		K.add(SP(0.12, fine ? 8 : 5, fine ? 6 : 4), c, { p: [0.5, 0.78, 0], s: [1.2, 0.95, 0.95] }).add(BX(0.24, 0.07, 0.15), c, { p: [0.68, 0.8, 0], r: [0, 0, 0.18] }).add(BX(0.2, 0.05, 0.12), '#f0dfae', { p: [0.63, 0.66, 0], r: [0, 0, -0.4] }).add(BX(0.18, 0.025, 0.06), '#d8402c', { p: [0.66, 0.725, 0], r: [0, 0, -0.12] });
+		if (fine) {
+			K.add(SP(0.045, 5, 4), '#d8402c', { p: [0.8, 0.86, 0] });
+			[-1, 1].forEach((e) => {
+				K.add(limb([[0.46, 0.86, e * 0.05], [0.36, 1, e * 0.1], [0.22, 1.05, e * 0.12]], (t) => 0.03 * (1.15 - t), 3, 3), '#f4ead6').add(SP(0.032, 5, 4), '#fbf6e6', { p: [0.58, 0.86, e * 0.09] }).add(SP(0.018, 4, 3), '#1d1a18', { p: [0.605, 0.865, e * 0.108] });
+				// whiskers, and a mane in three colours
+				K.add(limb([[0.76, 0.8, e * 0.07], [0.88, 0.92, e * 0.14], [0.86, 1.08, e * 0.16]], () => 0.013, 4, 3), '#f4ead6');
+				[0, 1, 2].forEach((i) => K.add(LEAF, ['#f0b93f', '#3f9160', '#d8402c'][i], { p: [0.44, 0.74 - i * 0.07, e * 0.08], r: [0, e * 0.35, Math.PI - 0.35 + i * 0.35], s: 0.24 }));
+				// four legs, each with three claws spread
+				[[0.18, 0.4, 0.42, 0.3], [-0.42, 0.34, -0.3, 0.04]].forEach(([a, b, g, h], i) => {
+					K.add(limb([[a, b, e * 0.05], [a + (i ? -0.06 : 0.12), b - 0.14, e * 0.2], [g, h, e * 0.24]], (t) => 0.05 - 0.02 * t, 4, 4), c);
+					[-1, 0, 1].forEach((d) => K.add(new T.ConeGeometry(0.02, 0.12, 3, 1, true), '#f4ead6', { p: [g + 0.05, h, e * 0.24 + d * 0.045], r: [d * 0.5, 0, -1.3] }));
+				});
+			});
+			// the tail ends in a fan
+			for (let i = 0; i < 5; i++) K.add(LEAF, ['#d8402c', '#f0b93f', '#3f9160'][i % 3], { p: [-0.93, 0.72, 0.04], r: [0, 0, 2 + i * 0.42], s: 0.26 });
+		}
 		K.base.copy(M);
 	};
-	const FLECK = ['#3f86a8', '#d9543a', '#4b9a6c', '#e0b04a', '#e9e2d0', '#2f5f8a', '#d98aa0'];
+	/** A phoenix of cut porcelain, 1.5 k long, flying towards +x: wings up in bands of colour, five long plumes behind. */
+	const phoenix = (k) => {
+		const M = K.base.clone();
+		K.base.multiply(new T.Matrix4().makeScale(k, k, k));
+		K.add(limb([[-0.2, 0.2, 0], [0.05, 0.16, 0], [0.24, 0.3, 0], [0.32, 0.55, 0], [0.44, 0.68, 0]], (t) => 0.05 + 0.1 * Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.2)) ** 2, 9, 6), '#efb23a')
+			.add(limb([[0.06, 0.1, 0], [0.27, 0.24, 0], [0.37, 0.46, 0]], (t) => 0.1 - 0.05 * t, 5, 5), '#d8402c')
+			.add(SP(0.075, 6, 5), '#3b86bd', { p: [0.46, 0.7, 0] }).add(new T.ConeGeometry(0.035, 0.15, 4), '#f0b93f', { p: [0.58, 0.69, 0], r: [0, 0, -1.7] });
+		[0, 1, 2].forEach((i) => K.add(LEAF, ['#d8402c', '#f4ead6', '#3b86bd'][i], { p: [0.44, 0.74, 0], r: [0, 0, 1.5 + i * 0.42], s: 0.16 }));
+		// each wing: long pale feathers, two shorter rows of colour over them, a gold shoulder
+		[-1, 1].forEach((e) => {
+			[['#f4ead6', 7, 0.78, 0], ['#3f9160', 6, 0.6, 0.03], ['#d8402c', 5, 0.44, 0.06], ['#efb23a', 4, 0.28, 0.09]].forEach(([c, n, l, o]) => {
+				for (let i = 0; i < n; i++) K.add(LEAF, c, { p: [0.08 - (i / n) * 0.12, 0.26, e * (0.08 + o)], r: [e * 0.5, 0, 1.45 + (i / (n - 1)) * 1.15], s: [l * (1 - 0.25 * (i / n)), l * 0.42, 0.25] });
+			});
+		});
+		[[-0.13, '#efb23a'], [-0.065, '#3b86bd'], [0, '#d8402c'], [0.065, '#f4ead6'], [0.13, '#3f9160']].forEach(([z, c], i) => K.add(cloth(5, 1, (u, v) => [-0.12 - u * 1.05, 0.2 - 0.2 * Math.sin(u * 2.4) + u * u * (0.28 + 0.06 * (i % 3)) + (v - 0.5) * 0.02, z * (1 + 1.3 * u) + (v - 0.5) * 0.075]), c));
+		K.base.copy(M);
+	};
+	/** The stage at the foot of a sloping ridge: a green and cream shelf, a stepped screen, and heroes from the old plays before it. */
+	const stage = (rich) => {
+		K.add(BX(0.62, 0.09, 0.42), '#f4ead6').add(BX(0.56, 0.1, 0.46), '#3f9160', { p: [0, -0.08, 0] }).add(BX(0.4, 0.42, 0.07), '#2f6f8c', { p: [0, 0.24, -0.12] }).add(BX(0.2, 0.62, 0.12), '#b5453a', { p: [0, 0.33, -0.12] });
+		(rich ? [[-0.2, 0.1], [0, 0.14], [0.2, 0.1], [-0.1, -0.02], [0.11, -0.03]] : [[-0.14, 0.08], [0.1, 0.08]]).forEach(([a, b], i) => {
+			const h = 0.28 + (i > 2 ? 0.14 : 0) + (i % 2) * 0.04;
+			K.add(CY(0.04, 0.09, h, 5, 1, true), ['#d8402c', '#efb23a', '#3b86bd', '#3f9160', '#e58ba2'][i], { p: [a, h / 2 + 0.04, b] }).add(new T.OctahedronGeometry(0.055), '#f0d3b0', { p: [a, h + 0.07, b] }).add(new T.ConeGeometry(0.055, 0.09, 4, 1, true), i % 2 ? '#d8402c' : '#f0b93f', { p: [a, h + 0.14, b] });
+		});
+		if (rich) [-0.27, 0.27].forEach((a, i) => peony(a, 0.42, -0.06, 0.12, i * 2, 2));
+	};
 	/**
 	 * A southern temple roof over w × d, its ridge along x: concave slopes, the ridge sagging between two swallowtails
-	 * and set with porcelain. With `hip`, the ends slope too, below a gable that far in.
+	 * and set with cut porcelain; `rich` adds phoenixes and more figures. With `hip`, the ends slope too, below a gable that far in.
 	 */
-	const swallow = (w, d, h, y, { hip = 0, up = 0.5, lift = 0.35, n = 20, tail = 1, band = 0.4, curl = 0.5, tone = TILE, spine = tone.ridge, rows = 2 } = {}) => {
+	const swallow = (w, d, h, y, { hip = 0, up = 0.5, lift = 0.35, n = 20, tail = 1, band = 0.4, curl = 0.5, tone = TILE, spine = tone.ridge, rows = 2, rich = 0 } = {}) => {
 		const g = w / 2 - hip, k = hip / (d / 2),
 			rise = (q, v) => y + h * (0.6 * v + 0.4 * v * v) + up * Math.abs(q) ** 2.4 * v * v + lift * Math.abs(q) ** 3 * (1 - v) ** 2,
 			f = (u, v) => { const q = 2 * u - 1; return [(k && v < k ? mix(w / 2, g, v / k) : g) * q, rise(q, v), (d / 2) * (1 - v)]; },
@@ -688,15 +764,24 @@ export function taiwan(K, at, B, solids, sign) {
 			K.add(cloth(tail > 0.4 ? 10 : 6, rows, f), tone.bed);
 			barrels(f, n, tone.c, rows);
 			K.add(cloth(5, 1, (u, v) => { const p = f(u, 0); return [p[0] * (1 - v * 0.06), p[1] - 0.05 - v * 0.42, p[2] - v * Math.min(1, d / 5)]; }), tone.under);
-			cord((t) => f(t, 0), 8, 0.09, tone.edge);
+			cord((t) => { const p = f(t, 0); return [p[0], p[1] - 0.05, p[2] + 0.01]; }, 8, 0.065, tone.edge);
+			// every row of tiles ends in a green glazed medallion with a drip tile beside it, over a painted board
+			for (let i = 0; i < n; i++) {
+				const p = f((i + 0.5) / n, 0), o = f((i + 1) / n, 0), q = (g || w / 2) / n;
+				K.add(DISC, i % 2 ? tone.edge : '#5fa37b', { p: [p[0], p[1] + 0.03, p[2] + 0.05], s: Math.min(0.12, q * 0.85) });
+				if (i < n - 1 && tail > 0.4) K.add(DRIP, '#3f7d58', { p: [o[0], o[1] - 0.02, o[2] + 0.075], s: Math.min(0.13, q * 0.9) });
+			}
+			if (tail) K.add(cloth(10, 1, (u, v) => { const p = f(u, 0); return [p[0] * 0.985, p[1] - 0.13 - v * 0.17, p[2] - 0.03 - v * 0.03]; }), '#c98474');
 			// the ridges that run down the slope end in a scroll with figures on it
 			[0, 1].forEach((u) => {
 				const s = u ? 1 : -1, low = k || 0.1, e = f(u, low), o = f(u, 0);
 				cord((t) => { const p = f(u, mix(1, low, t)); return [p[0], p[1] + 0.12, p[2]]; }, rows, 0.13, spine);
 				if (k) cord((t) => { const p = f(u, k * (1 - t)); return [p[0], p[1] + 0.1, p[2]]; }, 3, 0.11, spine);
 				if (curl) {
-					K.add(limb([[e[0], e[1] + 0.1, e[2] - 0.2], [e[0] + s * 0.1, e[1] + 0.2, e[2] + 0.15], [e[0] + s * 0.35 * curl, e[1] + 0.5 * curl, e[2] + 0.3], [e[0] + s * 0.5 * curl, e[1] + 1.25 * curl, e[2] + 0.25]], (t) => 0.13 * (1.1 - t), 3, 3), spine);
-					(tail ? [0, 1, 2] : [0]).forEach((i) => K.add(new T.OctahedronGeometry(0.19), FLECK[(i * 2 + u) % 7], { p: [e[0] - s * i * 0.13, e[1] + 0.32 * (curl + 0.5) + (i % 2) * 0.16, e[2] - 0.1 + i * 0.07], r: [0.4 * i, i, 0.3] }));
+					// past the stage: a phoenix on the great roofs, a scroll in three colours on the small ones
+					if (rich) put(e[0] + s * 0.22, e[1] + 0.12, e[2] + 0.42, s > 0 ? -0.55 : Math.PI + 0.55, () => phoenix(0.62 + curl * 0.3));
+					else [spine, '#3b86bd', '#d8402c'].forEach((c, i) => K.add(limb([[e[0], e[1] + 0.1, e[2] - 0.1], [e[0] + s * 0.16, e[1] + 0.16 + i * 0.05, e[2] + 0.18], [e[0] + s * (0.5 - i * 0.1) * curl, e[1] + (0.5 + i * 0.22) * curl, e[2] + 0.32], [e[0] + s * (0.42 - i * 0.16) * curl, e[1] + (0.95 + i * 0.25) * curl, e[2] + 0.24]], (t) => (0.1 - i * 0.015) * (1.1 - t), 3, 3), c));
+					if (tail) put(e[0] - s * 0.12, e[1] + 0.24, e[2] + 0.05, s * 0.5, () => { K.base.multiply(new T.Matrix4().makeScale(0.8 + curl * 0.35, 0.8 + curl * 0.35, 0.8 + curl * 0.35)); stage(rich); });
 					if (k) K.add(limb([[o[0] - s * 0.2, o[1] + 0.05, o[2] - 0.2], [o[0] + s * 0.15, o[1] + 0.2, o[2] + 0.15], [o[0] + s * 0.4, o[1] + 0.6, o[2] + 0.4]], (t) => 0.11 * (1.1 - t), 3, 3), spine);
 				}
 			});
@@ -708,15 +793,33 @@ export function taiwan(K, at, B, solids, sign) {
 				cord((t) => end(t, 0), 8, 0.08, tone.edge);
 			}
 			K.add(cloth(2, 2, (u, v) => { const t = mix(k, 1, v); return [g - (k ? 0.06 : 0.3), rise(1, t) - 0.06, (d / 2 - (k ? 0 : 0.35)) * (1 - t) * (2 * u - 1)]; }), k ? '#c9803a' : '#b7ab98');
-			K.add(cloth(8, 1, (u, v) => { const p = top(u, v * band); return [p[0], p[1], 0.1]; }), spine);
-			const m = Math.round(g * 3.4);
-			for (let i = 0; i < m; i++) { const p = top((i + 0.5) / m, band * 0.55 + (i % 3) * 0.04); K.add(new T.PlaneGeometry(0.2, band * 0.5), FLECK[(i * 3) % 7], { p: [p[0], p[1], 0.13], r: [0, 0, (i % 3) - 1] }); }
+			// the ridge: a dark band packed with peonies and leaves, framed by lines of cut tile, a red fret on cream at each end
+			const strip = (a, b, z, c, u0 = 0, u1 = 1) => K.add(cloth(u1 - u0 > 0.5 ? 10 : 2, 1, (u, v) => { const p = top(mix(u0, u1, u), mix(a, b, v) * band); return [p[0], p[1], z]; }), c);
+			strip(-0.1, 1, 0.1, '#23485a');
+			strip(0, 0.13, 0.125, '#f4ead6');
+			strip(0.13, 0.2, 0.125, '#3f9160');
+			strip(0.8, 0.88, 0.125, '#d8402c');
+			const bits = Math.round(g * (rich ? 9 : tail > 0.4 ? 5 : 2));
+			for (let i = 0; i < bits; i++) strip(0.88, 1.04, 0.14, i % 2 ? '#f4ead6' : '#3a5fa0', i / bits, (i + 1) / bits);
+			const side = Math.min(0.13, 0.5 / g), m = Math.max(2, Math.round((g * (1 - 2 * side) * 2) / (band * (tail > 0.4 ? 0.62 : 1.5))));
+			if (tail) [0, 1].forEach((e) => {
+				const mid = e ? 1 - side / 2 : side / 2, p = top(mid, band * 0.5), a = Math.atan2(top(mid + 0.02)[1] - top(mid - 0.02)[1], top(mid + 0.02)[0] - top(mid - 0.02)[0]), q = band * 0.24;
+				strip(0.2, 0.8, 0.13, '#f4ead6', e ? 1 - side : 0, e ? 1 : side);
+				[[0, q, q * 2.2, 0.05], [0, -q, q * 2.2, 0.05], [-q, 0, 0.05, q * 2], [q, 0, 0.05, q * 2], [0, 0, q * 1.1, 0.05], [q * 0.4, q * 0.4, 0.05, q * 0.8], [-q * 0.4, -q * 0.4, 0.05, q * 0.8]].forEach(([b, c, l, o]) => K.add(new T.PlaneGeometry(l, o), '#c8372a', { p: [p[0] + b * Math.cos(a) - c * Math.sin(a), p[1] + b * Math.sin(a) + c * Math.cos(a), 0.145], r: [0, 0, a] }));
+			});
+			for (let i = 0; i < m; i++) {
+				const p = top(mix(tail ? side : 0.02, 1 - (tail ? side : 0.02), (i + 0.5) / m), band * (0.5 + (i % 2 ? 0.05 : -0.05)));
+				peony(p[0], p[1], 0.14, band * (i % 2 ? 0.27 : 0.34), i + Math.round(w), rich ? 4 : 2);
+			}
 		}));
-		cord((t) => top(t, band), 8, 0.09, '#7f8f98');
+		cord((t) => top(t, band * 1.06), 8, 0.13, '#e9dfc8');
 		if (tail) [-1, 1].forEach((s) => {
 			const e = top(s < 0 ? 0 : 1, band);
 			K.add(limb([[e[0] - s * 0.5, e[1] - 0.12, 0], [e[0] + s * 0.05, e[1] + 0.02, 0], [e[0] + s * 0.42 * tail, e[1] + 0.42 * tail, 0], [e[0] + s * 0.66 * tail, e[1] + 1.05 * tail, 0]], (t) => 0.14 * (1.08 - t), 5, 4), spine);
-			K.add(BX(0.16, band + 0.3, 0.3), '#d3cdbd', { p: [e[0], e[1] - band / 2, 0] });
+			// under the tail its coloured scrolls, and the pink post the ridge ends on
+			K.add(limb([[e[0], e[1] - 0.2, 0], [e[0] + s * 0.3 * tail, e[1] + 0.06 * tail, 0], [e[0] + s * 0.55 * tail, e[1] + 0.62 * tail, 0]], (t) => 0.13 * (1.05 - t), 5, 4), '#3f9160');
+			[['#3b86bd', 0.12], ['#d8402c', 0.34], ['#f0b93f', 0.55]].forEach(([c, h]) => K.add(limb([[e[0] + s * (0.12 + h * 0.4) * tail, e[1] + (h - 0.22) * tail, 0], [e[0] + s * (0.42 + h * 0.4) * tail, e[1] + (h - 0.18) * tail, 0], [e[0] + s * (0.5 + h * 0.4) * tail, e[1] + (h + 0.04) * tail, 0]], (t) => 0.06 * (1.1 - t), 3, 3), c));
+			K.add(BX(0.18, band + 0.3, 0.32), '#d98a78', { p: [e[0], e[1] - band / 2, 0] });
 		});
 		return top;
 	};
@@ -735,11 +838,18 @@ export function taiwan(K, at, B, solids, sign) {
 			K.add(CY(0.17, 0.19, h, 10), wound ? '#5b5751' : '#77716a', { p: [a, base + h / 2, b] }).add(CY(0.28, 0.32, 0.3, 8), ST, { p: [a, base + 0.15, b] }).add(BX(0.5, 0.26, 0.5), GOLD, { p: [a, base + h - 0.1, b] });
 			if (wound) K.add(limb([...Array(13)].map((_, i) => [a + Math.cos(i * 0.95) * 0.23, base + 0.35 + (i * (h - 0.8)) / 12, b + Math.sin(i * 0.95) * 0.23]), (t) => 0.06 + 0.05 * t, 14, 3), '#8b857a').add(SP(0.14, 7, 5), '#8b857a', { p: [a - 0.05, base + h - 0.5, b + 0.28], s: [1, 0.8, 1.4] });
 		};
-		/** Carved and gilded beams under an eave, w long. */
+		/** What is under an eave, w long: a red beam with gilded carving, painted bands, brackets in three colours, a gilded lotus hanging at each end. */
 		const beams = (w, a, h, b) => {
-			K.add(BX(w, 0.5, 0.2), '#3f2a22', { p: [a, h, b] }).add(BX(w, 0.14, 0.26), GOLD, { p: [a, h - 0.25, b] }).add(BX(w, 0.08, 0.26), '#3d7f78', { p: [a, h + 0.08, b] });
-			const n = Math.round(w / 0.7);
-			for (let i = 0; i < n; i++) K.add(BX(0.2, 0.3, 0.42), i % 2 ? GOLD : '#7e5a2c', { p: [a + ((i + 0.5) / n - 0.5) * w, h + 0.2, b + 0.14] });
+			K.add(BX(w, 0.5, 0.2), '#7a2a22', { p: [a, h, b] }).add(BX(w + 0.05, 0.12, 0.27), '#2f6f9c', { p: [a, h - 0.26, b] }).add(BX(w + 0.05, 0.05, 0.29), '#f0dfae', { p: [a, h - 0.17, b] }).add(BX(w + 0.05, 0.07, 0.29), '#3d8f78', { p: [a, h + 0.05, b] });
+			const n = Math.max(2, Math.round(w / 0.62));
+			for (let i = 0; i < n; i++) {
+				const q = a + ((i + 0.5) / n - 0.5) * w;
+				// carving between the bands: a gilded flower and two leaves
+				K.add(PETALS, GOLD, { p: [q, h - 0.06, b + 0.12], s: 0.1, k: 1 });
+				[0, Math.PI].forEach((e) => K.add(LEAF, '#e0b04a', { p: [q + Math.cos(e) * 0.06, h - 0.06, b + 0.115], r: [0, 0, e], s: 0.17, k: 1 }));
+				[['#2f6f9c', 0.16, 0.26], ['#c8372a', 0.27, 0.35], ['#3d8f78', 0.38, 0.45]].forEach(([c, l, d], e) => K.add(BX(l, 0.07, d), c, { p: [q, h + 0.13 + e * 0.085, b + 0.1] }));
+			}
+			if (w > 2) [-1, 1].forEach((e) => K.add(LA([[0, 0], [0.05, 0.02], [0.13, 0.12], [0.09, 0.2], [0.12, 0.26], [0.05, 0.34], [0.06, 0.5]], 6), GOLD, { p: [a + e * (w / 2 - 0.16), h - 0.62, b + 0.26], k: 1 }));
 		};
 		/** A dark carved window in a pale frame. */
 		const lattice = (w, h, p) => K.add(BX(w + 0.2, h + 0.2, 0.08), '#ded6c6', { p }).add(BX(w, h, 0.12), '#57524b', { p }).add(BX(w * 0.5, h * 0.5, 0.16), '#7d766b', { p, r: [0, 0, 0.78] });
@@ -756,7 +866,10 @@ export function taiwan(K, at, B, solids, sign) {
 			// red railings close the side bays; the great lanterns hang above them
 			for (let i = 0; i < 9; i++) K.add(BX(0.06, 1, 0.06), RED, { p: [s * (2.1 + i * 0.18), F + 0.55, 6.6] });
 			K.add(BX(1.6, 0.1, 0.1), RED, { p: [s * 2.85, F + 1.05, 6.6] });
-			K.add(SP(0.4, 12, 9), '#dd4636', { p: [s * 2.75, 2.45, 7.5], s: [1, 1.2, 1], m: 6 }).add(BX(0.34, 0.5, 0.5), '#f2e3c4', { p: [s * 2.75, 2.45, 7.7] }).add(CY(0.2, 0.2, 0.09, 10), DK, { p: [s * 2.75, 2.95, 7.5] }).add(CY(0.03, 0.03, 0.6, 5), DK, { p: [s * 2.75, 3.25, 7.5] });
+			K.add(SP(0.42, 14, 10), '#c8281e', { p: [s * 2.75, 2.45, 7.5], s: [1, 1.18, 1] });
+			for (let i = 0; i < 10; i++) { const e = (i / 10) * TAU; K.add(TUBE([[0, 0.49, 0], [0.31, 0.35, 0], [0.43, 0, 0], [0.31, -0.35, 0], [0, -0.49, 0]].map(([l, h]) => [s * 2.75 + Math.cos(e) * l, 2.45 + h, 7.5 + Math.sin(e) * l]), 0.009, 6, 3), '#e8a23c'); }
+			K.add(CY(0.2, 0.2, 0.1, 12), GOLD, { p: [s * 2.75, 2.95, 7.5], k: 1 }).add(CY(0.18, 0.18, 0.1, 12), GOLD, { p: [s * 2.75, 1.96, 7.5], k: 1 }).add(CY(0.02, 0.02, 0.6, 5), DK, { p: [s * 2.75, 3.25, 7.5] });
+			for (let i = 0; i < 8; i++) { const e = (i / 8) * TAU; K.add(BX(0.025, 0.3, 0.025), '#e8a23c', { p: [s * 2.75 + Math.cos(e) * 0.13, 1.78, 7.5 + Math.sin(e) * 0.13] }); }
 			pillar(s * 1.92, 8.05, F, E - F);
 			pillar(s * 3.75, 8.05, F, E - F, 0);
 		});
@@ -777,11 +890,14 @@ export function taiwan(K, at, B, solids, sign) {
 		});
 		[0, 1].forEach((i) => K.add(BX(3.6 + i * 0.7, F - 0.16 * (i + 1) + 0.3, 0.4), i ? '#77716a' : '#8a8478', { p: [0, (F - 0.16 * (i + 1) - 0.3) / 2, 9.25 + i * 0.36] }));
 		put(0, 0, 6.6, 0, () => {
-			const top = swallow(9, 5.4, 1.65, E + 0.35, { rows: 3, up: 1.15, lift: 0.5, n: 30, tail: 1.2, band: 0.5, curl: 0.75 });
+			const top = swallow(9, 5.4, 1.65, E + 0.35, { rows: 3, up: 1.15, lift: 0.5, n: 30, tail: 1.2, band: 0.62, curl: 0.75, rich: 1 });
 			// the pearl between two dragons
 			const m = top(0.5, 0.5);
-			K.add(SP(0.17, 10, 8), '#f0612f', { p: [0, m[1] + 0.42, 0], m: 6 }).add(limb([[-0.5, m[1] + 0.05, 0], [-0.2, m[1] + 0.25, 0], [0, m[1] + 0.12, 0], [0.2, m[1] + 0.25, 0], [0.5, m[1] + 0.05, 0]], () => 0.07, 10, 5), '#3f86a8');
-			[-1, 1].forEach((s) => { const p = top(0.5 + s * 0.42, 0.45); wyrm(p[0], p[1], 0, -s, 1.05, s > 0 ? '#5fae9a' : '#5c93b0'); });
+			K.add(SP(0.2, 12, 9), '#e2331f', { p: [0, m[1] + 0.62, 0], k: 1 });
+			for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; K.add(new T.ConeGeometry(0.05, i % 2 ? 0.2 : 0.34, 3), i % 2 ? '#f0b93f' : '#eef0ee', { p: [Math.cos(a) * (i % 2 ? 0.31 : 0.38), m[1] + 0.62 + Math.sin(a) * (i % 2 ? 0.31 : 0.38), 0], r: [0, 0, a - Math.PI / 2], s: [1, 1, 0.5] }); }
+			[['#2f7f9c', 0.62, 0.14], ['#3f9160', 0.42, 0.26], ['#3b86bd', 0.22, 0.38]].forEach(([c, r, h]) => K.add(new T.ConeGeometry(r, h, 7), c, { p: [0, m[1] + h / 2, 0], s: [1, 1, 0.45] }));
+			[-1, 1].forEach((e) => put(0, m[1], 0, e > 0 ? 0 : Math.PI, () => { peony(-0.3, 0.1, 0.2, 0.15, 0); peony(0.3, 0.1, 0.2, 0.15, 1); peony(0, 0.16, 0.22, 0.17, 5); }));
+			[-1, 1].forEach((s) => { const p = top(0.5 + s * 0.36, 0.6); wyrm(p[0], p[1], 0, -s, 1.15, '#3f8fc0'); });
 		});
 		// ---- on each side: a wing with an eight-sided window, a white pier, a side gate and another pier
 		[-1, 1].forEach((s) => {
@@ -859,8 +975,8 @@ export function taiwan(K, at, B, solids, sign) {
 		[-1.75, 1.75, -3.6, 3.6].forEach((a) => pillar(a, -0.35, G, 3.1));
 		[-4.55, 4.55].forEach((a) => [-0.35, -2.5, -4.7, -6.9].forEach((b) => pillar(a, b, G, 3.1, 0)));
 		[-1.75, 1.75].forEach((a) => pillar(a, -6.9, G, 3.1, 0));
-		beams(9.6, 0, G + 3.05, -0.45);
-		put(0, 0, -3.6, Math.PI, () => beams(9.6, 0, G + 3.05, 3.4));
+		beams(9.7, 0, G + 3.05, -0.45);
+		put(0, 0, -3.6, Math.PI, () => beams(9.7, 0, G + 3.05, 3.4));
 		[-1, 1].forEach((s) => put(0, 0, -3.6, (s * Math.PI) / 2, () => beams(6.8, 0, G + 3.05, 4.65)));
 		// side and back doors of the main hall
 		[-1, 1].forEach((s) => K.add(BX(0.1, 2.3, 1.3), '#3a2c26', { p: [s * 3.84, G + 1.15, -3.9] }).add(BX(0.12, 0.9, 0.9), '#57524b', { p: [s * 3.84, G + 1.6, -5.4] }));
@@ -870,9 +986,9 @@ export function taiwan(K, at, B, solids, sign) {
 			skirt(box(11.4, 8.8), box(8, 5.4), 4.35, 1.05, TILE, { lift: 0.55, per: 28, hip: 0.12 });
 			K.add(BX(7.6, 1.2, 5), '#7e2b22', { p: [0, 5.75, 0] });
 			[0, 1, 2, 3].forEach((i) => put(0, 0, 0, (i * Math.PI) / 2, () => { const w = i % 2 ? 5 : 7.6; beams(w, 0, 5.85, (i % 2 ? 7.6 : 5) / 2); }));
-			const top = swallow(9.2, 6.6, 2.15, 6.2, { hip: 1, up: 0.65, lift: 0.5, n: 32, tail: 0.55, band: 0.5, curl: 0.8 }), m = top(0.5, 0.5);
+			const top = swallow(9.2, 6.6, 2.15, 6.2, { hip: 1, up: 0.65, lift: 0.5, n: 32, tail: 0.75, band: 0.62, curl: 0.8, rich: 1 }), m = top(0.5, 0.5);
 			K.add(LA([[0.24, 0], [0.12, 0.12], [0.22, 0.26], [0.1, 0.4], [0.18, 0.54], [0.07, 0.68], [0.12, 0.8], [0, 1.25]], 8), '#d9a23a', { p: [0, m[1], 0], k: 1 });
-			[-1, 1].forEach((s) => { let p = top(0.5 + s * 0.4, 0.45); wyrm(p[0], p[1], 0, -s, 1.05, '#d2894a'); p = top(0.5 + s * 0.2, 0.48); wyrm(p[0], p[1], 0, -s, 0.6, '#5fae9a'); [-1, 1].forEach((e) => put(s * 5.5, 4.85, e * 4.2, s > 0 ? (e * -Math.PI) / 4 : Math.PI + (e * Math.PI) / 4, () => wyrm(0, 0, 0, 1, 0.95, '#6fa8c8'))); });
+			[-1, 1].forEach((s) => { let p = top(0.5 + s * 0.34, 0.6); wyrm(p[0], p[1], 0, -s, 1.05, '#d2894a'); p = top(0.5 + s * 0.16, 0.6); wyrm(p[0], p[1], 0, -s, 0.6, '#5fae9a'); [-1, 1].forEach((e) => put(s * 5.5, 4.85, e * 4.2, s > 0 ? (e * -Math.PI) / 4 : Math.PI + (e * Math.PI) / 4, () => wyrm(0, 0, 0, 1, 0.95, '#6fa8c8'))); });
 		});
 
 		// ---- the rear hall: a high middle under two roofs, a lower hall with red lattice on each side
@@ -941,7 +1057,7 @@ export function taiwan(K, at, B, solids, sign) {
 		const panes = (a, w, b, h, n) => {
 			K.add(BX(w, h, 0.06), '#ffdf9e', { p: [a, b + h / 2, 0.03], m: 6 }).add(BX(w + 0.14, 0.1, 0.16), OR, { p: [a, b, 0.07] }).add(BX(w + 0.14, 0.1, 0.16), OR, { p: [a, b + h, 0.07] });
 			for (let i = 0; i <= n; i++) K.add(BX(0.09, h, 0.15), OR, { p: [a + (i / n - 0.5) * w, b + h / 2, 0.08] });
-			for (let i = 0; i < n; i++) { K.add(BX(w / n, 0.05, 0.1), OR, { p: [a + ((i + 0.5) / n - 0.5) * w, b + h * 0.68, 0.08] }); if (i % 2) K.add(BX(0.04, h, 0.1), '#b56c22', { p: [a + ((i + 0.5) / n - 0.5) * w, b + h / 2, 0.08] }); }
+			for (let i = 0; i < n; i++) { K.add(BX(w / n, 0.05, 0.1), OR, { p: [a + ((i + 0.5) / n - 0.5) * w, b + h * 0.68, 0.08] }); if (i % 2) K.add(BX(0.04, h, 0.12), '#b56c22', { p: [a + ((i + 0.5) / n - 0.5) * w, b + h / 2, 0.08] }); }
 			const m = Math.max(1, Math.round(w / 0.95));
 			for (let i = 0; i < m; i++) {
 				const q = a + ((i + 0.5) / m - 0.5) * w;
@@ -983,7 +1099,7 @@ export function taiwan(K, at, B, solids, sign) {
 		// ---- the front past the bend: an altar between white posts below, windows above
 		put(C, 0, Z0 + 0.02, -BEND, () => put(W2 / 2, 0, 0, 0, () => {
 			boards(W2, top - F, [0, F, 0]);
-			K.add(BX(2.5, 2.4, 0.1), '#2c1d18', { p: [0, F + 1.2, 0.04] }).add(BX(1.9, 1.3, 0.12), '#efe1bd', { p: [0, F + 1.65, 0.06] }).add(BX(1.5, 1.05, 0.14), '#27457e', { p: [0, F + 1.65, 0.07] }).add(CY(0.44, 0.44, 0.1, 20), '#e4b647', { p: [0, F + 1.65, 0.12], r: [Math.PI / 2, 0, 0], k: 1 }).add(CY(0.28, 0.28, 0.12, 16), '#8a5a22', { p: [0, F + 1.65, 0.13], r: [Math.PI / 2, 0, 0] }).add(CY(0.12, 0.12, 0.15, 12), '#f3d886', { p: [0, F + 1.65, 0.14], r: [Math.PI / 2, 0, 0] });
+			K.add(BX(2.5, 2.43, 0.1), '#2c1d18', { p: [0, F + 1.215, 0.04] }).add(BX(1.9, 1.3, 0.12), '#efe1bd', { p: [0, F + 1.65, 0.06] }).add(BX(1.5, 1.05, 0.14), '#27457e', { p: [0, F + 1.65, 0.07] }).add(CY(0.44, 0.44, 0.1, 20), '#e4b647', { p: [0, F + 1.65, 0.12], r: [Math.PI / 2, 0, 0], k: 1 }).add(CY(0.28, 0.28, 0.1, 16), '#8a5a22', { p: [0, F + 1.65, 0.14], r: [Math.PI / 2, 0, 0] }).add(CY(0.12, 0.12, 0.15, 12), '#f3d886', { p: [0, F + 1.65, 0.14], r: [Math.PI / 2, 0, 0] });
 			K.add(BX(2, 0.75, 0.6), '#cf2a22', { p: [0, F + 0.38, 0.4] }); [-0.6, 0, 0.6].forEach((a) => K.add(LA([[0, 0], [0.12, 0], [0.15, 0.12], [0.04, 0.3], [0, 0.32]], 8), '#e9e2d0', { p: [a, F + 0.75, 0.45] }));
 			[-1.6, 1.75].forEach((a) => K.add(BX(0.36, 2.75, 0.36), '#f0ede4', { p: [a, F + 1.37, 0.2] })); redPaper(-1.15, F + 1.5, 0.12, 0.34); redPaper(1.15, F + 1.5, 0.12, 0.34);
 			shelf(W2 + 0.35, f2 - 0.55, 1); lamps(W2 - 0.4, f2 - 0.75, 0.85, 5); shelf(W2 + 0.35, f3 - 0.5, 0.7); lamps(W2 - 0.4, f3 - 0.72, 0.62, 5);
@@ -1245,8 +1361,8 @@ export function taiwan(K, at, B, solids, sign) {
 			for (let i = 0; i < 8; i++) {
 				const a = (i / 8) * TAU, w = 2.25 * Math.cos(Math.PI / 8);
 				put(0, 0, 0, a, () => [D, 3.33].forEach((b, k) => {
-					if (i % 2) K.add(CY(0.5, 0.5, 0.06, 8).rotateY(Math.PI / 8), '#8d2f28', { p: [0, b + 1.05, w + 0.02], r: [Math.PI / 2, 0, 0] }).add(CY(0.41, 0.41, 0.08, 8).rotateY(Math.PI / 8), '#2c2526', { p: [0, b + 1.05, w + 0.03], r: [Math.PI / 2, 0, 0] }).add(BX(0.06, 0.8, 0.1), '#8d2f28', { p: [0, b + 1.05, w + 0.04] }).add(BX(0.8, 0.06, 0.1), '#8d2f28', { p: [0, b + 1.05, w + 0.04] });
-					else K.add(BX(1.15, 2.05, 0.06), k ? '#7d5f78' : '#2b2a30', { p: [0, b + 1.02, w + 0.02] }).add(BX(0.85, 1.85, 0.08), '#241d20', { p: [0, b + 0.95, w + 0.03] }).add(BX(0.9, 0.4, 0.05), k ? YL : '#3f7f86', { p: [0, b + 2.25, w + 0.03] });
+					if (i % 2) K.add(CY(0.5, 0.5, 0.06, 8).rotateY(Math.PI / 8), '#8d2f28', { p: [0, b + 1.05, w + 0.02], r: [Math.PI / 2, 0, 0] }).add(CY(0.41, 0.41, 0.07, 8).rotateY(Math.PI / 8), '#2c2526', { p: [0, b + 1.05, w + 0.035], r: [Math.PI / 2, 0, 0] }).add(BX(0.06, 0.8, 0.08), '#8d2f28', { p: [0, b + 1.05, w + 0.05] }).add(BX(0.8, 0.06, 0.08), '#8d2f28', { p: [0, b + 1.05, w + 0.05] });
+					else K.add(BX(1.15, 2.05, 0.06), k ? '#7d5f78' : '#2b2a30', { p: [0, b + 1.02, w + 0.02] }).add(BX(0.85, 1.85, 0.07), '#241d20', { p: [0, b + 0.95, w + 0.035] }).add(BX(0.9, 0.4, 0.05), k ? YL : '#3f7f86', { p: [0, b + 2.25, w + 0.03] });
 					if (i % 2) K.add(BX(0.55, 0.24, 0.06), '#3f7f8a', { p: [0, b + 1.9, w + 0.03] });
 				}));
 				K.add(CY(0.1, 0.1, 5, 6), RD, { p: [Math.sin(a + 0.39) * 2.45, D + 2.45, Math.cos(a + 0.39) * 2.45] });
@@ -1326,7 +1442,7 @@ export function taiwan(K, at, B, solids, sign) {
 			K.add(cloth(6, 12, (u, v) => S(v, -2.2 + u * 1.26, 0.03)), '#e6c9a0').add(BX(1.7, 0.95, 2.4), '#3a6fb0', { p: [-3.15, 0.5, 0.3] }).add(BX(1.9, 0.3, 2.6), '#cfe6ee', { p: [-3.15, 0.25, 0.3] });
 			for (let i = 0; i < 13; i++) { const t = 0.12 + i * 0.066, p = S(t, Math.PI / 2, -0.06), k = 0.75 + 0.5 * Math.sin(i * 0.26); K.add(limb([p, [p[0], p[1] + 0.35 * k, p[2] - 0.05], [p[0], p[1] + 0.8 * k, p[2] - 0.35]], (q) => 0.2 * k * (1.05 - q), 4, 5), i % 2 ? '#e8452f' : '#f07a2c'); }
 			[-1, 1].forEach((e) => {
-				[[0.2, 0.6], [0.72, 0.1]].forEach(([t, w]) => { const p = S(t, e > 0 ? 0 : Math.PI, -0.35); if (t > 0.5 && e < 0) return; K.add(limb([p, [p[0] + e * 0.35, 1.1, p[2] + w * 0.5], [p[0] + e * 0.3, 0.35, p[2] + w]], (q) => 0.5 - 0.22 * q, 6, 7), G).add(CY(0.34, 0.42, 0.5, 8), '#d6e8ea', { p: [p[0] + e * 0.3, 0.3, p[2] + w] }); [0, 1, 2].forEach((i) => K.add(limb([[p[0] + e * 0.25, 1.5, p[2] + 0.1], [p[0] + e * (0.6 + i * 0.06), 1.8 + i * 0.2, p[2] - 0.3 - i * 0.12], [p[0] + e * (0.62 + i * 0.1), 2 + i * 0.4, p[2] - 0.65 - i * 0.1]], (q) => 0.15 * (1.05 - q), 4, 5), i % 2 ? '#f3a33a' : '#e8452f')); });
+				[[0.2, 0.6], [0.72, 0.1]].forEach(([t, w]) => { const p = S(t, e > 0 ? 0 : Math.PI, -0.35); if (t > 0.5 && e < 0) return; K.add(limb([p, [p[0] + e * 0.35, 1.1, p[2] + w * 0.5], [p[0] + e * 0.3, 0.35, p[2] + w]], (q) => 0.5 - 0.22 * q, 6, 7), G).add(CY(0.34, 0.42, 0.5, 8), '#d6e8ea', { p: [p[0] + e * 0.3, 0.3, p[2] + w] }); [0, 1, 2].forEach((i) => K.add(limb([[p[0] + e * 0.25, 1.5 + i * 0.05, p[2] + 0.1 - i * 0.04], [p[0] + e * (0.6 + i * 0.06), 1.8 + i * 0.2, p[2] - 0.3 - i * 0.12], [p[0] + e * (0.62 + i * 0.1), 2 + i * 0.4, p[2] - 0.65 - i * 0.1]], (q) => 0.15 * (1.05 - q), 4, 5), i % 2 ? '#f3a33a' : '#e8452f')); });
 			});
 			// the last coil and the golden tip
 			K.add(limb([[-0.95, 0.1, -4], [-0.85, 1.05, -4.7], [-0.9, 0.9, -5.4], [-0.75, 1.5, -5.75]], (t) => 0.42 - 0.2 * t, 10, 8), G).add(limb([[-0.75, 1.4, -5.7], [-0.6, 2.1, -5.6], [-0.75, 2.9, -5.9]], (t) => 0.24 * Math.sin(Math.PI * (0.25 + 0.75 * t)), 6, 6), '#f0a92e');
@@ -1445,7 +1561,7 @@ export function taiwan(K, at, B, solids, sign) {
 		sign('lighthouse', 0.4, 0.91, [1.35, 1.95, D + 0.365]);
 		K.add(BX(2.6, 1.6, 3.2), '#8f8a80', { p: [0, -0.74, D + 1.6] });
 		// paths and the round terrace of the tower
-		K.add(BX(1.7, 0.1, D - TZ - 2.6), '#b8b0a2', { p: [0, 0.06, (D + TZ + 2.6) / 2], m: 14 }).add(BX(0.8, 0.12, D - TZ - 2.7), '#d8c9a4', { p: [0, 0.07, (D + TZ + 2.7) / 2], m: 14 }).add(BX(7, 0.1, 0.7), '#b8b0a2', { p: [4, 0.055, -0.2] });
+		K.add(BX(1.7, 0.1, D - TZ - 2.6), '#b8b0a2', { p: [0, 0.06, (D + TZ + 2.6) / 2], m: 14 }).add(BX(0.8, 0.12, D - TZ - 2.8), '#d8c9a4', { p: [0, 0.07, (D + TZ + 2.7) / 2], m: 14 }).add(BX(7, 0.1, 0.7), '#b8b0a2', { p: [4, 0.055, -0.2] });
 		K.add(CY(2.9, 2.95, 0.36, 40), '#b8b3a7', { p: [TX, 0.05, TZ] }).add(BX(2, 0.16, 0.6), '#aaa598', { p: [0, 0.08, TZ + 2.95] });
 		// ---- the tower: riveted plates drawing in, a gallery on brackets, the lantern
 		put(TX, 0.2, TZ, 0, () => {
@@ -1471,14 +1587,14 @@ export function taiwan(K, at, B, solids, sign) {
 			const pane = (h, a) => { const r = R(h) + 0.01; put(0, 0, 0, a, () => K.add(BX(0.42, 0.5, 0.08), '#dcd9cf', { p: [0, h, r] }).add(BX(0.3, 0.38, 0.1), '#4c5560', { p: [0, h, r] }).add(BX(0.03, 0.38, 0.12), WHITE, { p: [0, h, r] }).add(BX(0.3, 0.03, 0.12), WHITE, { p: [0, h, r] })); };
 			for (let q = 0; q < 4; q++) { const a = (q * Math.PI) / 2; pane(8.7, a); pane(6.6, a); pane(4, a + Math.PI / 4); pane(8.4, a + Math.PI / 4); }
 			// the door between pilasters under a pediment, facing the gate
-			K.add(BX(1.5, 2.3, 0.5), WHITE, { p: [0, 1.15, 1.62] }).add(BX(0.92, 1.95, 0.1), '#8695a5', { p: [0, 0.98, 1.86] }).add(BX(0.03, 1.95, 0.12), '#5d6b78', { p: [0, 0.98, 1.87] });
+			K.add(BX(1.5, 2.3, 0.5), WHITE, { p: [0, 1.15, 1.62] }).add(BX(0.92, 1.95, 0.1), '#8695a5', { p: [0, 0.98, 1.86] }).add(BX(0.03, 1.95, 0.1), '#5d6b78', { p: [0, 0.98, 1.88] });
 			[-0.62, 0.62].forEach((a) => K.add(BX(0.24, 2.1, 0.2), WHITE, { p: [a, 1.05, 1.92] }).add(BX(0.3, 0.14, 0.26), '#eceae2', { p: [a, 2.05, 1.92] }).add(BX(0.3, 0.2, 0.26), '#eceae2', { p: [a, 0.1, 1.92] }));
 			K.add(BX(1.66, 0.2, 0.6), '#eceae2', { p: [0, 2.24, 1.76] }).add(slab((p) => p.moveTo(-0.9, 0).lineTo(0.9, 0).lineTo(0, 0.44).lineTo(-0.9, 0), [], 0.66), WHITE, { p: [0, 2.33, 1.76] }).add(slab((p) => p.moveTo(-0.62, 0.07).lineTo(0.62, 0.07).lineTo(0, 0.36).lineTo(-0.62, 0.07), [], 0.02), '#dcdad3', { p: [0, 2.33, 2.1] });
 		});
 		// ---- the keepers' house, front left: seven arches to the south, four and a window to the west
 		put(-4.75, 0, 4.7, 0, () => {
 			const w = 5.6, d = 4.3, h = 3.35;
-			K.add(BX(w - 1.1, h, d - 1.1), '#e9e6dc', { p: [0.2, h / 2, -0.2] }).add(BX(w, 0.24, d), '#cfcabd', { p: [0, 0.12, 0] });
+			K.add(BX(w - 1.1, h, d - 1.1), '#e9e6dc', { p: [0.2, h / 2, -0.2] }).add(BX(w + 0.1, 0.22, d + 0.1), '#cfcabd', { p: [0, 0.11, 0] });
 			const side = (len, off, r, holes) => put(0, 0, 0, r, () => {
 				K.add(slab(rect(-len / 2, 0.1, len / 2, h), holes.map((a) => arch(a, 0.56, 0.24, 2.15)), 0.2), WHITE, { p: [0, 0, off - 0.1], m: 1 });
 				holes.forEach((a) => K.add(BX(0.56, 0.05, 0.05), GY, { p: [a, 1.05, off - 0.12] }).add(BX(0.56, 0.04, 0.04), GY, { p: [a, 0.4, off - 0.12] }).add(BX(0.03, 0.5, 0.03), GY, { p: [a - 0.14, 0.58, off - 0.12] }).add(BX(0.03, 0.5, 0.03), GY, { p: [a + 0.14, 0.58, off - 0.12] }));
