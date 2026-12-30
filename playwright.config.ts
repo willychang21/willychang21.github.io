@@ -7,6 +7,8 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: 0,
+	// The island is drawn by the processor here. Two at once starve each other until a key press takes seconds to arrive.
+	workers: process.env.CI ? 1 : undefined,
 	reporter: process.env.CI ? [['list'], ['github']] : 'list',
 	use: {
 		baseURL: 'http://localhost:4173',
