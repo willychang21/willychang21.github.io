@@ -119,7 +119,7 @@ export function campus(K, at, B, solids, sign) {
 			fan = (q, y0 = 0.5) => {
 				K.add(BX(1.24, 1.9, 0.12), WHITE, { p: [q, y0 + 0.95, 0.02] }).add(hoop(0.5, 0.74, 0.14, 9), WHITE, { p: [q, y0 + 1.9, 0.03] }).add(new T.CircleGeometry(0.52, 12, 0, Math.PI), GL, { p: [q, y0 + 1.9, 0.05], m: 4 }).add(BX(1.2, 0.1, 0.16), WHITE, { p: [q, y0 + 1.9, 0.04] });
 				for (let i = 1; i < 6; i++) bar([q, y0 + 1.9, 0.08], [q + Math.cos((i * Math.PI) / 6) * 0.52, y0 + 1.9 + Math.sin((i * Math.PI) / 6) * 0.52, 0.08], 0.016, WHITE, 3);
-				[-0.26, 0.26].forEach((e) => { K.add(BX(0.36, 1.1, 0.04), GL, { p: [q + e, y0 + 1.2, 0.09], m: 4 }); [0.85, 1.2, 1.55].forEach((h) => K.add(BX(0.36, 0.03, 0.03), WHITE, { p: [q + e, y0 + h, 0.12] })); K.add(BX(0.03, 1.1, 0.03), WHITE, { p: [q + e, y0 + 1.2, 0.12] }); });
+				[-0.26, 0.26].forEach((e) => { K.add(BX(0.348, 1.08, 0.04), GL, { p: [q + e, y0 + 1.2, 0.09], m: 4 }); [0.85, 1.2, 1.55].forEach((h) => K.add(BX(0.36, 0.03, 0.03), WHITE, { p: [q + e, y0 + h, 0.12] })); K.add(BX(0.03, 1.1, 0.03), WHITE, { p: [q + e, y0 + 1.2, 0.12] }); });
 			},
 			/** Belts and the white cornice with its brackets along a wall w wide. */
 			trim = (w) => {
@@ -262,7 +262,7 @@ export function campus(K, at, B, solids, sign) {
 			block(a, b, -12.9, -3.8, -1.5, E);
 			block(a - 0.1, b + 0.1, -13, -3.7, -1.5, 0.5, '#b7ab97', 5);
 			roof(a - 0.3, b + 0.3, -13.2, -3.5, E, 3.1, ROOF, { turn: 1, lo: 2.8, hi: 2.8 });
-			const tall = (q) => { K.add(BX(1.2, 2.2, 0.1), WHITE, { p: [q, 5.2, 0.03] }).add(hoop(0.46, 0.6, 0.12, 9), WHITE, { p: [q, 6.3, 0.03] }).add(BX(0.92, 2, 0.05), GL, { p: [q, 5.3, 0.07], m: 4 }).add(new T.CircleGeometry(0.47, 12, 0, Math.PI), GL, { p: [q, 6.3, 0.08], m: 4 }); [-0.16, 0.16].forEach((e) => K.add(BX(0.035, 2.3, 0.03), WHITE, { p: [q + e, 5.45, 0.1] })); [4.7, 5.2, 5.7, 6.2].forEach((h) => K.add(BX(0.92, 0.035, 0.03), WHITE, { p: [q, h, 0.1] })); sash(q, 1.75, 0.84, 1.5, WHITE, { m: 2, n: 3, glass: GL }); };
+			const tall = (q) => { K.add(BX(1.2, 2.2, 0.1), WHITE, { p: [q, 5.2, 0.03] }).add(hoop(0.46, 0.6, 0.12, 9), WHITE, { p: [q, 6.3, 0.03] }).add(BX(0.92, 1.98, 0.05), GL, { p: [q, 5.3, 0.07], m: 4 }).add(new T.CircleGeometry(0.47, 12, 0, Math.PI), GL, { p: [q, 6.3, 0.08], m: 4 }); [-0.16, 0.16].forEach((e) => K.add(BX(0.035, 2.3, 0.03), WHITE, { p: [q + e, 5.45, 0.1] })); [4.7, 5.2, 5.7, 6.2].forEach((h) => K.add(BX(0.92, 0.035, 0.03), WHITE, { p: [q, h, 0.1] })); sash(q, 1.75, 0.84, 1.5, WHITE, { m: 2, n: 3, glass: GL }); };
 			put(s * 11.8, 0, -12.9, Math.PI, () => { trim(5.6); [-1.5, 1.5].forEach(tall); put(0, 0, 0.3, 0, () => [-1, 1].forEach(dormer)); });
 			put(s * 11.8, 0, -3.8, 0, () => { trim(5.6); [-1.6, 0, 1.6].forEach((q) => bay(q)); K.add(new T.TorusGeometry(0.42, 0.09, 5, 16), WHITE, { p: [0, 6.75, 0.12] }).add(new T.CircleGeometry(0.42, 16), GL, { p: [0, 6.75, 0.15], m: 4 }); put(0, 0, 0.3, 0, () => [-1, 1].forEach(dormer)); });
 			put(s * 14.6, 0, -8.35, (s * Math.PI) / 2, () => { trim(9.1); for (let i = 0; i < 5; i++) { const q = (i - 2) * 1.75; bay(q); if (i && i < 4) put(0, 0, 0.3, 0, () => dormer(q)); } });
@@ -453,7 +453,7 @@ export function campus(K, at, B, solids, sign) {
 		const I = (a, b, h, t) => EX([[-a, -h], [a, -h], [a, -t], [b, -t], [b, t], [a, t], [a, h], [-a, h], [-a, t], [-b, t], [-b, -t], [-a, -t]], 0.01).rotateX(-Math.PI / 2).rotateY(Math.PI / 2);
 		K.add(I(0.62, 0.36, 0.86, 0.42), NAVY, { p: [0, 0.28, 0] }).add(I(0.52, 0.26, 0.76, 0.5), ORANGE, { p: [0, 0.295, 0] });
 		const STATE = [[-0.35, 1], [0.55, 1], [0.62, 0.8], [0.62, -0.2], [0.5, -0.45], [0.45, -0.75], [0.2, -1], [0, -0.85], [-0.15, -0.6], [-0.35, -0.35], [-0.6, -0.05], [-0.62, 0.2], [-0.45, 0.4], [-0.42, 0.65], [-0.25, 0.85], [-0.35, 1]];
-		for (let i = 1; i < STATE.length; i++) { const [a, b] = [STATE[i - 1], STATE[i]].map(([e, n]) => [n * 1.95, 0.278, e * 1.62]); beam(a, b, 0.01, '#ffffff', 0.06); }
+		for (let i = 1; i < STATE.length; i++) { const [a, b] = [STATE[i - 1], STATE[i]].map(([e, n]) => [n * 1.95, 0.29, e * 1.62]); beam(a, b, 0.01, '#ffffff', 0.06); }
 
 		// ── stands
 		/** Rows of benches from (x0, y0) up to (x1, y1), `len` long, going away from the field on side s. */
@@ -478,7 +478,7 @@ export function campus(K, at, B, solids, sign) {
 			box(0.08, 0.5, LEN + 1, NAVY, [s * 7.34, 0.52, MID + 0.5]);
 			// the dark hall between the decks, its posts and the railing in front of the upper one
 			box(0.2, 5.4, LEN, '#3a332f', [s * 14.4, 2.7, MID]);
-			box(3.2, 0.2, LEN, '#8d857a', [s * 14, 4, MID]);
+			box(3.2, 0.2, LEN, '#8d857a', [s * 14, 3.97, MID]);
 			for (let i = 0; i < 10; i++) box(0.16, 1.9, 0.16, '#7d7468', [s * 13.3, 5, MID + (i - 4.5) * 2.6]);
 		});
 		rows(1, 12.7, 17.9, 6, 9.3, 13, LEN, MID, { deep: 0.45, gate: 0.6 });
@@ -512,8 +512,8 @@ export function campus(K, at, B, solids, sign) {
 				box(1, 2.1, 0.14, LIME, [q, 1.5, 0.52]);
 				K.add(CY(0.5, 0.5, 0.14, 16, false).rotateX(Math.PI / 2), LIME, { p: [q, 2.52, 0.52] });
 				box(0.62, 1.55, 0.08, GLASS, [q, 1.22, 0.58], 4);
-				box(0.05, 1.55, 0.1, LIME, [q, 1.22, 0.59]);
-				box(0.62, 0.06, 0.1, LIME, [q, 1.62, 0.59]);
+				box(0.05, 1.53, 0.1, LIME, [q, 1.22, 0.6]);
+				box(0.6, 0.06, 0.1, LIME, [q, 1.62, 0.6]);
 				K.add(new T.CircleGeometry(0.33, 12, 0, Math.PI), IRON, { p: [q, 2.46, 0.6] });
 				box(0.3, 0.18, 0.2, WHITE, [q + 1.2, 4.75, 0.62]);
 				if (i < 7) [-0.75, -0.25, 0.25, 0.75].forEach((e) => box(0.26, 0.72, 0.06, LIME, [q + 1.2 + e * 0.92, 1.72, 0.5]).add(BX(0.18, 0.64, 0.06), GLASS, { p: [q + 1.2 + e * 0.92, 1.72, 0.52], m: 4 }));
@@ -569,7 +569,7 @@ export function campus(K, at, B, solids, sign) {
 			medal((s * Math.PI) / 2, TW / 2, [-1.7, -1.02, -0.34, 0.34, 1.02, 1.7]);
 			put(0, 0, 0, (s * Math.PI) / 2, () => {
 				box(2.7, 0.34, 0.06, LIME, [0, 3.1, TW / 2 + 0.03]);
-				[-0.9, 0, 0.9].forEach((q) => { box(0.74, 2.3, 0.16, LIME, [q, 1.3, TW / 2 + 0.36]); box(0.5, 1.9, 0.08, GLASS, [q, 1.2, TW / 2 + 0.43], 4); box(0.04, 1.9, 0.1, LIME, [q, 1.2, TW / 2 + 0.44]); });
+				[-0.9, 0, 0.9].forEach((q) => { box(0.74, 2.3, 0.16, LIME, [q, 1.3, TW / 2 + 0.36]); box(0.5, 1.9, 0.08, GLASS, [q, 1.2, TW / 2 + 0.43], 4); box(0.04, 1.88, 0.1, LIME, [q, 1.2, TW / 2 + 0.45]); });
 			});
 			// the floodlights stand on the towers of the east side
 			if (s > 0) {
@@ -609,7 +609,7 @@ export function campus(K, at, B, solids, sign) {
 			// the white porch with the name of the team, one letter to a bay
 			box(0.1, 2.9, 4.6, '#bcd6d8', [-17.75, 10.6, 0], 4);
 			box(1, 0.28, 5.4, WHITE, [-18, 12.2, 0]);
-			box(0.9, 0.2, 5, WHITE, [-18, 9.2, 0]);
+			box(0.96, 0.2, 5, WHITE, [-18, 9.2, 0]);
 			[-2.5, 2.5].forEach((q) => box(0.9, 3.2, 0.36, WHITE, [-18, 10.65, q]));
 			for (let i = 1; i < 6; i++) box(0.24, 2.8, 0.14, WHITE, [-18.1, 10.7, (i - 3) * 0.78]);
 			box(0.06, 0.5, 4.6, GLASS, [-17.84, 10.15, 0], 4);

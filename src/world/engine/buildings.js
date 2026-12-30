@@ -363,8 +363,8 @@ export function builders(K, at, solids) {
 		// the front: two storeys of glass under a grey cornice in steps, with curled brackets
 		K.add(block(quad(L + 0.3, R - 0.3, 3, 5.4), quad(L + 0.5, R - 0.5, 3, 4.85), 0, 3.55), gl2, { m: 8 });
 		K.add(BX(9.3, 0.12, 0.1), steel, { p: [-9.5, 2.1, 5.13] });
-		[[9.5, 3.62, 2.1], [9.8, 3.9, 2.35], [10.1, 4.18, 2.6]].forEach(([w, v, d]) => K.add(BX(w, 0.24, d), v > 4 ? stone : grey, { p: [-9.5, v, 3 + d / 2], m: v > 4 ? 0 : 9 }));
-		for (let k = 0; k < 9; k++) K.add(CY(0.14, 0.14, 0.12, 7), stone, { p: [-13.5 + k, 3.92, 5.42], r: [0, 0, Math.PI / 2] }).add(BX(0.1, 0.4, 0.3), stone, { p: [-13.5 + k, 3.72, 5.2] });
+		[[9.5, 3.62, 2.1], [9.86, 3.9, 2.35], [10.1, 4.18, 2.6]].forEach(([w, v, d]) => K.add(BX(w, 0.24, d), v > 4 ? stone : grey, { p: [-9.5, v, 3 + d / 2], m: v > 4 ? 0 : 9 }));
+		for (let k = 0; k < 9; k++) K.add(CY(0.14, 0.14, 0.12, 7), stone, { p: [-13.5 + k, 3.92, 5.42], r: [0, 0, Math.PI / 2] }).add(BX(0.1, 0.4, 0.3), stone, { p: [-13.5 + k, 3.72, 5.22] });
 		K.add(BX(3.2, 2.5, 0.9), stone, { p: [-9.5, 1.25, 5.25], m: 12 }).add(BX(2.5, 1.95, 0.1), '#2a3b42', { p: [-9.5, 1.02, 5.72], m: 4 }).add(BX(3.8, 0.1, 1.5), '#9cc7c4', { p: [-9.5, 2.2, 6.1], m: 4 });
 		for (let k = 0; k < 5; k++) K.add(BX(0.06, 1.95, 0.07), steel, { p: [-10.7 + k * 0.6, 1.02, 5.79] });
 		// windows along the lane and at the back
@@ -624,7 +624,7 @@ export function builders(K, at, solids) {
 		[3.4, 6].forEach((h) => K.add(new T.TorusGeometry(21.7, 0.11, 4, 48), '#59686c', { p: [0, h, 0], r: [Math.PI / 2, 0, 0] }));
 		// the way in is between the beams of the front leg, under a canopy of blue-green glass
 		K.add(BX(6.6, 8, 1.6), '#2b353a', { p: [0, 4.4, 21.6] }).add(BX(5.6, 6.6, 0.2), '#ffe2a6', { p: [0, 3.8, 22.45], m: 6 });
-		[-2.8, 0, 2.8].forEach((e) => K.add(BX(0.4, 6.8, 0.4), '#39464b', { p: [e, 3.8, 22.55] }));
+		[-2.8, 0, 2.8].forEach((e) => K.add(BX(0.4, 6.8, 0.4), '#39464b', { p: [e, 3.8, 22.57] }));
 		K.add(BX(12, 0.4, 4.4), '#8fbcc0', { p: [0, 8.9, 23.4], m: 4 });
 		// the shop's straight wing, on one side
 		put(0, 0, 0, 2.1, () => K.add(BX(11, 8.4, 9), glass, { p: [0, 4.6, 19], m: 4 }).add(BX(12, 0.7, 10), c, { p: [0, 9.2, 19] }));

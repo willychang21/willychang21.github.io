@@ -70,10 +70,10 @@ export function bay(K, at, B, solids, sign) {
 				K.add(quad(lo(a, 0.28), lo(b, 0.28), t1, t0), '#cfd4d2', { m: 7 });
 				K.add(quad(t0, t1, f1, f0), glass, { m: 4 });
 				const L = Math.hypot(f1[0] - f0[0], f1[2] - f0[2]), m = Math.max(2, Math.round(L / 1.05)), on = (u, v) => [0, 1, 2].map((k) => { const p = f0[k] + (f1[k] - f0[k]) * u, q = t0[k] + (t1[k] - t0[k]) * u; return p + (q - p) * v; });
-				for (let k = 0; k <= m; k++) bar(on(k / m, 0), on(k / m, 1), 0.04, BLACK, 4);
+				for (let k = 0; k <= m; k++) bar(on(k / m, 0), on(k / m, 1), 0.045, BLACK, 5);
 				[0.24, 0.45, 0.65, 0.84].forEach((v) => bar(on(0, v), on(1, v), 0.035, BLACK, 4));
 				// a few panes a shade lighter, and warm light behind the lowest row
-				for (let k = 0; k < m; k++) if (rnd(k * 7 + i * 13 + seed) > 0.55) { const r = (k * 3 + i) % 4, v = [0.24, 0.45, 0.65, 0.84, 1]; const q = [on((k + 0.05) / m, v[r + 1] - 0.02), on((k + 0.95) / m, v[r + 1] - 0.02), on((k + 0.95) / m, v[r] + 0.02), on((k + 0.05) / m, v[r] + 0.02)]; const o = [f1[2] - f0[2], 0, -(f1[0] - f0[0])].map((e) => (-e / L) * 0.02); K.add(quad(...q.map((p) => [p[0] - o[0], p[1], p[2] - o[2]])), r < 2 ? '#3a6670' : '#33585f', { m: 4 }); }
+				for (let k = 0; k < m; k++) if (rnd(k * 7 + i * 13 + seed) > 0.55) { const r = (k * 3 + i) % 4, v = [0.24, 0.45, 0.65, 0.84, 1]; const q = [on((k + 0.05) / m, v[r + 1] - 0.02), on((k + 0.95) / m, v[r + 1] - 0.02), on((k + 0.95) / m, v[r] + 0.02), on((k + 0.05) / m, v[r] + 0.02)]; const o = [f1[2] - f0[2], 0, -(f1[0] - f0[0])].map((e) => (-e / L) * 0.06); K.add(quad(...q.map((p) => [p[0] - o[0], p[1], p[2] - o[2]])), r < 2 ? '#3a6670' : '#33585f', { m: 4 }); }
 				if (i === doors) {
 					const mid = on(0.5, 0), ang = Math.atan2(-(f1[2] - f0[2]), f1[0] - f0[0]);
 					put(mid[0], G, mid[2], ang + Math.PI, () => {

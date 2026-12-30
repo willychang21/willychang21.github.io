@@ -831,7 +831,7 @@ export function landmarks(K, at, B, solids, signs) {
 			block(a, b, 11, 13.1, -1.5, H - 0.1);
 			block(a - 0.12, b + 0.12, 7.6, 13.24, -1.5, F, lime, 5);
 			put(s * 6.25, 0, 13.1, 0, () => {
-				K.add(BX(2.8, 0.75, 0.16), lime, { p: [0, 6.95, 0.02] }).add(BX(2.8, 0.14, 0.24), shade, { p: [0, 6.6, 0.04] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [0.85, 7.02, 0.13] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [-0.85, 7.02, 0.13] });
+				K.add(BX(2.8, 0.75, 0.16), lime, { p: [0, 6.95, 0.02] }).add(BX(2.84, 0.14, 0.24), shade, { p: [0, 6.6, 0.04] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [0.85, 7.02, 0.13] }).add(new T.TorusGeometry(0.17, 0.05, 5, 12), shade, { p: [-0.85, 7.02, 0.13] });
 				sash(0, 5.7, 0.78, 1.2, tan, { m: 0, n: 1, glass: GL });
 				sash(0, 2.55, 0.86, 1.3, tan, { m: 0, n: 1, glass: GL });
 				K.add(BX(1.6, 0.16, 0.12), lime, { p: [0, 4.72, 0.02] }).add(BX(0.3, 0.34, 0.16), lime, { p: [0, 3.44, 0.04] }).add(BX(1.7, 0.16, 0.12), lime, { p: [0, 1.62, 0.04] });
@@ -850,7 +850,7 @@ export function landmarks(K, at, B, solids, signs) {
 			[-3.12, 0, 3.12].forEach((q) => {
 				K.add(hoop(0.8, 1.1, 0.1, 12), deep, { p: [q, 3.7, 0.02], m: 10 }).add(BX(1.6, 0.12, 0.2), tan, { p: [q, 3.66, 0.08] })
 					.add(new T.CircleGeometry(0.8, 16, 0, Math.PI), GL, { p: [q, 3.7, 0.05], m: 4 }).add(hoop(0.72, 0.82, 0.12, 12), tan, { p: [q, 3.7, 0.06] }).add(hoop(0.3, 0.36, 0.08, 8), tan, { p: [q, 3.7, 0.08] })
-					.add(BX(1.64, 2.3, 0.08), tan, { p: [q, 2.55, 0.02] }).add(BX(2.2, 0.12, 0.12), lime, { p: [q, 4.86, 0.03] }).add(BX(0.34, 0.5, 0.26), lime, { p: [q, 4.68, 0.1] })
+					.add(BX(1.64, 2.3, 0.08), tan, { p: [q, 2.55, 0.02] }).add(BX(2.2, 0.12, 0.12), lime, { p: [q, 4.86, 0.06] }).add(BX(0.34, 0.5, 0.3), lime, { p: [q, 4.68, 0.1] })
 					.add(BX(1.5, 1.1, 0.12), lime, { p: [q, 5.62, 0.04] }).add(BX(1.24, 0.86, 0.06), shade, { p: [q, 5.62, 0.09] }).add(new T.TorusGeometry(0.28, 0.05, 5, 16), lime, { p: [q, 5.62, 0.12] }).add(BX(1.7, 0.12, 0.2), lime, { p: [q, 5.02, 0.06] });
 				for (let i = 1; i < 6; i++) bar([q + Math.cos((i * Math.PI) / 6) * 0.33, 3.7 + Math.sin((i * Math.PI) / 6) * 0.33, 0.1], [q + Math.cos((i * Math.PI) / 6) * 0.75, 3.7 + Math.sin((i * Math.PI) / 6) * 0.75, 0.1], 0.02, tan, 4);
 				[-0.52, 0, 0.52].forEach((e) => {
@@ -896,7 +896,7 @@ export function landmarks(K, at, B, solids, signs) {
 				put(0, 0, R, 0, () => { K.add(BX(1.5, 2.5, 0.3), lime, { p: [0, 2.6, 0] }).add(BX(1.06, 2.1, 0.1), '#7a5238', { p: [0, 2.4, 0.14], m: 7 }).add(BX(1.8, 0.14, 0.44), lime, { p: [0, 3.86, 0.08] }); flat([[-0.9, 3.92, 0.24], [0.9, 3.92, 0.24], [0, 4.34, 0.24]], lime); [-1, 1].forEach((e) => bar([e * 0.92, 3.95, 0.2], [0, 4.4, 0.2], 0.07, lime)); K.add(BX(2, 1.3, 1), shade, { p: [0, 0.65, 0.5], m: 5 }).add(BX(2, 0.8, 0.5), shade, { p: [0, 0.4, 1.2], m: 5 }).add(BX(2, 0.4, 0.5), shade, { p: [0, 0.2, 1.7], m: 5 }); });
 			});
 			// the flat piece of wall that faces the Quad, a stone diamond on it
-			put(s * 8, 0, 12.1, 0, () => { K.add(BX(1.7, 6.4, 0.16), brick, { p: [0, 4.3, 0.02], m: 10 }).add(BX(1.7, 0.42, 0.4), lime, { p: [0, C + 0.1, 0.1] }).add(BX(1.8, 0.2, 0.7), lime, { p: [0, C + 0.42, 0.2] }).add(BX(1.7, 2.6, 0.3), lime, { p: [0, 0.1, 0.05], m: 5 }).add(BX(1.7, 0.14, 0.24), lime, { p: [0, 4.86, 0.04] }); K.add(BX(1, 0.95, 0.1), lime, { p: [0.1 * s, 5.75, 0.1] }).add(BX(0.4, 0.4, 0.08), shade, { p: [0.1 * s, 5.75, 0.14], r: [0, 0, Math.PI / 4] }); mosaic(0.1 * s, 4.1, 0.8); });
+			put(s * 8, 0, 12.1, 0, () => { K.add(BX(1.7, 6.4, 0.16), brick, { p: [0, 4.3, 0.02], m: 10 }).add(BX(1.74, 0.42, 0.4), lime, { p: [0, C + 0.1, 0.1] }).add(BX(1.8, 0.2, 0.7), lime, { p: [0, C + 0.42, 0.2] }).add(BX(1.74, 2.6, 0.3), lime, { p: [0, 0.1, 0.05], m: 5 }).add(BX(1.74, 0.14, 0.24), lime, { p: [0, 4.86, 0.04] }); K.add(BX(1, 0.95, 0.1), lime, { p: [0.1 * s, 5.75, 0.1] }).add(BX(0.4, 0.4, 0.08), shade, { p: [0.1 * s, 5.75, 0.14], r: [0, 0, Math.PI / 4] }); mosaic(0.1 * s, 4.1, 0.8); });
 		});
 
 		// ── the square block behind, with nothing but panels on it
@@ -963,7 +963,7 @@ export function landmarks(K, at, B, solids, signs) {
 			arched = (q, y0, w, y1, { fan = 0.34, stone = BELT, frame = TAN } = {}) => {
 				const r = w / 2;
 				K.add(BX(w + 0.16, y1 - y0, 0.1), frame, { p: [q, (y0 + y1) / 2, 0.02] })
-					.add(BX(w, y1 - y0, 0.05), GL, { p: [q, (y0 + y1) / 2, 0.06], m: 4 })
+					.add(BX(w, y1 - y0 - 0.02, 0.05), GL, { p: [q, (y0 + y1) / 2, 0.06], m: 4 })
 					.add(new T.CircleGeometry(r + 0.08, 10, 0, Math.PI), frame, { p: [q, y1, 0.08] })
 					.add(hoop(r + 0.06, r + fan, 0.14, 8), stone, { p: [q, y1, 0.04] })
 					.add(BX(w + 0.3, 0.1, 0.18), frame, { p: [q, y0 - 0.05, 0.06] })
@@ -1006,7 +1006,7 @@ export function landmarks(K, at, B, solids, signs) {
 		// ── the walls and roofs of the wings
 		// the nave behind the entrance runs from the front to the south range; its ridge stands over the door
 		block(-3, 4.4, -9.9, 9.3, -1.5, 9);
-		block(-3.14, 4.54, -9.9, 9.44, -1.5, 0.9, DK);
+		block(-3.14, 4.54, -9.94, 9.44, -1.5, 0.9, DK);
 		roof(-3.35, 4.75, -10.2, 9.32, 8.98, 2.95, RED, { turn: 1, hi: 0 });
 		block(4.3, 4.62, -7, 1.2, 8.62, 8.98, BELT);
 		// west wing (right), four bays with a hipped roof
@@ -1432,7 +1432,7 @@ export function landmarks(K, at, B, solids, signs) {
 			H = 16.8; // the roof
 		O(x, y, z, ry);
 		K.add(BX(25, 1.4, 14.4), '#c9c3b7', { p: [0, -0.1, 0.7], m: 14 });
-		K.add(BX(W - 2, B1, D - 2), gl2, { p: [0, B1 / 2 + 0.3, 0], m: 4 }).add(BX(W, H - B1, D), gl, { p: [0, (H + B1) / 2, 0], m: 4 });
+		K.add(BX(W - 2, B1 - 0.1, D - 2), gl2, { p: [0, B1 / 2 + 0.25, 0], m: 4 }).add(BX(W, H - B1, D), gl, { p: [0, (H + B1) / 2, 0], m: 4 });
 		K.add(BX(W + 0.12, 0.5, D + 0.12), pale, { p: [0, B1 + 0.05, 0] }).add(BX(W + 0.16, 0.26, D + 0.16), '#f6f5f0', { p: [0, H, 0] }).add(BX(W - 0.3, 0.08, D - 0.3), '#fbfaf5', { p: [0, H + 0.14, 0] });
 		const storeys = (H - B1) / 4;
 		/**
@@ -1462,7 +1462,7 @@ export function landmarks(K, at, B, solids, signs) {
 		// the slot through both long sides: dark, a landing on every floor with a lamp
 		[0, Math.PI].forEach((a) => turned(a, () => {
 			const q = a ? -3.65 : 3.65;
-			K.add(BX(2.1, H - 0.8, 0.06), '#26343a', { p: [q, H / 2 + 0.5, D / 2 + 0.03], m: 4 });
+			K.add(BX(2.1, H - 0.8, 0.1), '#26343a', { p: [q, H / 2 + 0.5, D / 2 + 0.03], m: 4 });
 			[-1.05, 1.05].forEach((o) => K.add(BX(0.2, H - 0.5, 0.5), pale, { p: [q + o, H / 2 + 0.3, D / 2 + 0.16] }));
 			for (let i = 1; i < 6; i++) K.add(BX(1.9, 0.16, 0.3), pale, { p: [q, i < 2 ? 3.3 : B1 + (i - 2) * storeys, D / 2 + 0.14] }).add(BX(1.3, 0.06, 0.06), '#ffe3a8', { p: [q, (i < 2 ? 3.3 : B1 + (i - 2) * storeys) - 0.16, D / 2 + 0.2], m: 6 });
 		}));
@@ -1470,7 +1470,7 @@ export function landmarks(K, at, B, solids, signs) {
 		put(-6.3, 0, D / 2, 0, () => {
 			K.add(BX(5.4, B1 - 0.3, 0.9), pale, { p: [0, (B1 + 0.6) / 2, 0.1] }).add(BX(4.2, 4.1, 0.1), '#2b3a40', { p: [0, 2.65, 0.56], m: 4 }).add(BX(4.2, 0.5, 0.9), pale, { p: [0, 4.75, 0.6] });
 			[-1.05, 0, 1.05].forEach((q) => K.add(BX(0.08, 4, 0.06), '#aeb6b6', { p: [q, 2.6, 0.63] }));
-			K.add(BX(4.2, 0.08, 0.06), '#aeb6b6', { p: [0, 3, 0.63] }).add(BX(2, 2.3, 0.04), '#ffdf9f', { p: [0, 1.75, 0.62], m: 6 });
+			K.add(BX(4.2, 0.08, 0.06), '#aeb6b6', { p: [0, 3, 0.63] }).add(BX(2, 2.3, 0.04), '#ffdf9f', { p: [0, 1.75, 0.63], m: 6 });
 			[-0.12, 0.12].forEach((q) => K.add(BX(0.05, 0.9, 0.08), '#dfe3e2', { p: [q, 1.8, 0.7], k: 1 }));
 			K.add(capitals('1199', 0.62, { fat: 0.2, deep: 0.08, gap: 0.24 }), '#2b2f33', { p: [-1, 5.42, 0.6] }).add(BX(5, 0.08, 2), '#b7b0a3', { p: [0, 0.62, 1.5], m: 14 });
 		});
@@ -1574,7 +1574,7 @@ export function landmarks(K, at, B, solids, signs) {
 				[-0.17, 0.17].forEach((o) => { beam([o, H + 0.12, R - 0.32], [o, H + 0.34, 12.02], 0.04, white, 0.03); beam([o, H + 0.12, r + 0.32], [o, H + 0.34, 11.38], 0.04, white, 0.03); });
 				if (i) [[R - 0.36, 1], [r + 0.34, -1]].forEach(([q, s]) => {
 					K.add(BX(1.9, 2 * f - 0.36, 0.08), '#a9cbd6', { p: [0, b + f - 0.1, q], m: 4 }).add(BX(1.1, 2.1, 0.06), '#ffe6b4', { p: [0, b + 1.05, q + s * 0.03], m: 6 });
-					[-0.97, -0.55, 0, 0.55, 0.97].forEach((o) => K.add(BX(0.06, 2 * f - 0.4, 0.12), white, { p: [o, b + f - 0.12, q + s * 0.02] }));
+					[-0.97, -0.55, 0, 0.55, 0.97].forEach((o) => K.add(BX(0.06, 2 * f - 0.4, 0.14), white, { p: [o, b + f - 0.12, q + s * 0.02] }));
 				});
 			});
 		}
