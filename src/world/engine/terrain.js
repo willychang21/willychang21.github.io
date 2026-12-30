@@ -103,6 +103,11 @@ export const PLOTS = [
 	[336, -252, 10],
 	[349, -255, 5]
 ];
+/** Buildings whose corners reach past their plot: roads go round them and nothing grows there. x, z, radius. */
+export const CORNERS = [
+	[-92, -42, 19],
+	[292, -326, 20]
+];
 /** Ground made level: x, z, radius, height, and how wide the slope round it is. */
 const FLAT = [
 	[-34, -92, 30, 7, 26],

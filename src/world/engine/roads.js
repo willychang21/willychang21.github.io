@@ -1,6 +1,6 @@
 // The roads between the places on the island. They are found, not drawn: each takes the
 // easiest way over the land, so none runs up a cliff, through a house or into the sea.
-import { CX, CZ, HALF, HOMES, PLACES, PLOTS, STOPS, noise } from './terrain.js';
+import { CORNERS, CX, CZ, HALF, HOMES, PLACES, PLOTS, STOPS, noise } from './terrain.js';
 
 const STEP = 4,
 	SIDE = (2 * HALF) / STEP,
@@ -33,6 +33,7 @@ export function makeRoads(at) {
 			if (h < 2.2) c += 400;
 			if (HOMES.some((q) => Math.hypot(x - q[0], z - q[1]) < 8)) c += 60;
 			if (PLOTS.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) c += 30;
+			if (CORNERS.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) c += 30;
 			if (STOPS.some((q) => Math.hypot(x - q.x, z - q.z) < 14)) c += 60;
 			cost[j * SIDE + i] = c;
 		}

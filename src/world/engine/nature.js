@@ -1,5 +1,5 @@
 // Where the trees, bushes and boulders grow. Only their places are here; world.js draws them.
-import { CX, CZ, HALF, HOMES, PLACES, PLOTS, STOPS, looks, mix, noise, rnd, sm } from './terrain.js';
+import { CORNERS, CX, CZ, HALF, HOMES, PLACES, PLOTS, STOPS, looks, mix, noise, rnd, sm } from './terrain.js';
 
 /** The path from the hill down to Taipei: its x at each z. */
 export const pathX = (z) => mix(-2, STOPS[0].x + 4, sm(-8, -78, z)) + Math.sin(z * 0.09) * 5 * sm(-4, -20, z);
@@ -7,7 +7,7 @@ export const steepness = (at) => (x, z) => Math.hypot(at(x + 1.4, z) - at(x - 1.
 /** Whether (x, z) is within r of a building's ground. */
 export const built = (x, z, r) =>
 	HOMES.some(([a, b, ry]) => Math.hypot(x - a, z - b) < 5.4 + r || Math.hypot(x - a - Math.sin(ry) * 8, z - b - Math.cos(ry) * 8) < 5 + r) ||
-	PLOTS.some((h) => Math.hypot(x - h[0], z - h[1]) < h[2] + r);
+	[...PLOTS, ...CORNERS].some((h) => Math.hypot(x - h[0], z - h[1]) < h[2] + r);
 /** Whether (x, z) is in front of someone looking at a place on the map. */
 export const inView = (x, z, r) =>
 	PLACES.some(({ at: a, to: b }) => {
