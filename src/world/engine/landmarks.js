@@ -918,7 +918,7 @@ export function landmarks(K, at, B, solids, signs) {
 		};
 		/** One window on the ship's side. */
 		const pane = (q, y, a, h, c = dark, o = {}) => [-1, 1].forEach((s) => { const t = Math.atan2(beam(q + 0.1) - beam(q - 0.1), 0.2); put(q, y, s * (beam(q) + 0.025), s > 0 ? -t : Math.PI + t, () => K.add(BX(a, h, 0.03), c, { m: 4, ...o })); });
-		skin(-9, 9, 1.04, 1.42, g, grey);
+		skin(-9, 9, 1.08, 1.42, g, grey);
 		skin(-9, 9, 1.42, 3.4, w, grey);
 		// the sides lean out over the mouth of the car deck
 		[-1, 1].forEach((e) => [-1, 1].forEach((s) => {
@@ -1023,7 +1023,7 @@ export function landmarks(K, at, B, solids, signs) {
 			[6.78, 7.02, 7.26, 7.5].forEach((h) => { const A = L(h), B2 = L(h + 0.13); [[0, 1], [7, 0], [6, 7], [2, 3], [3, 4], [4, 5]].forEach(([i, j]) => K.add(faces([[A[i], A[j], B2[j], B2[i]].map((p) => [p[0] * 1.015, p[1], p[2] * 1.015])]), black)); });
 			K.add(EX([[-1.7, -0.75], [-1.3, -1.05], [1.3, -1.05], [1.7, -0.75], [1.7, 0.75], [1.3, 1.05], [-1.3, 1.05], [-1.7, 0.75]], 0.14), black, { p: [0, 8.02, 0], r: [-Math.PI / 2, 0, 0] }).add(BX(2, 0.12, 1.2), black, { p: [0, 7.92, 0] });
 			[[-0.55, -0.3], [-0.55, 0.3], [0.3, -0.3], [0.3, 0.3]].forEach(([a, b]) => K.add(CY(0.16, 0.16, 0.42, 10), '#33393b', { p: [a, 8.25, b] }));
-			[0, Math.PI].forEach((a) => turned(a, () => { K.add(new T.CircleGeometry(0.34, 22), g, { p: [0, 7.24, 0.79], r: [-0.03, 0, 0] }).add(BX(0.62, 0.05, 0.02), w, { p: [0, 7.34, 0.79] }).add(BX(0.62, 0.04, 0.02), w, { p: [0, 7.24, 0.79] }).add(BX(0.07, 0.32, 0.02), w, { p: [0, 7.08, 0.79] }); }));
+			[0, Math.PI].forEach((a) => turned(a, () => { K.add(new T.CircleGeometry(0.34, 22), g, { p: [0, 7.24, 0.79], r: [-0.03, 0, 0] }).add(BX(0.62, 0.05, 0.05), w, { p: [0, 7.34, 0.79] }).add(BX(0.62, 0.04, 0.02), w, { p: [0, 7.24, 0.8] }).add(BX(0.07, 0.32, 0.05), w, { p: [0, 7.08, 0.79] }); }));
 		}
 		K.base.identity();
 		const S = (a, b, lo, hi, u = 0) => solids.box(x, z, ry, a, b, lo, hi, u, 0);

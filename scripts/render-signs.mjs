@@ -15,7 +15,7 @@ const EYE = 'M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6
 const data = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
 const logo = (name) => data(new URL(`../public/logos/${name}.png`, import.meta.url), 'image/png');
 const font = (name) => data(`${process.argv[2]}/${name}.woff2`, 'font/woff2');
-const words = [...new Set(Object.values(SIGNS).flatMap(([, , , , look]) => [...(look.hand ? [...(look.lines ?? []), ...(look.columns ?? [])] : []), ...(look.words ?? []).filter(([, , , , , o]) => !o?.font).map(([s]) => s)].flatMap((s) => [...s])))];
+const words = [...new Set(Object.values(SIGNS).flatMap(([, , , , look]) => [...(look.hand ? [...(look.lines ?? []), ...(look.columns ?? [])] : []), ...(look.words ?? []).filter(([, , , , , o]) => !o?.font).map(([s]) => s)].concat((look.also ?? []).filter((q) => q.hand).map((q) => q.t)).flatMap((s) => [...s])))].filter((c) => c > '\u2fff');
 const strokesOf = (c) => JSON.parse(readFileSync(`${process.argv[3]}/${c}.json`, 'utf8'));
 // Dishes of Taiwan whose characters the data lacks, put together from others: [character, first stroke, last stroke, and
 // the box it is squeezed into: left, right, bottom, top].
@@ -131,7 +131,7 @@ const webp = await page.evaluate(
 				medians.forEach((m) => {
 					g.beginPath();
 					spine(m).forEach(([a, b]) => g.lineTo(a, b));
-					g.lineWidth = (o.thin ?? 1) * 92 * full;
+					g.lineWidth = (o.thin ?? 1) * 92 * full + (o.rim ?? 0);
 					g.stroke();
 				});
 			} else {
@@ -188,7 +188,9 @@ const webp = await page.evaluate(
 			if (look.back) {
 				g.fillStyle = look.back;
 				g.beginPath();
-				g.roundRect(x + 3, y + 3, w - 6, h - 6, look.round ?? 10);
+				// (one with square corners fills its place, or its edge would shine through)
+				if (look.round === 0) g.rect(x, y, w, h);
+				else g.roundRect(x + 3, y + 3, w - 6, h - 6, look.round ?? 10);
 				g.fill();
 			}
 			// green mountains, one range before another, under a sky with clouds: `hills` is how far up they reach
@@ -227,6 +229,11 @@ const webp = await page.evaluate(
 				g.beginPath();
 				g.roundRect(x + 12, y + 12, w - 24, h - 24, 8);
 				g.stroke();
+			}
+			if (look.frame) {
+				g.strokeStyle = look.frame;
+				g.lineWidth = 2;
+				g.strokeRect(x + 8, y + 8, w - 16, h - 16);
 			}
 			if (look.logo) {
 				const m = look.inset ?? 0;
@@ -278,6 +285,29 @@ const webp = await page.evaluate(
 				const q = [...s], cw = (w - 24) / all.length, cx = x + w - 12 - cw * (i + 0.5), size = Math.min(look.size, cw * 0.86, (h - 28) / q.length);
 				if (look.slips) { g.strokeStyle = 'rgb(0 0 0 / 0.35)'; g.lineWidth = 3; g.strokeRect(cx - cw / 2 + 3, y + 7, cw - 6, h - 14); }
 				q.forEach((c, k) => write(c, cx, y + 14 + (h - 28) * ((k + 0.5) / q.length), size, look));
+			});
+			// `d` is a line or a shape at [x, y, scale]; `t` words with their middle at (x, y), `down` for a column of them
+			look.also?.forEach((q) => {
+				g.save();
+				if (q.d) {
+					g.translate(x + q.at[0], y + q.at[1]);
+					g.scale(q.at[2], q.at[2]);
+					g.lineJoin = g.lineCap = 'round';
+					const p = new Path2D(q.d);
+					if (q.fill) g.fillStyle = q.fill, g.fill(p);
+					g.strokeStyle = q.ink;
+					g.lineWidth = q.line;
+					g.stroke(p);
+				} else {
+					g.translate(x + q.x, y + q.y);
+					g.rotate(q.turn ?? 0);
+					const cs = q.hand ? [...q.t] : [q.t], step = q.step ?? q.size * 1.08, each = (f) => cs.forEach((c, i) => { const o = (i - (cs.length - 1) / 2) * step; f(c, q.down ? 0 : o, q.down ? o : 0); });
+					if (!q.hand) text(q.t, 0, q.size * 0.04, q.size, q.font, q.ink);
+					// letters with a rim: all the rims first, so that none covers its neighbour
+					if (q.rim) each((c, a, b) => glyph(c, a, b, q.size, q.hand, q.rim, { rim: 110 }));
+					if (q.hand) each((c, a, b) => (c > '\u2fff' ? glyph(c, a, b, q.size, q.hand, q.ink, { run: q.hand === 'run' }) : text(c, a, b, q.size * 1.1, 'Sans', q.ink)));
+				}
+				g.restore();
 			});
 			g.restore();
 		}

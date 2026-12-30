@@ -769,7 +769,7 @@ export function taiwan(K, at, B, solids, sign) {
 			for (let i = 0; i < n; i++) {
 				const p = f((i + 0.5) / n, 0), o = f((i + 1) / n, 0), q = (g || w / 2) / n;
 				K.add(DISC, i % 2 ? tone.edge : '#5fa37b', { p: [p[0], p[1] + 0.03, p[2] + 0.05], s: Math.min(0.12, q * 0.85) });
-				if (i < n - 1) K.add(DRIP, '#3f7d58', { p: [o[0], o[1] - 0.02, o[2] + 0.075], s: Math.min(0.13, q * 0.9) });
+				if (i < n - 1 && tail > 0.4) K.add(DRIP, '#3f7d58', { p: [o[0], o[1] - 0.02, o[2] + 0.075], s: Math.min(0.13, q * 0.9) });
 			}
 			if (tail) K.add(cloth(10, 1, (u, v) => { const p = f(u, 0); return [p[0] * 0.985, p[1] - 0.13 - v * 0.17, p[2] - 0.03 - v * 0.03]; }), '#c98474');
 			// the ridges that run down the slope end in a scroll with figures on it
@@ -799,9 +799,9 @@ export function taiwan(K, at, B, solids, sign) {
 			strip(0, 0.13, 0.125, '#f4ead6');
 			strip(0.13, 0.2, 0.125, '#3f9160');
 			strip(0.8, 0.88, 0.125, '#d8402c');
-			const bits = Math.round(g * (rich ? 9 : 5));
+			const bits = Math.round(g * (rich ? 9 : tail > 0.4 ? 5 : 2));
 			for (let i = 0; i < bits; i++) strip(0.88, 1.04, 0.14, i % 2 ? '#f4ead6' : '#3a5fa0', i / bits, (i + 1) / bits);
-			const side = Math.min(0.13, 0.5 / g), m = Math.max(2, Math.round((g * (1 - 2 * side) * 2) / (band * 0.62)));
+			const side = Math.min(0.13, 0.5 / g), m = Math.max(2, Math.round((g * (1 - 2 * side) * 2) / (band * (tail > 0.4 ? 0.62 : 1.5))));
 			if (tail) [0, 1].forEach((e) => {
 				const mid = e ? 1 - side / 2 : side / 2, p = top(mid, band * 0.5), a = Math.atan2(top(mid + 0.02)[1] - top(mid - 0.02)[1], top(mid + 0.02)[0] - top(mid - 0.02)[0]), q = band * 0.24;
 				strip(0.2, 0.8, 0.13, '#f4ead6', e ? 1 - side : 0, e ? 1 : side);
