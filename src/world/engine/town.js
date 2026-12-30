@@ -83,7 +83,7 @@ export async function buildTown({ K, boards, at, solids, pause = async () => {} 
 	place('Apple Park', L.ring);
 	await pause();
 	place('Golden Gate Bridge', Y.goldenGate, 0);
-	place('Lick Observatory', B.dome);
+	place('Googleplex', Y.googleplex);
 	await pause();
 	STOPS.forEach((s) => B.marker(s.x + s.ox + 3.2, s.z + s.oz - 3.4));
 	B.marker(5.2, -6.5);
